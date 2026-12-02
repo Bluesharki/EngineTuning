@@ -1,20 +1,21 @@
 /* Layout: tankönyv-oldal — bal oldalt fejezetlista, középen olvasható szöveghasáb, a kísérletek szélesebb munkapultként törik meg a szöveget */
 :root{
-  --bg:#E9EDF0; --panel:#F8FAFB; --panel-2:#EEF2F4; --ink:#16212A; --muted:#5A6873; --line:#CDD5DB;
+  --bg:#EFEBE2; --panel:#FAF7F0; --panel-2:#F2EEE5; --ink:#2B2722; --muted:#6B655B; --line:#D8D1C3;
   --ign:#C2650A; --cam:#0D7F80; --afr:#2B5BC4; --exh:#8A4FBF;
   --bad:#CC3424; --warn:#B98100; --good:#2A7F4E;
-  --metal:#A9B3BB; --metal-2:#7E8A94; --metal-3:#5D6973; --grid:rgba(22,33,42,.08); --cell-a:.30; --heat-bad-l:90; --heat-good-l:30;
+  --metal:#A9B3BB; --metal-2:#7E8A94; --metal-3:#5D6973; --grid:rgba(43,39,34,.08); --cell-a:.30; --heat-bad-l:90; --heat-good-l:30;
   --f-disp:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-read:"Literata",Georgia,"Times New Roman",serif;
   --f-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#101417; --panel:#171D22; --panel-2:#1D252B; --ink:#E4EAEE; --muted:#8D9BA6; --line:#2B353D;
+  --bg:#101417; --panel:#171D22; --panel-2:#1D252B; --ink:#DFD8C8; --muted:#9C9688; --line:#2B353D;
   --ign:#F29B3A; --cam:#38BFBD; --afr:#7C9FFF; --exh:#B88AF0;
   --bad:#FF5F4E; --warn:#E8B23A; --good:#4CC48A;
   --metal:#6F7B85; --metal-2:#56616A; --metal-3:#3E474F; --grid:rgba(228,234,238,.07); --cell-a:.36; --heat-bad-l:16; --heat-good-l:55; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#101417; --panel:#171D22; --panel-2:#1D252B; --ink:#E4EAEE; --muted:#8D9BA6; --line:#2B353D;
+  --bg:#101417; --panel:#171D22; --panel-2:#1D252B; --ink:#DFD8C8; --muted:#9C9688; --line:#2B353D;
   --ign:#F29B3A; --cam:#38BFBD; --afr:#7C9FFF; --exh:#B88AF0;
   --bad:#FF5F4E; --warn:#E8B23A; --good:#4CC48A;
   --metal:#6F7B85; --metal-2:#56616A; --metal-3:#3E474F; --grid:rgba(228,234,238,.07); --cell-a:.36; --heat-bad-l:16; --heat-good-l:55; color-scheme:dark}
@@ -265,3 +266,36 @@ section[data-view="fejezet-11"]>.eyebrow,section[data-view="fejezet-11"]>h1,sect
 .quiz .q:first-of-type{margin-top:14px}
 .quiz .q button.opt:not(.right):not(.wrong){background:var(--panel)}
 .learned{margin-top:20px}
+/* Szellősebb szöveg: nagyobb sorköz és bekezdés-, lista-, címtávolság. :where() = nulla specificitás, a komponensek saját szabályai erősebbek; a Hangolópad tömör marad */
+main>section[data-view]{line-height:1.75}
+:where(main>section[data-view]) p{margin:1.2em 0}
+:where(main>section[data-view]) :is(ul,ol){margin:1.2em 0;padding-left:1.4em}
+:where(main>section[data-view]) li{margin:.55em 0}
+:where(main>section[data-view]) h2{margin-top:56px;margin-bottom:.35em}
+:where(main>section[data-view]) h3{margin-top:32px;margin-bottom:.3em}
+.lede{line-height:1.65;margin-bottom:1.4em}
+.callout{padding:18px 20px;margin:28px 0}
+.callout p{margin:.5em 0}
+details.formula{margin:24px 0;padding:12px 16px}
+dl.parts{gap:10px 18px;margin:20px 0}
+.bench{margin:32px 0;line-height:1.6}
+.bench p{margin:.6em 0}
+.learned{padding:18px 22px}
+.learned li{margin:6px 0}
+#pad{line-height:1.6}
+#pad li{margin:0}
+#pad p{margin:12px 0}
+@media (max-width:560px){
+  main>section[data-view]{line-height:1.7}
+  :where(main>section[data-view]) h2{margin-top:44px}
+  .callout{padding:14px 16px;margin:22px 0}
+  .bench{margin:24px 0}
+}
+/* Olvasószöveg: Literata (talpas); a munkapultok, gombok és a Hangolópad maradnak IBM Plex Sansban */
+main>section[data-view]{font-family:var(--f-read);font-size:16.5px}
+main>section[data-view] :is(.bench,#pad,button,input,select){font-family:var(--f-body)}
+main>section[data-view] :is(.bench,#pad){font-size:17px}
+@media (max-width:560px){
+  main>section[data-view]{font-size:16px}
+  main>section[data-view] :is(.bench,#pad){font-size:16px}
+}
