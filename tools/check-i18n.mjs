@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const root = new URL('..', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
 const used = new Set();
-for (const f of ['js/course.js', 'js/pad.js']) {
+for (const f of ['js/course.js', 'js/pad.js', 'js/advanced.js']) {
   for (const m of read(f).matchAll(/\bT\(("(?:[^"\\]|\\.)*")/g)) used.add(JSON.parse(m[1]));
 }
 const win = {};

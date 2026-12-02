@@ -47,6 +47,7 @@
     const ecu = opts.ecu;
     const veh = opts.vehicle || VEH;
     const rand = rng(opts.seed == null ? 1 : opts.seed);
+    const airAt = eng.airFlow;
     const N0 = opts.N || S.idle;
     const ect0 = opts.ect == null ? S.thermal.thermostat : opts.ect;
 
@@ -82,11 +83,6 @@
       st.lamSens = st.lam;
     }
 
-    function airAt(N, MAP, ci, ce) {
-      const m = MAP / 100, egr = eng.egrOf(N, m, ci, ce), vf = eng.veFresh(N, m, ci, ce, egr);
-      const dens = 293 / (eng.env.iat + 273);
-      return 1.204 * dens * S.disp * N / 120 * vf * m;
-    }
     function coldness() { return clamp((80 - st.ect) / 80, 0, 1.5); }
     function filmParams() {
       const F = S.film, c = coldness(), m = st.MAP / 100;
@@ -114,9 +110,11 @@
       const m = st.MAP / 100, egr = eng.egrOf(st.N, m, st.ci, st.ce), vf = eng.veFresh(st.N, m, st.ci, st.ce, egr);
       const qIn = eng.thrFlow(eng.thrA(st.thr), st.MAP), qOut = eng.cylFlow(st.N, st.MAP, vf);
       // implicit lépés a merev esetekre (nagy fordulat, kis szívócső) / semi-implicit for stiffness
-      const dq = eng.cylFlow(st.N, 1, vf) + S.throttle.K * eng.thrA(st.thr) * st.MAP / Math.max(1, Math.sqrt(Math.max(1, 1e4 - st.MAP * st.MAP)));
+      const B = eng.env.baro;
+      const dq = eng.cylFlow(st.N, 1, vf) + S.throttle.K * eng.thrA(st.thr) * st.MAP / Math.max(1, Math.sqrt(Math.max(1, B * B - st.MAP * st.MAP)));
+      st.qIn = qIn; st.qOut = qOut;
       st.MAP += S.manifold.k * (qIn - qOut) * dt / (1 + S.manifold.k * dq * dt);
-      st.MAP = clamp(st.MAP, S.throttle.mapMin, 100);
+      st.MAP = clamp(st.MAP, S.throttle.mapMin, B);
       st.mapSens += (st.MAP - st.mapSens) * Math.min(1, dt / S.mapSensor.tau);
 
       // 4. Levegő és üzemanyag / air and fuel (g/s), X-tau falfilm
@@ -141,7 +139,7 @@
       if (st.fuelCut) {
         const n = st.N / 1000, F = S.fmep;
         const fmep = (F.a + F.b * n + F.c * n * n) * (1 + F.cold * coldness());
-        const pmep = (101 - st.MAP) / 100 + 0.004 * n * n;
+        const pmep = (eng.env.baro + 1 - st.MAP) / 100 + 0.004 * n * n;
         T = -(fmep + pmep) * S.disp * 100 / (4 * Math.PI);
         st.r = null; st.kn = -10;
       } else {

@@ -9,7 +9,7 @@
     id: 'base',
     name: '2.0 R4 (alap tanfolyam)',
     // Geometria / geometry
-    cyl: 4, bore: 86, stroke: 86, cr: 10.5, firing: [1, 3, 4, 2],
+    cyl: 4, bore: 86, stroke: 86, cr: 11.0, firing: [1, 3, 4, 2],
     disp: 2.0,                 // névleges lökettérfogat, liter (a nyomatékképlet ezt használja) / nominal displacement, L
     idle: 850, redline: 7500, revLimit: 7700,
     inertia: 0.15,             // forgó tömegek, kg·m² / rotating inertia
@@ -36,7 +36,7 @@
     lambdaSensor: { delay: 0.04, cycles: 2, tau: 0.08 },
     mapSensor: { tau: 0.01 },
     // Hő / thermal
-    thermal: { C: 30, toCoolant: 0.3, thermostat: 90, open: 2.0, ambient: 0.05 },
+    thermal: { C: 30, toCoolant: 0.3, thermostat: 90, open: 8.0, ambient: 0.05 },
   };
 
   const SPECS = { base };

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motorhangolás haladóknak</title>
+<meta name="description" content="Haladó motorhangolás-tanfolyam: naplózás, zárt hurok, terhelésmérés, VE-tábla hangolása logból, tranziensek és négy valódi motor.">
+<link rel="alternate" hreflang="hu" href="../hu/">
+<link rel="alternate" hreflang="en" href="../en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+  <a class="brand" href="#attekintes"><span class="lab">Tanfolyam</span><b>Motorhangolás haladóknak</b></a>
+  <div class="lang" aria-label="Nyelv"><a href="../hu/" hreflang="hu" data-lang="hu" aria-current="true">Magyar</a><a href="../en/" hreflang="en" data-lang="en">English</a></div>
+  <div><div class="progress"><i id="prog"></i></div><div class="note" id="progtxt" style="margin-top:4px"></div></div>
+  <ul class="toc" id="toc"></ul>
+  <a class="note backlink" href="../../hu/">← Motorhangolás alapjai</a>
+</aside>
+<main id="main">
+
+<!-- ============ ÁTTEKINTÉS ============ -->
+<section data-view="attekintes">
+  <div class="hero">
+    <div class="lab">Szívómotor · haladóknak</div>
+    <h1>Motorhangolás haladóknak</h1>
+    <p class="lede">Az alapokban egy-egy munkapontot hangoltál, fékpadon, és mindig láttad, mi történik a cellában. Egy valódi autóban ez másképp megy: a motor naplót ír, a szabályzók folyamatosan javítgatnak, a keverék gázrúgáskor elszalad. Ez a tanfolyam arról szól, hogyan dolgozik egy hangoló a mért adatokból.</p>
+    <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
+  </div>
+  <div class="road" id="road"></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első négy fejezet már kész. A következő részek a tranzienseket és a szabályzókat (falfilm, kopogásszabályozás, nyomatékalapú ECU, alapjárat), majd a peremhelyzeteket (hidegindítás, magasság, injektorok, rezonancia) veszik sorra. A végén négy valódi motor jön: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
+  <div class="callout" style="margin-top:12px"><span class="lab">A motor, amivel dolgozunk</span><p>Az I–III. részben ugyanaz a 2,0 literes négyhengeres szívómotor jár, mint az alapokban. Az új modell állandósult állapotban pontosan ugyanazt adja, de már időben is szimulál: töltődik a szívócső, a benzin a falra tapad, a lambdaszonda késik, a szabályzók reagálnak.</p></div>
+</section>
+
+<!-- ============ 1. FEJEZET ============ -->
+<section data-view="fejezet-1" hidden>
+  <div class="eyebrow">1. fejezet · új: napló, mintavétel, szélessávú lambda, szondakésés</div>
+  <h1>Naplózás és szélessávú lambda</h1>
+  <div class="prose">
+    <p class="lede">Az alapokban mindig láttad, mit csinál a motor egy cellában. Egy valódi autóban ezt csak utólag tudod meg: menet közben a motorvezérlő naplót ír, és a hangolás nagy része ennek a naplónak az olvasása.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>A napló olyan, mint egy repülőgép feketedoboza. Semmit nem javít meg, de utólag pontosan megmondja, mi történt és mikor. Csak tudni kell, melyik műszer mennyit késik.</p></div>
+    <h2>Mi van egy naplóban?</h2>
+    <p>Egy napló sorokból áll. Minden sor egy pillanat, minden oszlop egy <b>csatorna</b>: egy szenzor vagy egy ECU-belső érték. A legfontosabbak a hangoláshoz:</p>
+    <div class="tw"><table class="plain">
+      <thead><tr><th>Csatorna</th><th>Mit mutat</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">time_s</td><td>Időbélyeg, másodpercben</td></tr>
+        <tr><td class="mono">rpm, map_kpa</td><td>A munkapont: ebből tudod, melyik cellában járt a motor</td></tr>
+        <tr><td class="mono">lambda</td><td>A szélessávú szonda mérése</td></tr>
+        <tr><td class="mono">lambda_target</td><td>Amit az ECU el akart érni (a keveréktáblából)</td></tr>
+        <tr><td class="mono">stft_pct, ltft_pct</td><td>A zárt hurok korrekciói (2. fejezet)</td></tr>
+        <tr><td class="mono">ign_deg, knock_count</td><td>Gyújtás és kopogás</td></tr>
+        <tr><td class="mono">ect_c</td><td>Hűtővíz-hőmérséklet: hideg motorról készült sorokat általában kiszűrünk</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Naplónéző</h3>
+      <div class="bar"><span class="lab">Mintavétel</span>
+        <button class="btn" id="l1-hz5" aria-pressed="false">5 Hz</button><button class="btn" id="l1-hz20" aria-pressed="true">20 Hz</button><button class="btn" id="l1-hz100" aria-pressed="false">100 Hz</button>
+        <button class="btn" id="l1-true" aria-pressed="true">Valódi lambda</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l1-win">Ablak kezdete</label><span class="val" id="l1-winv"></span></div><input type="range" id="l1-win" min="0" max="30" step="0.5" value="4"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l1-del">Késéskompenzáció</label><span class="val" id="l1-delv"></span></div><input type="range" id="l1-del" min="0" max="400" step="10" value="0" style="accent-color:var(--ign)"></div>
+    </div>
+    <canvas class="cv" id="l1-cv" height="380" aria-label="Napló: szívócsőnyomás és lambda az idő függvényében"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>szívócsőnyomás (kPa)</span><span><i style="background:var(--ign)"></i>naplózott lambda (a kompenzációval eltolva)</span><span><i style="background:var(--muted)"></i>szaggatott: valódi lambda, amit csak a szimulátor tud</span><span><i style="background:var(--good)"></i>cél-lambda</span></div>
+    <div class="tiles" id="l1-tiles"></div>
+    <p class="note" id="l1-note">Egy rövid városi kör gázrúgásokkal. A szimulátor tudja a valódi keveréket, a naplóba viszont csak az kerül, amit a szonda késve lát. Told addig a késéskompenzációt, amíg a naplózott lambda a lehető legjobban rá nem fekszik a valódira.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Szélessávú és keskenysávú szonda</h2>
+    <p>A gyári autók többségében <b>keskenysávú</b> lambdaszonda van. Ez csak azt tudja megmondani, hogy a keverék a λ = 1 melyik oldalán áll: a jele 1 körül hirtelen ugrik, attól távolabb alig változik. A zárt hurokhoz ennyi elég, a hangoláshoz nem: teljes gázon, λ = 0,87 környékén a keskenysávú szonda szinte semmit nem mond.</p>
+    <p>A <b>szélessávú</b> szonda kb. λ = 0,65 és 1,6 között folyamatosan mér, számot ad. Hangolni csak ezzel lehet.</p>
+    <h2>A szonda mindig a múltról beszél</h2>
+    <p>A kipufogógáznak idő kell, hogy a hengerből a szondáig érjen, és a szondának is idő kell, hogy reagáljon. A napló egy sorában tehát a lambda egy <b>korábbi pillanat</b> keverékét mutatja, mint a fordulat és a MAP ugyanabban a sorban. A késés fordulatfüggő: alapjáraton több, magas fordulaton kevesebb. Ebben a modellben városi tempónál, a szonda válaszidejével együtt 0,2–0,3 s.</p>
+    <details class="formula"><summary>Honnan jön a késés?</summary>
+      <p>Két részből: a gáz útja a hengerből a szondáig (néhány égési ciklus, ezért fordulatfüggő), és a szonda saját válaszideje.</p>
+      <div class="eq">késés ≈ 0,04 s + 2 · 120 / n  ·  plusz kb. 0,08 s válaszidő</div>
+      <p class="note">n a fordulatszám 1/min-ben; 120/n egy teljes négyütemű ciklus ideje másodpercben.</p></details>
+    <h2>Mintavétel</h2>
+    <p>A napló nem folyamatos, hanem adott gyakorisággal vesz mintát. 5 Hz azt jelenti, hogy 200 ms-onként ír egy sort. Egy gázrúgás utáni elszegényedés 100–300 ms-ig tart, ezt egy 5 Hz-es napló könnyen átugorja, vagy egyetlen ponttal mutatja. Hangoláshoz 20 Hz a minimum, tranziensek vizsgálatához 50–100 Hz kell.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ha nem kompenzálod a késést, a lambdahibát rossz pillanathoz, és ezért rossz cellához rendeled. Állandó tempónál ez alig számít, de minden gázadásnál és gázelvételnél hamis korrekció kerülne a táblába. A 4. fejezetben a VE-tábla javításánál pontosan ezt fogjuk beállítani.</p></div>
+  </div>
+  <div class="quiz" data-quiz="1"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A napló csatornákból áll; a fordulat és a MAP adja a cellát, a lambda és a cél-lambda a hibát.</li>
+    <li>Hangoláshoz szélessávú szonda kell, a keskenysávú csak a λ = 1 oldalát mutatja.</li>
+    <li>A szonda késik: a lambdát időben vissza kell tolni, mielőtt cellához rendeled.</li>
+    <li>20 Hz alatt a rövid tranziensek elvesznek a naplóban.</li></ul></div>
+  <nav class="pager"><a href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a><a class="next" href="#fejezet-2"><span class="lab">Következő</span>2. Zárt hurok</a></nav>
+</section>
+
+<!-- ============ 2. FEJEZET ============ -->
+<section data-view="fejezet-2" hidden>
+  <div class="eyebrow">2. fejezet · új: zárt hurok, STFT, LTFT</div>
+  <h1>Zárt hurok</h1>
+  <div class="prose">
+    <p class="lede">Az ECU becslése a beszívott levegőről sosem tökéletes. Részterhelésen ezért a motor a lambdaszondát figyelve maga javítja a benzinmennyiséget. Ez a <b>zárt hurok</b>, és a korrekciói elárulják, mennyit téved a tábla.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint a zuhany hőfokának állítása. Elfordítod a csapot, megvárod, amíg a víz odaér, és újra igazítasz. Ha türelmetlen vagy, és nagyot tekersz, mielőtt az előző állítás hatása megérkezne, hol forró, hol hideg lesz a víz.</p></div>
+    <h2>Rövid távú korrekció (STFT)</h2>
+    <p>Az ECU kiszámolja a benzint a táblából, majd megnézi, mit mér a szonda. Ha a keverék szegény, egy kicsit növeli a benzint, ha dús, csökkenti. Ezt a százalékos szorzót hívják <b>rövid távú üzemanyag-korrekciónak</b> (short term fuel trim, STFT). +10% azt jelenti, hogy az ECU 10%-kal több benzint ad, mint amennyit a tábla mondana.</p>
+    <details class="formula"><summary>A szabályzó képlete</summary>
+      <p>Egy PI-szabályzó: arányos tag a mostani hibára, integráló tag a hiba összegére.</p>
+      <div class="eq">hiba = λ<sub>mért</sub> − λ<sub>cél</sub><br>STFT = K<sub>p</sub> · hiba + K<sub>i</sub> · ∫ hiba dt</div>
+      <p class="note">A szegény keverék pozitív hibát ad, ami több benzint jelent. A gyári ECU-k többsége keskenysávú szondával, lépcsős-rámpás logikával csinálja ugyanezt.</p></details>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Zárt hurok, fékpadon</h3>
+      <div class="bar"><button class="btn" id="l2-cl" aria-pressed="true">Zárt hurok: be</button><button class="btn" id="l2-learn" aria-pressed="true">LTFT-tanulás: be</button><button class="btn" id="l2-wot">Teljes gáz 3 s</button><button class="btn" id="l2-reset">LTFT törlése</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l2-err">Hiba a VE-táblában</label><span class="val" id="l2-errv"></span></div><input type="range" id="l2-err" min="-15" max="15" step="1" value="-10"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l2-kp">Arányos erősítés (K<sub>p</sub>)</label><span class="val" id="l2-kpv"></span></div><input type="range" id="l2-kp" min="0" max="1" step="0.05" value="0.1" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l2-ki">Integráló erősítés (K<sub>i</sub>)</label><span class="val" id="l2-kiv"></span></div><input type="range" id="l2-ki" min="0" max="16" step="0.2" value="0.6" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l2-ped">Pedál</label><span class="val" id="l2-pedv"></span></div><input type="range" id="l2-ped" min="5" max="60" step="1" value="20" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="tiles" id="l2-tiles"></div>
+    <canvas class="cv" id="l2-cv" height="340" aria-label="Lambda és korrekciók az idő függvényében"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>mért lambda</span><span><i style="background:var(--muted)"></i>szaggatott: valódi lambda</span><span><i style="background:var(--good)"></i>cél</span><span><i style="background:var(--afr)"></i>STFT (%)</span><span><i style="background:var(--cam)"></i>LTFT (%)</span></div>
+    <p class="note">A motor 2500/min-en jár, a VE-tábla szándékosan téved. Kapcsold ki a zárt hurkot, és nézd meg, mennyire szegény a keverék. Utána emeld az erősítéseket, amíg a lambda lengeni nem kezd.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Miért leng túl nagy erősítésnél?</h2>
+    <p>A szabályzó csak a szondán keresztül látja a hatását, a szonda pedig 2500/min-en kb. 0,2 s-ot késik. Ha az erősítés nagy, az ECU a késés alatt túlkorrigál, mire a szonda ezt jelzi, már a másik irányba kell visszahúznia. Ebből lesz a lengés. A gyári beállítás ezért óvatos: lassabb, de stabil.</p>
+    <h2>Hosszú távú korrekció (LTFT)</h2>
+    <p>Ha az STFT tartósan egy irányba húz, azt az ECU megjegyzi. A rövid távú korrekció tartalmát lassan áttölti egy <b>hosszú távú korrekcióba</b> (long term fuel trim, LTFT), amelyet területenként, ebben a modellben cellánként tárol. Az LTFT a következő indításkor is megmarad, így az STFT újra nulla körül indulhat.</p>
+    <h2>Mikor nyitott a hurok?</h2>
+    <ul>
+      <li><b>Dúsításkor</b>, például teljes gázon, ahol a cél λ = 0,87. A hurok csak λ = 1 körül szabályoz.</li>
+      <li><b>Hidegen</b>, amíg a motor és a szonda be nem melegszik.</li>
+      <li><b>Üzemanyag-lekapcsoláskor</b> gázelvételnél: nincs égés, nincs mit mérni.</li>
+    </ul>
+    <p>Nyitott hurokban csak a tábla számít (és az LTFT, ha az ECU azt is alkalmazza). Ezért kell jó VE-tábla akkor is, ha a zárt hurok részterhelésen mindent elsimít.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A korrekciók a hangoló legjobb barátai. Ha egy cellában az STFT és az LTFT összege +8%, akkor ott a VE-tábla nagyjából 8%-kal kevés. A gyári autók egészséges korrekciója ±5%-on belül van. Ha nagyobb, vagy mindenhol ugyanannyi, az inkább szivárgásra, injektorra vagy üzemanyagnyomásra utal, nem a táblára.</p></div>
+  </div>
+  <div class="quiz" data-quiz="2"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A zárt hurok a szonda alapján javítja a benzint, a korrekció neve STFT.</li>
+    <li>A szonda késése miatt túl nagy erősítésnél a lambda lengeni kezd.</li>
+    <li>Az LTFT megjegyzi a tartós korrekciót, területenként.</li>
+    <li>Dúsításkor, hidegen és lekapcsoláskor a hurok nyitott, ott csak a tábla számít.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-1"><span class="lab">Előző</span>1. Naplózás és szélessávú lambda</a><a class="next" href="#fejezet-3"><span class="lab">Következő</span>3. Terhelésmérés háromféleképp</a></nav>
+</section>
+
+<!-- ============ 3. FEJEZET ============ -->
+<section data-view="fejezet-3" hidden>
+  <div class="eyebrow">3. fejezet · új: speed density, MAF, alfa-N</div>
+  <h1>Terhelésmérés háromféleképp</h1>
+  <div class="prose">
+    <p class="lede">Az ECU-nak tudnia kell, mennyi levegő jut a hengerekbe, de ezt közvetlenül nem tudja megmérni. Háromféle becslés terjedt el, és mindegyik máshol téved. Amelyiket a motorod használja, az határozza meg, milyen táblákat hangolsz.</p>
+    <div class="tw"><table class="plain">
+      <thead><tr><th>Módszer</th><th>Miből számol</th><th>Erőssége</th><th>Gyengéje</th></tr></thead>
+      <tbody>
+        <tr><td><b>Speed density</b></td><td>szívócsőnyomás (MAP), fordulat, szívott levegő hőmérséklete, VE-tábla</td><td>egyszerű, olcsó; magasságot és hőmérsékletet magától követ</td><td>jó VE-tábla kell; nagy bütyöknél alapjáraton ugrál a MAP</td></tr>
+        <tr><td><b>MAF</b></td><td>légtömegmérő a fojtószelep előtt</td><td>közvetlenül a levegőt méri; motor-módosításra kevésbé érzékeny</td><td>a szívócső töltését is méri, ezért gázrúgáskor előresiet; pulzáláskor túlmér; minden szivárgás mögötte hibát okoz</td></tr>
+        <tr><td><b>Alfa-N</b></td><td>fojtószelep-szög és fordulat</td><td>egyedi pillangós motoroknál működik, ahol a MAP alig változik</td><td>nem tudja, milyen magasan és milyen melegben jársz; korrekció kell hozzá</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Három becslés, egy motor</h3>
+      <div class="bar"><span class="lab">Magasság</span><button class="btn" id="l3-h0" aria-pressed="true">0 m</button><button class="btn" id="l3-h1" aria-pressed="false">1000 m</button><button class="btn" id="l3-h2" aria-pressed="false">2000 m</button>
+        <button class="btn" id="l3-tip">Gázrúgás</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l3-ped">Pedál</label><span class="val" id="l3-pedv"></span></div><input type="range" id="l3-ped" min="3" max="100" step="1" value="15" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l3-rpm">Fordulatszám</label><span class="val" id="l3-rpmv"></span></div><input type="range" id="l3-rpm" min="1000" max="7000" step="100" value="2500"></div>
+    </div>
+    <div class="tiles" id="l3-tiles"></div>
+    <canvas class="cv" id="l3-cv" height="360" aria-label="Valódi és becsült levegőtömegáram"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>valódi levegő a hengerekben</span><span><i style="background:var(--afr)"></i>speed density</span><span><i style="background:var(--cam)"></i>MAF</span><span><i style="background:var(--exh)"></i>alfa-N</span><span>alsó sáv: hiba %-ban</span></div>
+    <p class="note">Mindhárom becslés pontos táblákkal dolgozik, tengerszinten kalibrálva. Próbáld ki a gázrúgást, majd vidd fel a motort 2000 méterre. Alacsony fordulaton, teljes gázon a MAF hibáját is meglátod.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Gázrúgáskor</h2>
+    <p>Amikor a fojtószelep hirtelen kinyit, a beáramló levegő egy része nem a hengerekbe megy, hanem előbb feltölti a szívócsövet. A <b>MAF</b> ezt a többletet is méri, ezért egy pillanatra több levegőt lát, mint amennyi a hengerekbe jut: a keverék dúsul. Az <b>alfa-N</b> még korábban reagál, mert a szelepszögből azonnal a végállapotot feltételezi. A <b>speed density</b> a MAP-et követi, ami a hengerek valódi töltését jól mutatja, csak a szenzor késik néhány ezredmásodpercet.</p>
+    <h2>Magasan</h2>
+    <p>2000 méteren a levegő nyomása kb. 80 kPa, a motor kevesebb levegőt kap. A MAP-szenzor ezt látja, a MAF is méri. Az alfa-N viszont csak a szelepszöget és a fordulatot ismeri, ezért a tengerszinti levegőmennyiséggel számol, és dús keveréket ad. Az alfa-N motorok ezért mindig kapnak légköri nyomás- és hőmérsékletkorrekciót.</p>
+    <h2>Pulzálás</h2>
+    <p>Alacsony fordulaton, teljes gázon a szívócsőben erős nyomáshullámok járnak, a levegő egy része vissza is áramlik a szenzoron. A MAF ezt is beszámolja, és túlmér. Ezért van MAF-os autókban külön korrekció erre a tartományra.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A terhelésmérés határozza meg, mit hangolsz. Speed densitynél a VE-táblát, MAF-nál a szenzor görbéjét, alfa-N-nél egy fordulat × szelepszög táblát. Sok gyári ECU keveri is őket. A IV. részben mind a hármat látni fogod: a K20 speed density, az MX-5 NB gyárilag MAF-os, az S54 alfa-N, az LS3 pedig MAF-ot és VE-táblát használ együtt.</p></div>
+  </div>
+  <div class="quiz" data-quiz="3"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A speed density a MAP-ből és a VE-táblából számol, magasságot és hőmérsékletet magától követ.</li>
+    <li>A MAF a beáramló levegőt méri, gázrúgáskor előresiet, pulzáláskor túlmér.</li>
+    <li>Az alfa-N a szelepszögből számol, légköri korrekció nélkül magasan téved.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-2"><span class="lab">Előző</span>2. Zárt hurok</a><a class="next" href="#fejezet-4"><span class="lab">Következő</span>4. VE-tábla hangolása logból</a></nav>
+</section>
+
+<!-- ============ 4. FEJEZET ============ -->
+<section data-view="fejezet-4" hidden>
+  <div class="eyebrow">4. fejezet · új: cellakorrekció, szűrők, iterálás</div>
+  <h1>VE-tábla hangolása logból</h1>
+  <div class="prose">
+    <p class="lede">Most összerakjuk az eddigieket. Vezetsz egy kört, a naplóból cellánként kiszámolod, mennyit téved a VE-tábla, beírod a javítást, és újra vezetsz. A modern hangolás nagyrészt ebből a körből áll.</p>
+    <h2>A korrekció</h2>
+    <p>Minden naplósorból kiderül, mennyivel több vagy kevesebb levegő volt a hengerben, mint amennyit az ECU a táblából becsült. Ha a keverék szegény volt, több levegő ment be, tehát a VE-tábla abban a pontban kevés. Ha közben a zárt hurok már korrigált, azt is bele kell számolni:</p>
+    <div class="eq">korrekció = λ<sub>mért</sub> / λ<sub>cél</sub> × (1 + STFT + LTFT)<br>új VE = régi VE × korrekció</div>
+    <p>A sor a munkapont körüli négy cellához tartozik, a közelebbi cella nagyobb súllyal: ugyanaz a bilineáris súlyozás, amivel az ECU a táblát olvassa. Cellánként a súlyozott átlag lesz a javaslat.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>VE-tábla, körről körre</h3>
+      <div class="bar"><button class="btn primary" id="l4-drive">Vezess egy kört</button><button class="btn" id="l4-apply">Javaslat beírása</button><button class="btn" id="l4-smooth">Simítás</button><button class="btn" id="l4-truth" aria-pressed="false">Valódi hiba</button><button class="btn danger" id="l4-new">Új autó</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l4-del">Késéskompenzáció</label><span class="val" id="l4-delv"></span></div><input type="range" id="l4-del" min="0" max="300" step="10" value="150" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l4-minw">Legkisebb mintasúly</label><span class="val" id="l4-minwv"></span></div><input type="range" id="l4-minw" min="0.5" max="10" step="0.5" value="2"></div>
+      <div class="ctl"><span class="lab">Szűrők</span><div class="bar" style="margin:0"><button class="btn" id="l4-steady" aria-pressed="true">Állandósult állapot</button><button class="btn" id="l4-decel" aria-pressed="true">Lassítás kizárása</button></div></div>
+    </div>
+    <div class="tiles" id="l4-tiles"></div>
+    <div class="tw" id="l4-gridwrap"><table class="vegrid" id="l4-grid"></table></div>
+    <div class="legend" id="l4-legend"></div>
+    <div class="bar"><span class="note" id="l4-hist"></span><span class="sep"></span><button class="btn" id="l4-csv">Napló letöltése (CSV)</button></div>
+  </div>
+
+  <div class="prose">
+    <h2>Szűrők: mit nem szabad beleszámolni</h2>
+    <ul>
+      <li><b>Késés.</b> A lambdát a szonda késésével később kell kiolvasni (1. fejezet). Nélküle minden átmenet rossz cellába kerül.</li>
+      <li><b>Átmenetek.</b> Gázrúgáskor és gázelvételkor a falfilm miatt a keverék a VE-től függetlenül elszalad. Csak azokat a sorokat érdemes használni, ahol a MAP és a fordulat fél másodpercig nem ugrált.</li>
+      <li><b>Lassítás.</b> Zárt pedállal az ECU lekapcsolja a benzint, utána a falfilm újratöltődik. Ezek a sorok semmit nem mondanak a VE-ről.</li>
+      <li><b>Hideg motor.</b> Bemelegedés közben dúsítás és nagyobb falfilm torzít, 70 °C alatt kiszűrjük.</li>
+      <li><b>Kevés minta.</b> Ha egy cellát csak egy-két sor érint, a javaslata zajos. A legkisebb súly alatt a cellát békén hagyjuk.</li>
+    </ul>
+    <h2>Iterálás</h2>
+    <p>Egy kör után a tábla jobb lesz, de nem tökéletes. A javítás után a munkapontok kicsit máshová esnek, a szomszédos cellák is változnak. Általában 2–3 kör elég, utána a maradék hiba a mérés zajánál nem nagyobb. Minden kör új naplóval megy: régi naplót új táblára nem szabad újra ráereszteni.</p>
+    <h2>Ami nem a VE hibája</h2>
+    <p>Ha minden cella nagyjából ugyanannyit akar változni, gyanakodj valami másra: injektor-adatokra, üzemanyagnyomásra, szívócső-szivárgásra. A VE-tábla a motor légzését írja le. Ami mindenhol egyforma, az ritkán a légzés hibája.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ez a módszer minden speed density motoron működik, a K20-tól a standalone ECU-s MX-5-ig. A szűrők és a késés beállítása határozza meg, hogy a javítás közelít-e, vagy csak a zajt írja a táblába. Kapcsold ki a szűrőket, és nézd meg, mi történik.</p></div>
+  </div>
+  <div class="quiz" data-quiz="4"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Korrekció = mért/cél lambda × (1 + korrekciók); az új VE a régi szorozva ezzel.</li>
+    <li>A minta a környező négy cellához tartozik, távolság szerinti súllyal.</li>
+    <li>Késés, átmenetek, lassítás, hideg motor és kevés minta: ezeket ki kell szűrni.</li>
+    <li>2–3 kör kell, mindig friss naplóval.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-3"><span class="lab">Előző</span>3. Terhelésmérés háromféleképp</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+</section>
+
+</main>
+</div>
+<script src="../../js/i18n.js"></script>
+<script src="../../js/model/spec.js"></script>
+<script src="../../js/model/engine.js"></script>
+<script src="../../js/model/sim.js"></script>
+<script src="../../js/model/ecu.js"></script>
+<script src="../../js/log/gen.js"></script>
+<script src="../../js/log/analyze.js"></script>
+<script src="../../js/advanced.js"></script>
+</body>
+</html>

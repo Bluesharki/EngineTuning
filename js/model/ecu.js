@@ -1,0 +1,88 @@
+// Speed density ECU: VE-táblából becsüli a levegőt, zárt hurokkal korrigál / estimates air from a VE table,
+// trims fuel in closed loop. A szimulátor (sim.js) cmd() és fuel() hívásokkal használja.
+(function (root) {
+  'use strict';
+
+  const EM = root.EngineModel || (typeof require === 'function' ? require('./engine.js') : null);
+  const { clamp, interp2, axPos } = EM;
+
+  // A motor valódi töltési foka a táblák vezérlésével / true VE at each cell with the tables' cam settings
+  function trueVe(eng, tb) {
+    return tb.max.map((M, mi) => tb.rax.map((N, ri) => {
+      const ci = tb.cin[mi][ri], ce = tb.cex[mi][ri], m = M / 100, egr = eng.egrOf(N, m, ci, ce);
+      return eng.veFresh(N, m, ci, ce, egr);
+    }));
+  }
+  const cloneT = t => t.map(r => r.slice());
+
+  // Bilineáris súlyok a négy szomszédos cellára / bilinear weights on the four neighbouring cells
+  function cellWeights(rax, max, N, MAP) {
+    const [r0, r1, fr] = axPos(rax, N), [m0, m1, fm] = axPos(max, MAP);
+    const w = [[m0, r0, (1 - fr) * (1 - fm)], [m0, r1, fr * (1 - fm)], [m1, r0, (1 - fr) * fm], [m1, r1, fr * fm]];
+    return w.filter(x => x[2] > 1e-6);
+  }
+
+  /*
+   * tb: { rax, max, ign, afr, cin, cex, ve }   (ve: az ECU VE-táblája, 0–1)
+   * o.cl: zárt hurok / closed loop { on, kp, ki, lim, minEct, learn }
+   * o.dfco: gázelvételkor üzemanyag-lekapcsolás / decel fuel cut-off
+   */
+  function sdEcu(eng, tb, o = {}) {
+    const cl = Object.assign({ on: true, kp: 0.1, ki: 0.6, lim: 0.25, minEct: 60, learn: 0.15, ltftLim: 0.25 }, o.cl);
+    const S = eng.spec;
+    const ltft = o.ltft || tb.max.map(() => tb.rax.map(() => 0));
+    let I = 0, lastT = null, cutT = null, cutOn = false;
+    const ecu = {
+      tb, cl, ltft, stft: 0, active: false, lamT: 1,
+      veAt: (N, M) => interp2(tb.ve, tb.rax, tb.max, N, M),
+      ltftAt: (N, M) => interp2(ltft, tb.rax, tb.max, N, M),
+      cmd(st) {
+        const N = st.N, M = st.mapSens;
+        // lekapcsolás késleltetéssel és hiszterézissel / fuel cut with delay and hysteresis
+        let cut = false;
+        if (o.dfco && st.mode !== 'dyno') {
+          if (st.pedal < 0.005 && N > 1400) { cutT = cutT == null ? st.t : cutT; cut = st.t - cutT > 0.3 || cutOn; }
+          else cutT = null;
+          if (cutOn && (st.pedal > 0.01 || N < 1200)) cut = false;
+          cutOn = cut;
+        }
+        return {
+          adv: interp2(tb.ign, tb.rax, tb.max, N, M),
+          afr: interp2(tb.afr, tb.rax, tb.max, N, M),
+          ci: interp2(tb.cin, tb.rax, tb.max, N, M),
+          ce: interp2(tb.cex, tb.rax, tb.max, N, M),
+          thr: st.pedal, fuelCut: cut,
+        };
+      },
+      fuel(st, c) {
+        const dt = lastT == null ? 0 : Math.max(0, st.t - lastT); lastT = st.t;
+        const N = st.N, M = st.mapSens;
+        const dens = 293 / (eng.env.iat + 273);
+        const airEst = 1.204 * dens * S.disp * N / 120 * ecu.veAt(N, M) * M / 100;
+        const lamT = c.afr / 14.7; ecu.lamT = lamT;
+        const active = cl.on && lamT > 0.985 && st.ect >= cl.minEct && !st.fuelCut && st.t > 1;
+        ecu.active = active;
+        if (active) {
+          const e = st.lamSens - lamT; // szegény → pozitív → több benzin / lean → positive → add fuel
+          I = clamp(I + cl.ki * e * dt, -cl.lim, cl.lim);
+          ecu.stft = clamp(I + cl.kp * e, -cl.lim, cl.lim);
+          // hosszú távú tanulás: az integrátor tartalmát lassan átteszi a cellákba / LTFT learning
+          if (cl.learn > 0 && dt > 0) {
+            const mv = cl.learn * dt * I;
+            for (const [mi, ri, w] of cellWeights(tb.rax, tb.max, N, M))
+              ltft[mi][ri] = clamp(ltft[mi][ri] + mv * w, -cl.ltftLim, cl.ltftLim);
+            I -= mv;
+          }
+        } else { I = 0; ecu.stft = 0; }
+        const lt = ecu.ltftAt(N, M);
+        st.stft = ecu.stft; st.ltft = lt; st.cl = active ? 1 : 0; st.lamT = lamT;
+        return airEst / c.afr * (1 + ecu.stft + lt);
+      },
+    };
+    return ecu;
+  }
+
+  const API = { sdEcu, trueVe, cellWeights, cloneT };
+  root.EngineEcu = API;
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+})(typeof self !== 'undefined' ? self : globalThis);

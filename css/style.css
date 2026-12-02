@@ -299,3 +299,18 @@ main>section[data-view] :is(.bench,#pad){font-size:17px}
   main>section[data-view]{font-size:16px}
   main>section[data-view] :is(.bench,#pad){font-size:16px}
 }
+/* Haladó tanfolyam / advanced course */
+.backlink{display:block;margin-top:14px;text-decoration:none}
+.backlink:hover{color:var(--ink)}
+main>section[data-view] .eq{font-family:var(--f-mono);font-size:14px;line-height:1.5;background:var(--panel-2);border:1px solid var(--line);padding:10px 12px;border-radius:4px;margin:1em 0;overflow-x:auto;white-space:nowrap}
+.tile.state-good{border-color:color-mix(in srgb,var(--good) 60%,var(--line))}
+.tile.state-good .v,.tile.state-good .s{color:var(--good)}
+.tile.state-bad{border-color:color-mix(in srgb,var(--bad) 60%,var(--line))}
+.tile.state-bad .v{color:var(--bad)}
+.bench .bar .sep{flex:1}
+.btn:disabled{opacity:.45;cursor:default}
+.vegrid{border-collapse:separate;border-spacing:2px;font-family:var(--f-mono);font-size:12px;width:100%;min-width:640px}
+.vegrid th{font-weight:500;color:var(--muted);padding:2px 4px;text-align:center}
+.vegrid th.ax{text-align:right;padding-right:6px}
+.vegrid td{text-align:center;padding:5px 2px;border-radius:3px;background:var(--panel-2);color:var(--ink);font-variant-numeric:tabular-nums}
+.vegrid td.empty{color:var(--muted)}

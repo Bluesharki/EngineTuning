@@ -13,6 +13,9 @@ const require = createRequire(import.meta.url);
 const { SPECS } = require(join(root, 'js/model/spec.js'));
 const EM = require(join(root, 'js/model/engine.js'));
 const SIM = require(join(root, 'js/model/sim.js'));
+const ECU = require(join(root, 'js/model/ecu.js'));
+const GEN = require(join(root, 'js/log/gen.js'));
+const AN = require(join(root, 'js/log/analyze.js'));
 
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  HIBA ') + msg); if (!cond) fails++; };
@@ -118,6 +121,60 @@ function tipIn(ect) {
   ls.run(3, 0.002, s => lg.sample(s));
   const csv = lg.toCSV(), lines = csv.trim().split('\n');
   ok(lines.length === 61 && lines[0].startsWith('time_s,rpm'), `napló: ${lines.length - 1} sor 3 s alatt, 20 Hz, ${lines[0].split(',').length} csatorna`);
+}
+
+console.log('4. VE-táblás ECU, zárt hurok, log és elemzés');
+{
+  const ve0 = ECU.trueVe(eng, tb);
+  const t1 = Object.assign({}, tb, { ve: ve0 });
+  const s1 = SIM.makeSim(eng, { ecu: ECU.sdEcu(eng, t1, { cl: { on: false } }), N: 2500, pedal: 0.2, mode: 'dyno' });
+  s1.run(2);
+  ok(Math.abs(s1.st.lam - 1) < 0.003, `pontos VE-táblával nyílt hurokban is λ = ${s1.st.lam.toFixed(3)}`);
+  const t2 = Object.assign({}, tb, { ve: ve0.map(r => r.map(v => v * 0.9)) });
+  const open = SIM.makeSim(eng, { ecu: ECU.sdEcu(eng, t2, { cl: { on: false } }), N: 2500, pedal: 0.2, mode: 'dyno' });
+  open.run(3);
+  const closed = SIM.makeSim(eng, { ecu: ECU.sdEcu(eng, t2, { cl: { learn: 0 } }), N: 2500, pedal: 0.2, mode: 'dyno' });
+  closed.run(6);
+  ok(open.st.lam > 1.09, `10%-kal kicsi VE nyílt hurokban szegény: λ = ${open.st.lam.toFixed(3)}`);
+  ok(Math.abs(closed.st.lam - 1) < 0.01 && Math.abs(closed.st.stft - 0.111) < 0.02, `zárt hurokban visszahúzza: λ = ${closed.st.lam.toFixed(3)}, STFT = ${(closed.st.stft * 100).toFixed(1)}%`);
+  const hot = SIM.makeSim(eng, { ecu: ECU.sdEcu(eng, t2, { cl: { kp: 0.8, ki: 14, learn: 0 } }), N: 2500, pedal: 0.2, mode: 'dyno' });
+  let lo = 9, hi = 0; hot.run(6, 0.002, s => { if (s.t > 3) { lo = Math.min(lo, s.lam); hi = Math.max(hi, s.lam); } });
+  ok(hi - lo > 0.04, `túl nagy erősítésnél lengeni kezd (λ ${lo.toFixed(3)}–${hi.toFixed(3)})`);
+  const lt = SIM.makeSim(eng, { ecu: ECU.sdEcu(eng, t2, { cl: { learn: 0.5 } }), N: 2500, pedal: 0.2, mode: 'dyno' });
+  lt.run(20);
+  ok(lt.st.ltft > 0.07 && Math.abs(lt.st.stft) < 0.04, `LTFT átveszi a korrekciót: LTFT ${(lt.st.ltft * 100).toFixed(1)}%, STFT ${(lt.st.stft * 100).toFixed(1)}%`);
+
+  // Logból hangolás: hibás VE → napló → korrekció → új napló / tune from log
+  const fault = GEN.veFault(tb, GEN.randomBumps(5));
+  let ve = ve0.map((r, mi) => r.map((v, ri) => v * fault[mi][ri]));
+  const veStart = ve;
+  const err = v => { let s2 = 0, n = 0; v.forEach((r, mi) => r.forEach((x, ri) => { if (tb.max[mi] >= 30 && tb.rax[ri] <= 7000) { s2 += (x / ve0[mi][ri] - 1) ** 2; n++; } })); return Math.sqrt(s2 / n); };
+  const e0 = err(ve);
+  const tstart = Date.now();
+  let log, res, lastRms = null, firstRms = null;
+  for (let it = 0; it < 3; it++) {
+    const tt = Object.assign({}, tb, { ve });
+    log = GEN.generate({ eng, ecu: ECU.sdEcu(eng, tt, { dfco: true, cl: { learn: 0 } }), cycle: 'mixed', seed: 11 + it });
+    res = AN.analyze(log, tb, { delay: 0.15 });
+    lastRms = res.rms; if (firstRms == null) firstRms = res.rms;
+    ve = AN.applyCorrections(ve, res, 2);
+  }
+  const ms = Date.now() - tstart;
+  const covered = res.cells.flat().filter(c => c.w >= 2).length;
+  console.log(`       napló: ${log.rows.length} sor, ${log.duration.toFixed(0)} s, ${covered} lefedett cella; 3 kör ${ms} ms`);
+  ok(log.duration > 120 && log.duration < 260, `a vegyes ciklus ${log.duration.toFixed(0)} s`);
+  ok(covered > 50, `legalább 50 cellát lefed (${covered})`);
+  const coveredErr = (v) => { let s2 = 0, n = 0; v.forEach((r, mi) => r.forEach((x, ri) => { if (res.cells[mi][ri].w >= 2) { s2 += (x / ve0[mi][ri] - 1) ** 2; n++; } })); return Math.sqrt(s2 / n); };
+  const e1 = coveredErr(ve);
+  const eS = coveredErr(veStart);
+  console.log(`       táblaérték vs. valódi VE a lefedett cellákban: ${(eS * 100).toFixed(1)}% → ${(e1 * 100).toFixed(1)}% (a cellák közti interpoláció miatt nem nullához tart)`);
+  ok(lastRms < 0.5 * firstRms && lastRms < 0.02, `a keverékhiba a naplóban ${(firstRms * 100).toFixed(1)}% → ${(lastRms * 100).toFixed(1)}% 3 kör alatt`);
+  const r0 = AN.analyze(log, tb, { delay: 0 }), r1 = AN.analyze(log, tb, { delay: 0.15, steady: false });
+  console.log(`       maradék eltérés a naplóban: ${(lastRms * 100).toFixed(1)}%; késés nélkül ${(r0.rms * 100).toFixed(1)}%, szűrés nélkül ${(r1.rms * 100).toFixed(1)}%`);
+  const csv = log.toCSV(), parsed = AN.parseCSV(csv);
+  ok(parsed.head[0] === 'time_s' && parsed.rows.length === log.rows.length && !parsed.head.includes('lambda_true'), `CSV oda-vissza: ${parsed.rows.length} sor, ${parsed.head.length} oszlop, a „valódi” lambda nem kerül bele`);
+  const semi = AN.parseCSV(csv.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2'));
+  ok(Math.abs(semi.rows[100][1] - parsed.rows[100][1]) < 1e-9 && Math.abs(semi.rows[100][5] - parsed.rows[100][5]) < 1e-9, 'pontosvesszős, tizedesvesszős CSV is beolvasható');
 }
 
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');

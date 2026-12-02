@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Advanced Engine Tuning</title>
+<meta name="description" content="Advanced engine tuning course: logging, closed loop, load measurement, tuning the VE table from logs, transients and four real engines.">
+<link rel="alternate" hreflang="hu" href="../hu/">
+<link rel="alternate" hreflang="en" href="../en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+  <a class="brand" href="#attekintes"><span class="lab">Course</span><b>Advanced Engine Tuning</b></a>
+  <div class="lang" aria-label="Language"><a href="../hu/" hreflang="hu" data-lang="hu">Magyar</a><a href="../en/" hreflang="en" data-lang="en" aria-current="true">English</a></div>
+  <div><div class="progress"><i id="prog"></i></div><div class="note" id="progtxt" style="margin-top:4px"></div></div>
+  <ul class="toc" id="toc"></ul>
+  <a class="note backlink" href="../../en/">← Engine Tuning Basics</a>
+</aside>
+<main id="main">
+
+<!-- ============ OVERVIEW ============ -->
+<section data-view="attekintes">
+  <div class="hero">
+    <div class="lab">Naturally aspirated · advanced</div>
+    <h1>Advanced Engine Tuning</h1>
+    <p class="lede">In the basics you tuned one operating point at a time on a load dyno, and you could always see what happened in the cell. A real car works differently: the engine writes a log, controllers keep making corrections, and the mixture runs away on every tip-in. This course is about how a tuner works from measured data.</p>
+    <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: chapter 1</a><span class="note">Builds on the basics course. Your progress is kept in this browser.</span></div>
+  </div>
+  <div class="road" id="road"></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first four chapters are ready. The next parts cover transients and controllers (wall film, knock control, torque-based ECU, idle), then edge cases (cold start, altitude, injectors, resonance). At the end come four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
+  <div class="callout" style="margin-top:12px"><span class="lab">The engine we work with</span><p>Parts I–III use the same 2.0-litre four-cylinder engine as the basics. The new model gives exactly the same results at steady state, but it also simulates over time: the manifold fills, fuel sticks to the port walls, the lambda sensor lags and the controllers react.</p></div>
+</section>
+
+<!-- ============ CHAPTER 1 ============ -->
+<section data-view="fejezet-1" hidden>
+  <div class="eyebrow">Chapter 1 · new: log, sample rate, wideband lambda, sensor delay</div>
+  <h1>Logging and wideband lambda</h1>
+  <div class="prose">
+    <p class="lede">In the basics you could always see what the engine was doing in a cell. In a real car you only find out afterwards: while you drive, the ECU writes a log, and most of tuning is reading that log.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>A log is like an aircraft's black box. It fixes nothing, but afterwards it tells you exactly what happened and when. You just need to know how late each instrument reports.</p></div>
+    <h2>What is in a log?</h2>
+    <p>A log is made of rows. Each row is one moment, each column is a <b>channel</b>: a sensor or a value inside the ECU. The ones that matter most for tuning:</p>
+    <div class="tw"><table class="plain">
+      <thead><tr><th>Channel</th><th>What it shows</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">time_s</td><td>Timestamp, in seconds</td></tr>
+        <tr><td class="mono">rpm, map_kpa</td><td>The operating point: this tells you which cell the engine was in</td></tr>
+        <tr><td class="mono">lambda</td><td>The wideband sensor reading</td></tr>
+        <tr><td class="mono">lambda_target</td><td>What the ECU was aiming for (from the mixture table)</td></tr>
+        <tr><td class="mono">stft_pct, ltft_pct</td><td>Closed-loop fuel trims (chapter 2)</td></tr>
+        <tr><td class="mono">ign_deg, knock_count</td><td>Spark advance and knock</td></tr>
+        <tr><td class="mono">ect_c</td><td>Coolant temperature: rows from a cold engine are usually filtered out</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Log viewer</h3>
+      <div class="bar"><span class="lab">Sample rate</span>
+        <button class="btn" id="l1-hz5" aria-pressed="false">5 Hz</button><button class="btn" id="l1-hz20" aria-pressed="true">20 Hz</button><button class="btn" id="l1-hz100" aria-pressed="false">100 Hz</button>
+        <button class="btn" id="l1-true" aria-pressed="true">True lambda</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l1-win">Window start</label><span class="val" id="l1-winv"></span></div><input type="range" id="l1-win" min="0" max="30" step="0.5" value="4"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l1-del">Delay compensation</label><span class="val" id="l1-delv"></span></div><input type="range" id="l1-del" min="0" max="400" step="10" value="0" style="accent-color:var(--ign)"></div>
+    </div>
+    <canvas class="cv" id="l1-cv" height="380" aria-label="Log: manifold pressure and lambda over time"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>manifold pressure (kPa)</span><span><i style="background:var(--ign)"></i>logged lambda (shifted by the compensation)</span><span><i style="background:var(--muted)"></i>dashed: true lambda, which only the simulator knows</span><span><i style="background:var(--good)"></i>target lambda</span></div>
+    <div class="tiles" id="l1-tiles"></div>
+    <p class="note" id="l1-note">A short urban loop with tip-ins. The simulator knows the true mixture, but the log only gets what the sensor sees, late. Move the delay compensation until the logged lambda sits as closely as possible on the true one.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Wideband and narrowband sensors</h2>
+    <p>Most production cars use a <b>narrowband</b> lambda sensor. It can only tell which side of λ = 1 the mixture is on: its signal jumps around 1 and barely changes away from it. That is enough for closed loop, but not for tuning: at full throttle, around λ = 0.87, a narrowband sensor tells you almost nothing.</p>
+    <p>A <b>wideband</b> sensor measures continuously from about λ = 0.65 to 1.6 and gives you a number. You can only tune with one of these.</p>
+    <h2>The sensor always talks about the past</h2>
+    <p>Exhaust gas needs time to travel from the cylinder to the sensor, and the sensor needs time to respond. So in any row of the log, lambda describes the mixture of an <b>earlier moment</b> than the rpm and MAP in the same row. The delay depends on engine speed: longer at idle, shorter at high rpm. In this model, at town speeds and including the sensor's response time, it is 0.2–0.3 s.</p>
+    <details class="formula"><summary>Where does the delay come from?</summary>
+      <p>Two parts: the gas travelling from the cylinder to the sensor (a few combustion cycles, so it depends on rpm), and the sensor's own response time.</p>
+      <div class="eq">delay ≈ 0.04 s + 2 · 120 / n  ·  plus about 0.08 s response</div>
+      <p class="note">n is engine speed in rpm; 120/n is the time for one full four-stroke cycle in seconds.</p></details>
+    <h2>Sample rate</h2>
+    <p>A log is not continuous: it takes samples at a set rate. 5 Hz means one row every 200 ms. A lean spike after a tip-in lasts 100–300 ms, and a 5 Hz log can easily skip it or show it as a single point. For tuning, 20 Hz is the minimum; for studying transients you need 50–100 Hz.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>If you do not compensate for the delay, you tie the lambda error to the wrong moment, and so to the wrong cell. At a steady cruise this hardly matters, but every tip-in and lift-off would write a false correction into the table. In chapter 4 we set exactly this when correcting the VE table.</p></div>
+  </div>
+  <div class="quiz" data-quiz="1"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>A log is made of channels; rpm and MAP give the cell, lambda and target lambda give the error.</li>
+    <li>Tuning needs a wideband sensor; a narrowband one only shows which side of λ = 1 you are on.</li>
+    <li>The sensor lags: shift lambda back in time before assigning it to a cell.</li>
+    <li>Below 20 Hz, short transients get lost in the log.</li></ul></div>
+  <nav class="pager"><a href="#attekintes"><span class="lab">Back</span>Overview</a><a class="next" href="#fejezet-2"><span class="lab">Next</span>2. Closed loop</a></nav>
+</section>
+
+<!-- ============ CHAPTER 2 ============ -->
+<section data-view="fejezet-2" hidden>
+  <div class="eyebrow">Chapter 2 · new: closed loop, STFT, LTFT</div>
+  <h1>Closed loop</h1>
+  <div class="prose">
+    <p class="lede">The ECU's estimate of the air going in is never perfect. So at part load the engine watches the lambda sensor and corrects the fuel itself. This is <b>closed loop</b>, and its corrections tell you how far off the table is.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like setting the temperature of a shower. You turn the tap, wait for the water to arrive, and adjust again. If you are impatient and turn a lot before the last change has arrived, it goes hot, then cold, then hot again.</p></div>
+    <h2>Short term fuel trim (STFT)</h2>
+    <p>The ECU calculates the fuel from its table, then checks what the sensor reads. If the mixture is lean it adds a little fuel, if it is rich it takes some away. This percentage multiplier is called the <b>short term fuel trim</b> (STFT). +10% means the ECU is adding 10% more fuel than the table would.</p>
+    <details class="formula"><summary>The controller formula</summary>
+      <p>A PI controller: a proportional term on the error right now, and an integral term on the error summed over time.</p>
+      <div class="eq">error = λ<sub>measured</sub> − λ<sub>target</sub><br>STFT = K<sub>p</sub> · error + K<sub>i</sub> · ∫ error dt</div>
+      <p class="note">A lean mixture gives a positive error, which means more fuel. Most production ECUs do the same thing with a narrowband sensor and step-and-ramp logic.</p></details>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Closed loop on the dyno</h3>
+      <div class="bar"><button class="btn" id="l2-cl" aria-pressed="true">Closed loop: on</button><button class="btn" id="l2-learn" aria-pressed="true">LTFT learning: on</button><button class="btn" id="l2-wot">Full throttle 3 s</button><button class="btn" id="l2-reset">Clear LTFT</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l2-err">Error in the VE table</label><span class="val" id="l2-errv"></span></div><input type="range" id="l2-err" min="-15" max="15" step="1" value="-10"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l2-kp">Proportional gain (K<sub>p</sub>)</label><span class="val" id="l2-kpv"></span></div><input type="range" id="l2-kp" min="0" max="1" step="0.05" value="0.1" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l2-ki">Integral gain (K<sub>i</sub>)</label><span class="val" id="l2-kiv"></span></div><input type="range" id="l2-ki" min="0" max="16" step="0.2" value="0.6" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l2-ped">Pedal</label><span class="val" id="l2-pedv"></span></div><input type="range" id="l2-ped" min="5" max="60" step="1" value="20" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="tiles" id="l2-tiles"></div>
+    <canvas class="cv" id="l2-cv" height="340" aria-label="Lambda and fuel trims over time"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>measured lambda</span><span><i style="background:var(--muted)"></i>dashed: true lambda</span><span><i style="background:var(--good)"></i>target</span><span><i style="background:var(--afr)"></i>STFT (%)</span><span><i style="background:var(--cam)"></i>LTFT (%)</span></div>
+    <p class="note">The engine runs at 2500 rpm and the VE table is deliberately wrong. Switch closed loop off and see how lean it gets. Then raise the gains until lambda starts to oscillate.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Why does it oscillate with too much gain?</h2>
+    <p>The controller only sees its own effect through the sensor, and at 2500 rpm the sensor lags by about 0.2 s. With a high gain the ECU over-corrects during that delay, and by the time the sensor shows it, it has to pull back the other way. That is the oscillation. Factory settings are therefore cautious: slower, but stable.</p>
+    <h2>Long term fuel trim (LTFT)</h2>
+    <p>If STFT keeps pulling the same way, the ECU remembers it. It slowly moves the content of the short term trim into a <b>long term fuel trim</b> (LTFT), stored by region; in this model, by cell. LTFT survives the next start, so STFT can start again from around zero.</p>
+    <h2>When is the loop open?</h2>
+    <ul>
+      <li><b>Under enrichment</b>, for example at full throttle where the target is λ = 0.87. The loop only controls around λ = 1.</li>
+      <li><b>When cold</b>, until the engine and the sensor have warmed up.</li>
+      <li><b>During fuel cut</b> on lift-off: nothing burns, so there is nothing to measure.</li>
+    </ul>
+    <p>In open loop only the table counts (plus LTFT, if the ECU applies it there too). That is why you need a good VE table even if closed loop smooths everything out at part load.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Fuel trims are a tuner's best friend. If STFT plus LTFT add up to +8% in a cell, the VE table is roughly 8% low there. A healthy production car stays within ±5%. If it is more, or the same everywhere, suspect a leak, the injectors or fuel pressure rather than the table.</p></div>
+  </div>
+  <div class="quiz" data-quiz="2"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Closed loop corrects fuel from the sensor; the correction is called STFT.</li>
+    <li>Because the sensor lags, too much gain makes lambda oscillate.</li>
+    <li>LTFT remembers a lasting correction, region by region.</li>
+    <li>Under enrichment, when cold and during fuel cut the loop is open, and only the table counts.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-1"><span class="lab">Previous</span>1. Logging and wideband lambda</a><a class="next" href="#fejezet-3"><span class="lab">Next</span>3. Three ways to measure load</a></nav>
+</section>
+
+<!-- ============ CHAPTER 3 ============ -->
+<section data-view="fejezet-3" hidden>
+  <div class="eyebrow">Chapter 3 · new: speed density, MAF, alpha-N</div>
+  <h1>Three ways to measure load</h1>
+  <div class="prose">
+    <p class="lede">The ECU has to know how much air gets into the cylinders, but it cannot measure that directly. Three kinds of estimate are common, and each goes wrong in a different place. Whichever one your engine uses decides which tables you tune.</p>
+    <div class="tw"><table class="plain">
+      <thead><tr><th>Method</th><th>Calculates from</th><th>Strength</th><th>Weakness</th></tr></thead>
+      <tbody>
+        <tr><td><b>Speed density</b></td><td>manifold pressure (MAP), rpm, intake air temperature, VE table</td><td>simple, cheap; follows altitude and temperature by itself</td><td>needs a good VE table; with a big cam, MAP jumps around at idle</td></tr>
+        <tr><td><b>MAF</b></td><td>a mass air flow sensor ahead of the throttle</td><td>measures the air directly; less sensitive to engine modifications</td><td>also measures the air that fills the manifold, so it runs ahead on a tip-in; over-reads with pulsation; any leak after it causes errors</td></tr>
+        <tr><td><b>Alpha-N</b></td><td>throttle angle and rpm</td><td>works on engines with individual throttle bodies, where MAP barely changes</td><td>does not know how high or how hot it is; needs corrections</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Three estimates, one engine</h3>
+      <div class="bar"><span class="lab">Altitude</span><button class="btn" id="l3-h0" aria-pressed="true">0 m</button><button class="btn" id="l3-h1" aria-pressed="false">1000 m</button><button class="btn" id="l3-h2" aria-pressed="false">2000 m</button>
+        <button class="btn" id="l3-tip">Tip-in</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l3-ped">Pedal</label><span class="val" id="l3-pedv"></span></div><input type="range" id="l3-ped" min="3" max="100" step="1" value="15" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l3-rpm">Engine speed</label><span class="val" id="l3-rpmv"></span></div><input type="range" id="l3-rpm" min="1000" max="7000" step="100" value="2500"></div>
+    </div>
+    <div class="tiles" id="l3-tiles"></div>
+    <canvas class="cv" id="l3-cv" height="360" aria-label="True and estimated air mass flow"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>true air in the cylinders</span><span><i style="background:var(--afr)"></i>speed density</span><span><i style="background:var(--cam)"></i>MAF</span><span><i style="background:var(--exh)"></i>alpha-N</span><span>lower lane: error in %</span></div>
+    <p class="note">All three estimates use accurate tables, calibrated at sea level. Try a tip-in, then take the engine up to 2000 m. At low rpm and full throttle you will also see the MAF's error.</p>
+  </div>
+
+  <div class="prose">
+    <h2>On a tip-in</h2>
+    <p>When the throttle snaps open, part of the incoming air does not go into the cylinders straight away: it fills the manifold first. The <b>MAF</b> measures that extra air too, so for a moment it sees more air than the cylinders get, and the mixture goes rich. <b>Alpha-N</b> reacts even earlier, because it assumes the end state the moment the throttle moves. <b>Speed density</b> follows MAP, which reflects the real cylinder filling well; only the sensor lags by a few milliseconds.</p>
+    <h2>At altitude</h2>
+    <p>At 2000 m the air pressure is about 80 kPa, and the engine gets less air. The MAP sensor sees this, and the MAF measures it. Alpha-N only knows throttle angle and rpm, so it assumes sea-level air and runs rich. That is why alpha-N engines always get barometric and temperature corrections.</p>
+    <h2>Pulsation</h2>
+    <p>At low rpm and full throttle, strong pressure waves run through the intake, and some air even flows back past the sensor. The MAF counts that as well and over-reads. That is why MAF cars have a separate correction for this region.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Load measurement decides what you tune. With speed density it is the VE table, with a MAF it is the sensor curve, with alpha-N it is an rpm × throttle angle table. Many factory ECUs blend them. In part IV you will see all three: the K20 is speed density, the MX-5 NB is MAF from the factory, the S54 is alpha-N, and the LS3 uses a MAF and a VE table together.</p></div>
+  </div>
+  <div class="quiz" data-quiz="3"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Speed density calculates from MAP and a VE table, and follows altitude and temperature by itself.</li>
+    <li>A MAF measures incoming air; it runs ahead on a tip-in and over-reads with pulsation.</li>
+    <li>Alpha-N calculates from throttle angle; without barometric correction it is off at altitude.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-2"><span class="lab">Previous</span>2. Closed loop</a><a class="next" href="#fejezet-4"><span class="lab">Next</span>4. Tuning the VE table from logs</a></nav>
+</section>
+
+<!-- ============ CHAPTER 4 ============ -->
+<section data-view="fejezet-4" hidden>
+  <div class="eyebrow">Chapter 4 · new: cell corrections, filters, iteration</div>
+  <h1>Tuning the VE table from logs</h1>
+  <div class="prose">
+    <p class="lede">Now we put it all together. You drive a lap, work out from the log how far off the VE table is in each cell, write in the correction, and drive again. Most of modern tuning is this loop.</p>
+    <h2>The correction</h2>
+    <p>Every row of the log tells you how much more or less air was in the cylinder than the ECU estimated from its table. If the mixture was lean, more air went in, so the VE table is too low at that point. If closed loop was already correcting, that has to be included too:</p>
+    <div class="eq">correction = λ<sub>measured</sub> / λ<sub>target</sub> × (1 + STFT + LTFT)<br>new VE = old VE × correction</div>
+    <p>Each row belongs to the four cells around the operating point, with more weight on the closer cell: the same bilinear weighting the ECU uses to read the table. For each cell, the weighted average becomes the suggestion.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>VE table, lap by lap</h3>
+      <div class="bar"><button class="btn primary" id="l4-drive">Drive a lap</button><button class="btn" id="l4-apply">Apply suggestion</button><button class="btn" id="l4-smooth">Smooth</button><button class="btn" id="l4-truth" aria-pressed="false">True error</button><button class="btn danger" id="l4-new">New car</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l4-del">Delay compensation</label><span class="val" id="l4-delv"></span></div><input type="range" id="l4-del" min="0" max="300" step="10" value="150" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l4-minw">Minimum sample weight</label><span class="val" id="l4-minwv"></span></div><input type="range" id="l4-minw" min="0.5" max="10" step="0.5" value="2"></div>
+      <div class="ctl"><span class="lab">Filters</span><div class="bar" style="margin:0"><button class="btn" id="l4-steady" aria-pressed="true">Steady state</button><button class="btn" id="l4-decel" aria-pressed="true">Exclude decel</button></div></div>
+    </div>
+    <div class="tiles" id="l4-tiles"></div>
+    <div class="tw" id="l4-gridwrap"><table class="vegrid" id="l4-grid"></table></div>
+    <div class="legend" id="l4-legend"></div>
+    <div class="bar"><span class="note" id="l4-hist"></span><span class="sep"></span><button class="btn" id="l4-csv">Download log (CSV)</button></div>
+  </div>
+
+  <div class="prose">
+    <h2>Filters: what must be left out</h2>
+    <ul>
+      <li><b>Delay.</b> Read lambda later by the sensor delay (chapter 1). Without it, every transient lands in the wrong cell.</li>
+      <li><b>Transients.</b> On tip-in and lift-off, the wall film makes the mixture run away regardless of VE. Only use rows where MAP and rpm have been steady for half a second.</li>
+      <li><b>Deceleration.</b> With the pedal closed the ECU cuts fuel, then the wall film refills. These rows say nothing about VE.</li>
+      <li><b>Cold engine.</b> Warm-up enrichment and a bigger wall film distort the result; we filter out everything below 70 °C.</li>
+      <li><b>Too few samples.</b> If only one or two rows touch a cell, its suggestion is noisy. Below the minimum weight we leave the cell alone.</li>
+    </ul>
+    <h2>Iterating</h2>
+    <p>After one lap the table is better, but not perfect. Once corrected, the operating points fall slightly differently and the neighbouring cells shift too. Two or three laps are usually enough; after that the remaining error is no bigger than the measurement noise. Every lap needs a new log: never run an old log over a corrected table.</p>
+    <h2>What is not a VE problem</h2>
+    <p>If every cell wants roughly the same change, suspect something else: injector data, fuel pressure, an intake leak. The VE table describes how the engine breathes. Something that is the same everywhere is rarely a breathing problem.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>This method works on any speed density engine, from the K20 to an MX-5 on a standalone ECU. The filters and the delay setting decide whether the correction converges or just writes noise into the table. Switch the filters off and see what happens.</p></div>
+  </div>
+  <div class="quiz" data-quiz="4"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Correction = measured / target lambda × (1 + trims); the new VE is the old one times that.</li>
+    <li>Each sample belongs to the four surrounding cells, weighted by distance.</li>
+    <li>Delay, transients, deceleration, cold engine and too few samples: filter these out.</li>
+    <li>It takes 2–3 laps, always with a fresh log.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-3"><span class="lab">Previous</span>3. Three ways to measure load</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+</section>
+
+</main>
+</div>
+<script src="../../js/i18n.js"></script>
+<script src="../../js/i18n/en.js"></script>
+<script src="../../js/model/spec.js"></script>
+<script src="../../js/model/engine.js"></script>
+<script src="../../js/model/sim.js"></script>
+<script src="../../js/model/ecu.js"></script>
+<script src="../../js/log/gen.js"></script>
+<script src="../../js/log/analyze.js"></script>
+<script src="../../js/advanced.js"></script>
+</body>
+</html>

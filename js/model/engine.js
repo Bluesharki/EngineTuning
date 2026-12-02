@@ -9,7 +9,7 @@
 
   function makeEngine(spec, envInit) {
     const S = spec;
-    const env = Object.assign({ oct: 95, iat: 30 }, envInit);
+    const env = Object.assign({ oct: 95, iat: 30, baro: 100 }, envInit); // baro: légköri nyomás, kPa
     const torqueK = S.disp * 100 / (4 * Math.PI); // bmep (bar) → nyomaték (Nm)
 
     function veBase(N, lobe = 0) {
@@ -62,7 +62,7 @@
       const imep = S.imepK * vf * m * dens * sf * af * etaD * covF;
       const F = S.fmep;
       const fmep = F.a + F.b * n + F.c * n * n;
-      const pmep = (101 - MAP) / 100 * (1 - 1.6 * Math.min(egr, 0.3)) + 0.004 * n * n;
+      const pmep = (env.baro + 1 - MAP) / 100 * (1 - 1.6 * Math.min(egr, 0.3)) + 0.004 * n * n;
       const bmep = imep - fmep - pmep;
       const T = bmep * torqueK, P = T * N / 9549;
       const air = 1.204 * dens * S.disp * N / 120 * vf * m;
@@ -101,7 +101,7 @@
 
     // Fojtás és szívócső / throttle and manifold, normalised flow units
     const thrA = p => S.throttle.leak + (1 - Math.cos(clamp(p, 0, 1) * Math.PI / 2));
-    const thrFlow = (A, MAP) => S.throttle.K * A * Math.sqrt(Math.max(0, 1e4 - MAP * MAP));
+    const thrFlow = (A, MAP) => S.throttle.K * A * Math.sqrt(Math.max(0, env.baro * env.baro - MAP * MAP));
     const cylFlow = (N, MAP, vf) => N / 1000 * vf * MAP;
     // Stacionárius szívócsőnyomás / steady-state MAP. cams(N, MAP) → [ci, ce]
     function steadyMap(N, p, cams, iters = 10) {
@@ -110,13 +110,21 @@
         const [ci, ce] = cams ? cams(N, MAP) : [0, 0];
         const m = MAP / 100, egr = egrOf(N, m, ci, ce), vf = veFresh(N, m, ci, ce, egr);
         const r = S.throttle.K * thrA(p) / (N / 1000 * vf), g = r / Math.sqrt(1 + r * r);
-        MAP = 0.5 * MAP + 0.5 * clamp(100 * g, S.throttle.mapMin, 100);
+        MAP = 0.5 * MAP + 0.5 * clamp(env.baro * g, S.throttle.mapMin, env.baro);
       }
       return MAP;
     }
 
+    // Hengerbe jutó levegő, g/s / cylinder air mass flow
+    function airFlow(N, MAP, ci, ce) {
+      const m = MAP / 100, egr = egrOf(N, m, ci, ce), vf = veFresh(N, m, ci, ce, egr);
+      return 1.204 * (293 / (env.iat + 273)) * S.disp * N / 120 * vf * m;
+    }
+    // normalizált átfolyás → g/s / normalised flow units to g/s
+    const flowToGs = () => 1.204 * (293 / (env.iat + 273)) * S.disp * 10 / 120;
+
     return {
-      spec: S, env, RPM_AX, MAP_AX,
+      spec: S, env, RPM_AX, MAP_AX, airFlow, flowToGs,
       veBase, optI, optE, egrOf, veFresh, mbtOf, klOf, covOf, evalPt,
       idealAfr, idealAdv, camObj, bestCam,
       thrA, thrFlow, cylFlow, steadyMap,
