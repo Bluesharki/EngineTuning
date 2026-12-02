@@ -17,6 +17,11 @@ js/engine.js        motormodell (1–10. fejezet)
 js/course.js        navigáció, kvízek, 1–10. fejezet animációi és grafikonjai
 js/pad.js           Hangolópad (11. fejezet), saját motormodell-példánnyal egy IIFE-ben
 tools/check-i18n.mjs  fordítás-ellenőrző
+js/model/spec.js      haladó tanfolyam: motorleírások (EngineSpec)
+js/model/engine.js    haladó tanfolyam: stacionárius modell a leírásból
+js/model/sim.js       haladó tanfolyam: időlépéses szimuláció és napló
+halado/dev.html       fejlesztői próbapad az új modellhez (nincs belinkelve)
+tools/check-model.mjs modell-ellenőrző
 ```
 
 ## Helyi futtatás
@@ -48,6 +53,14 @@ node tools/check-i18n.mjs
 ```
 
 Kilistázza a szótárból hiányzó kulcsokat és a `{0}` helyőrzők eltéréseit.
+
+A motormodell módosítása után futtasd:
+
+```sh
+node tools/check-model.mjs
+```
+
+Ellenőrzi, hogy az új modell stacionárius állapotban egyezik-e a régivel, és hogy az átmenetek (falfilm, szondakésés, melegedés, kopogás) a várt irányba mozognak-e.
 
 **Új nyelv hozzáadása:** másold az `en/` mappát és a `js/i18n/en.js` fájlt (pl. `de/`, `de.js`), fordítsd le őket, a HTML-ben állítsd át a `lang` attribútumot és a szótár `<script>` útvonalát, majd vedd fel a nyelvet a nyelvváltóba és a gyökér `index.html` átirányításába.
 

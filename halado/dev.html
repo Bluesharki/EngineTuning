@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Szimulátor-próbapad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .dev{max-width:960px;margin:0 auto}
+  .dev .bench{margin-top:20px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+  .tile{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel-2)}
+  .tile .v{font-family:var(--f-mono);font-size:20px;font-weight:600}
+  .tile .v small{font-size:12px;color:var(--muted);font-weight:400}
+  .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+  .key i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .key i.dash{background:none!important;border-top:2px dashed currentColor;height:0}
+</style>
+</head>
+<body>
+<div class="dev">
+  <div class="eyebrow">Haladó tanfolyam · fejlesztői próbapad · 1. fázis</div>
+  <h1>Szimulátor-próbapad</h1>
+  <p class="lede">Az új, időlépéses motormodell élőben. Ez nem tananyag, hanem a haladó tanfolyam motorjának kipróbálására szolgál: állandósult állapotban ugyanazt adja, mint az alap tanfolyam, átmenetekben viszont már látszik a szívócső töltődése, a falfilm és a lambdaszonda késése.</p>
+
+  <section class="bench">
+    <div class="bench-h"><h3>Fékpad, állandó fordulaton</h3>
+      <div class="bar">
+        <button class="btn" id="tip">Gázrúgás 12 → 70%</button>
+        <button class="btn" id="lift">Gázelvétel 70 → 12%</button>
+        <button class="btn" id="pause" aria-pressed="false">Szünet</button>
+      </div>
+    </div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="pedal">Pedál</label><span class="val" id="pedalv"></span></div><input type="range" id="pedal" min="0" max="100" step="1" value="12"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="rpm">Fordulatszám</label><span class="val" id="rpmv"></span></div><input type="range" id="rpm" min="900" max="7000" step="100" value="3000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="ect">Hűtővíz (újraindításkor)</label><span class="val" id="ectv"></span></div><input type="range" id="ect" min="-10" max="90" step="5" value="90"></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <canvas class="cv" id="cv" height="360"></canvas>
+    <div class="key">
+      <span><i style="background:var(--afr)"></i>szívócsőnyomás (kPa, bal tengely)</span>
+      <span><i style="background:var(--ign)"></i>valódi lambda (jobb tengely)</span>
+      <span style="color:var(--ign)"><i class="dash"></i>a szonda által mért lambda</span>
+      <span><i style="background:var(--good)"></i>nyomaték (Nm, alsó sáv)</span>
+    </div>
+    <div class="bar">
+      <button class="btn" id="restart">Újraindítás a beállított hűtővízzel</button>
+      <button class="btn" id="csv">Napló letöltése (CSV)</button>
+      <span class="note" id="info"></span>
+    </div>
+  </section>
+  <p class="note">Kerekítve: a gázrúgás pillanatában a befecskendezett benzin egy része a szívócső falára tapad, ezért rövid ideig szegény a keverék. A szonda ezt később és tompábban látja. Hidegen a falfilm nagyobb és lassabban párolog, ezért a hiba is nagyobb.</p>
+</div>
+
+<script src="../js/model/spec.js"></script>
+<script src="../js/model/engine.js"></script>
+<script src="../js/model/sim.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const eng = EngineModel.makeEngine(SPECS.base);
+  const tb = EngineModel.idealTables(eng);
+  const WIN = 8, HZ = 60;
+  let sim, log, hist, paused = false;
+
+  function start() {
+    sim = EngineSim.makeSim(eng, { ecu: EngineSim.tableEcu(eng, tb), N: +$('rpm').value, pedal: +$('pedal').value / 100, mode: 'dyno', ect: +$('ect').value, dynoRate: 3000 });
+    log = EngineSim.makeLogger(20);
+    hist = [];
+  }
+
+  let C = {};
+  function tokens() { const cs = getComputedStyle(document.documentElement); for (const k of ['ink', 'muted', 'line', 'afr', 'ign', 'good', 'bad', 'grid', 'panel']) C[k] = cs.getPropertyValue('--' + k).trim(); }
+
+  function draw() {
+    const cv = $('cv'), dpr = devicePixelRatio || 1, w = Math.max(280, cv.clientWidth), h = 360;
+    cv.style.height = h + 'px';
+    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
+    const L = 40, R = w - 44, T1 = 10, B1 = 236, T2 = 256, B2 = h - 22;
+    const t1 = sim.st.t, t0 = t1 - WIN, X = t => L + (t - t0) / WIN * (R - L);
+    const yM = v => B1 - (v - 20) / 80 * (B1 - T1), yL = v => B1 - (v - 0.7) / 0.8 * (B1 - T1);
+    const Tmax = Math.max(60, ...hist.map(p => p.T)) * 1.1, Tmin = Math.min(0, ...hist.map(p => p.T));
+    const yT = v => B2 - (v - Tmin) / (Tmax - Tmin) * (B2 - T2);
+    x.font = '11px "IBM Plex Mono", monospace'; x.lineWidth = 1;
+    // rács / grid
+    x.strokeStyle = C.line; x.fillStyle = C.muted; x.textAlign = 'right';
+    for (const v of [20, 40, 60, 80, 100]) { x.beginPath(); x.moveTo(L, yM(v)); x.lineTo(R, yM(v)); x.globalAlpha = .5; x.stroke(); x.globalAlpha = 1; x.fillText(v, L - 6, yM(v) + 4); }
+    x.textAlign = 'left';
+    for (const v of [0.8, 1.0, 1.2, 1.4]) x.fillText(v.toFixed(1).replace('.', ','), R + 6, yL(v) + 4);
+    x.strokeStyle = C.ign; x.setLineDash([2, 3]); x.globalAlpha = .6; x.beginPath(); x.moveTo(L, yL(1)); x.lineTo(R, yL(1)); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+    x.strokeStyle = C.line; x.strokeRect(L, T2, R - L, B2 - T2);
+    x.fillStyle = C.muted; x.textAlign = 'right'; x.fillText(Math.round(Tmax), L - 6, T2 + 10); x.fillText(Math.round(Tmin), L - 6, B2);
+    x.textAlign = 'center';
+    for (let s = Math.ceil(t0); s <= t1; s++) x.fillText(s.toFixed(0) + ' s', X(s), h - 6);
+    const line = (key, y, col, dash, wdt) => {
+      x.strokeStyle = col; x.lineWidth = wdt || 2; x.setLineDash(dash || []); x.beginPath();
+      hist.forEach((p, i) => { const px = X(p.t), py = y(p[key]); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+      x.stroke(); x.setLineDash([]); x.lineWidth = 1;
+    };
+    x.save(); x.beginPath(); x.rect(L, T1, R - L, B2 - T1); x.clip();
+    line('MAP', yM, C.afr); line('lam', yL, C.ign); line('ls', yL, C.ign, [6, 4], 1.5); line('T', yT, C.good);
+    x.fillStyle = C.bad; hist.forEach(p => { if (p.k) { x.beginPath(); x.arc(X(p.t), yT(p.T), 3, 0, 7); x.fill(); } });
+    x.restore();
+  }
+
+  const fmt = (v, d) => v.toFixed(d).replace('.', ',');
+  function tiles() {
+    const s = sim.st;
+    const t = (lab, v, u) => `<div class="tile"><div class="lab">${lab}</div><div class="v">${v} <small>${u}</small></div></div>`;
+    $('tiles').innerHTML = t('MAP', fmt(s.MAP, 1), 'kPa') + t('Lambda (valódi)', fmt(s.lam, 3), '') + t('Lambda (szonda)', fmt(s.lamSens, 3), '') +
+      t('Falfilm', fmt(s.film * 1000, 0), 'mg') + t('Nyomaték', fmt(s.T, 0), 'Nm') + t('Hűtővíz', fmt(s.ect, 0), '°C') + t('Kopogás', s.knockCount, 'db');
+    $('pedalv').innerHTML = `${$('pedal').value} <small>%</small>`;
+    $('rpmv').innerHTML = `${$('rpm').value} <small>1/min</small>`;
+    $('ectv').innerHTML = `${$('ect').value} <small>°C</small>`;
+    $('info').textContent = `${log.rows.length} naplósor`;
+  }
+
+  let last = 0, acc = 0, lastK = 0;
+  function frame(ts) {
+    const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0; last = ts;
+    if (!paused && dt > 0) {
+      sim.st.pedal = +$('pedal').value / 100; sim.st.Ntarget = +$('rpm').value;
+      const n = Math.round(dt / 0.002);
+      for (let i = 0; i < n; i++) { sim.step(0.002); log.sample(sim.st); }
+      acc += dt;
+      if (acc >= 1 / HZ) {
+        acc = 0;
+        const s = sim.st; hist.push({ t: s.t, MAP: s.MAP, lam: s.lam, ls: s.lamSens, T: s.T, k: s.knockCount > lastK }); lastK = s.knockCount;
+        while (hist.length && hist[0].t < s.t - WIN) hist.shift();
+      }
+      draw(); tiles();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  $('tip').onclick = () => { $('pedal').value = 12; sim.st.pedal = 0.12; setTimeout(() => { $('pedal').value = 70; }, 600); };
+  $('lift').onclick = () => { $('pedal').value = 70; setTimeout(() => { $('pedal').value = 12; }, 600); };
+  $('pause').onclick = e => { paused = !paused; e.target.setAttribute('aria-pressed', paused); e.target.textContent = paused ? 'Folytatás' : 'Szünet'; };
+  $('restart').onclick = start;
+  $('ect').oninput = tiles;
+  $('csv').onclick = () => {
+    const blob = new Blob([log.toCSV()], { type: 'text/csv' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'szimulator-naplo.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const mq = matchMedia('(prefers-color-scheme: dark)'); mq.addEventListener && mq.addEventListener('change', tokens);
+
+  tokens(); start(); tiles(); requestAnimationFrame(frame);
+  if (location.hash === '#demo') setTimeout(() => $('tip').click(), 2500);
+})();
+</script>
+</body>
+</html>
