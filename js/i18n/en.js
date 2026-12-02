@@ -186,7 +186,7 @@ window.I18N={
  "Mert ott a legnagyobb a teljesítmény": "It gives the most power",
  "Mert így hidegebb a motor": "It keeps the engine cooler",
  "A CO és a HC elégetéséhez oxigén kell, az NOx redukálásához oxigénhiány. A kettő csak λ = 1 körül teljesül egyszerre.": "Burning CO and HC needs oxygen, reducing NOx needs a lack of it. Both are only met around λ = 1.",
- "<div class=\"lab\">Ellenőrizd magad</div><p class=\"note\" style=\"margin:4px 0 0\">Ha mindhárom kérdésre helyesen válaszolsz, a fejezet készre vált.</p>": "<div class=\"lab\">Check yourself</div><p class=\"note\" style=\"margin:4px 0 0\">Answer all three correctly and the chapter is marked done.</p>",
+ "<div class=\"quiz-h\"><h2>Ellenőrizd magad</h2><span class=\"quiz-count\">{0} / {1} helyes</span></div><p class=\"note\">Ha mindhárom kérdésre helyesen válaszolsz, a fejezet készre vált.</p>": "<div class=\"quiz-h\"><h2>Check yourself</h2><span class=\"quiz-count\">{0} / {1} correct</span></div><p class=\"note\">Answer all three correctly and the chapter is marked done.</p>",
  "<b>Helyes.</b> ": "<b>Correct.</b> ",
  "<b>Nem egészen.</b> Próbáld újra. ": "<b>Not quite.</b> Try again. ",
  "dugattyú lefelé": "piston moving down",

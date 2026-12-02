@@ -101,7 +101,8 @@ const QUIZ={
     {q:T("Részterhelésen miért λ = 1,00 a cél?"),o:[T("Mert a háromutas katalizátor csak e keskeny sáv körül tudja egyszerre átalakítani a CO-t, a HC-t és az NOx-et"),T("Mert ott a legnagyobb a teljesítmény"),T("Mert így hidegebb a motor")],a:0,why:T("A CO és a HC elégetéséhez oxigén kell, az NOx redukálásához oxigénhiány. A kettő csak λ = 1 körül teljesül egyszerre.")}],
 };
 function renderQuiz(n){const el=document.querySelector(`[data-quiz="${n}"]`);const qs=QUIZ[n];const ans=P.ans[n]||{};
-  let h=T("<div class=\"lab\">Ellenőrizd magad</div><p class=\"note\" style=\"margin:4px 0 0\">Ha mindhárom kérdésre helyesen válaszolsz, a fejezet készre vált.</p>");
+  const nOk=qs.filter((q,i)=>ans[i]===q.a).length;el.classList.toggle('done',nOk===qs.length);
+  let h=T("<div class=\"quiz-h\"><h2>Ellenőrizd magad</h2><span class=\"quiz-count\">{0} / {1} helyes</span></div><p class=\"note\">Ha mindhárom kérdésre helyesen válaszolsz, a fejezet készre vált.</p>",nOk,qs.length);
   qs.forEach((q,i)=>{const a=ans[i];h+=`<div class="q"><div class="qt">${i+1}. ${q.q}</div><div class="opts">`+
     q.o.map((o,j)=>`<button class="opt ${a===j?(j===q.a?'right':'wrong'):''}" data-q="${i}" data-o="${j}">${o}</button>`).join('')+`</div>`+
     (a!=null?`<div class="fb ${a===q.a?'right':'wrong'}">${a===q.a?T("<b>Helyes.</b> "):T("<b>Nem egészen.</b> Próbáld újra. ")}${a===q.a?q.why:''}</div>`:'')+`</div>`;});

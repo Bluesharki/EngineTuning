@@ -242,3 +242,26 @@ img{max-width:100%}
 .lang{display:flex;gap:4px;font-size:13px}
 .lang a{padding:3px 9px;border:1px solid var(--line);border-radius:4px;text-decoration:none;color:var(--muted)}
 .lang a[aria-current="true"]{color:var(--ink);border-color:var(--ink)}
+
+/* ---- Egységes tartalomoszlop / single content column ---- */
+body{font-size:17px}
+main>section[data-view]{max-width:800px;margin-inline:auto}
+.prose,.lede,.callout,details.formula,dl.parts,.learned,.pager,.hero{max-width:none}
+.lede{font-size:20px}
+/* A Hangolópad műszerfal, ezért szélesebb; a bevezető szöveg marad az oszlopban */
+main>section[data-view="fejezet-11"]{max-width:none}
+section[data-view="fejezet-11"]>.eyebrow,section[data-view="fejezet-11"]>h1,section[data-view="fejezet-11"]>.prose,section[data-view="fejezet-11"]>.pager{max-width:800px;margin-inline:auto}
+@media (max-width:560px){body{font-size:16px}.lede{font-size:18px}}
+
+/* ---- Kvíz kártya / quiz card ---- */
+.quiz{max-width:none;margin-top:56px;padding:20px 22px 10px;border:1px solid color-mix(in srgb,var(--afr) 40%,var(--line));border-top:1px solid color-mix(in srgb,var(--afr) 40%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--afr) 7%,var(--panel))}
+.quiz.done{border-color:color-mix(in srgb,var(--good) 55%,var(--line));background:color-mix(in srgb,var(--good) 7%,var(--panel))}
+.quiz-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.quiz-h h2{margin:0;font-size:26px}
+.quiz-count{font-family:var(--f-mono);font-size:13px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);white-space:nowrap}
+.quiz.done .quiz-count{background:var(--good);border-color:var(--good);color:#fff}
+.quiz>.note{margin:6px 0 0}
+.quiz .q{margin:0;padding:18px 0;border-top:1px solid color-mix(in srgb,var(--afr) 22%,var(--line))}
+.quiz .q:first-of-type{margin-top:14px}
+.quiz .q button.opt:not(.right):not(.wrong){background:var(--panel)}
+.learned{margin-top:20px}
