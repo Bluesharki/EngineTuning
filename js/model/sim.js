@@ -170,7 +170,9 @@
         const dN = clamp(st.Ntarget - st.N, -st.dynoRate * dt, st.dynoRate * dt);
         st.N += dN;
       } else if (st.mode === 'free') {
-        st.N += T / S.inertia * dt * 60 / (2 * Math.PI);
+        // terhelőnyomaték: generátor, klíma, szervó / load torque from accessories
+        st.N += (T - (st.loadT || 0)) / S.inertia * dt * 60 / (2 * Math.PI);
+        if (st.N < 380) st.stalled = true; // lefulladt / stalled
         st.N = Math.max(st.N, 300);
       } else {
         vehicleStep(dt, T);

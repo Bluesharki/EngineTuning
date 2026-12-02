@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: chapter 1</a><span class="note">Builds on the basics course. Your progress is kept in this browser.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first four chapters are ready. The next parts cover transients and controllers (wall film, knock control, torque-based ECU, idle), then edge cases (cold start, altitude, injectors, resonance). At the end come four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first two parts, eight chapters, are ready: measurement and feedback, transients and controllers. The next part covers edge cases (cold start, altitude, injectors, resonance). At the end come four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">The engine we work with</span><p>Parts I–III use the same 2.0-litre four-cylinder engine as the basics. The new model gives exactly the same results at steady state, but it also simulates over time: the manifold fills, fuel sticks to the port walls, the lambda sensor lags and the controllers react.</p></div>
 </section>
 
@@ -244,7 +244,185 @@
     <li>Each sample belongs to the four surrounding cells, weighted by distance.</li>
     <li>Delay, transients, deceleration, cold engine and too few samples: filter these out.</li>
     <li>It takes 2–3 laps, always with a fresh log.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-3"><span class="lab">Previous</span>3. Three ways to measure load</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+  <nav class="pager"><a href="#fejezet-3"><span class="lab">Previous</span>3. Three ways to measure load</a><a class="next" href="#fejezet-5"><span class="lab">Next</span>5. Manifold filling and wall film</a></nav>
+</section>
+
+<!-- ============ CHAPTER 5 ============ -->
+<section data-view="fejezet-5" hidden>
+  <div class="eyebrow">Chapter 5 · new: wall film, acceleration enrichment, X-tau compensation</div>
+  <h1>Manifold filling and wall film</h1>
+  <div class="prose">
+    <p class="lede">Injected fuel does not go straight into the cylinder. Part of it lands on the walls of the port and the valve, and only evaporates later. At a steady load this does not matter, because as much sticks as evaporates. On a tip-in, though, the wall "soaks up" the extra fuel, and the mixture goes lean.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like a sponge under a tap. Turn the water up suddenly, and at first less drips out of the bottom, because the sponge is still soaking it up. Turn it off, and it keeps dripping for a while. The wall film delays fuel in the same way.</p></div>
+    <h2>The X-tau model</h2>
+    <p>Wall film is usually described with two numbers. <b>X</b> is the share of injected fuel that ends up on the wall. <b>τ</b> (tau) says how fast the fuel on the wall evaporates: about two thirds of it within one τ. Both depend on temperature: when cold, more fuel sticks and it evaporates more slowly.</p>
+    <details class="formula"><summary>The formula</summary>
+      <div class="eq">fuel into the cylinder = (1 − X) · injected + film / τ<br>change in film = X · injected − film / τ</div>
+      <p class="note">If the ECU knows X and τ, it can work out how much to inject so the cylinder gets exactly what it needs: injected = (wanted − film / τ) / (1 − X).</p></details>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Tip-in and lift-off, again and again</h3>
+      <div class="bar"><span class="lab">Engine</span><button class="btn" id="l5-hot" aria-pressed="true">Warm (90 °C)</button><button class="btn" id="l5-cold" aria-pressed="false">Cold (20 °C)</button></div></div>
+    <div class="bar"><span class="lab">Compensation</span><button class="btn" id="l5-m-none" aria-pressed="true">None</button><button class="btn" id="l5-m-ae" aria-pressed="false">Acceleration enrichment</button><button class="btn" id="l5-m-xtau" aria-pressed="false">X-tau</button></div>
+    <div class="ctls">
+      <div class="ctl" data-l5="ae"><div class="row"><label class="lab" for="l5-gain">Enrichment per throttle change</label><span class="val" id="l5-gainv"></span></div><input type="range" id="l5-gain" min="0" max="3" step="0.05" value="1" style="accent-color:var(--ign)"></div>
+      <div class="ctl" data-l5="ae"><div class="row"><label class="lab" for="l5-dec">Decay</label><span class="val" id="l5-decv"></span></div><input type="range" id="l5-dec" min="0.05" max="0.8" step="0.05" value="0.2"></div>
+      <div class="ctl" data-l5="xtau"><div class="row"><label class="lab" for="l5-x">X (share that hits the wall)</label><span class="val" id="l5-xv"></span></div><input type="range" id="l5-x" min="0.05" max="0.7" step="0.01" value="0.25" style="accent-color:var(--ign)"></div>
+      <div class="ctl" data-l5="xtau"><div class="row"><label class="lab" for="l5-tau">τ (evaporation time)</label><span class="val" id="l5-tauv"></span></div><input type="range" id="l5-tau" min="0.05" max="0.8" step="0.01" value="0.3"></div>
+    </div>
+    <div class="tiles" id="l5-tiles"></div>
+    <canvas class="cv" id="l5-cv" height="380" aria-label="Lambda, manifold pressure and wall film on tip-in"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>true lambda</span><span><i style="background:var(--good)"></i>target</span><span><i style="background:var(--afr)"></i>manifold pressure</span><span><i style="background:var(--cam)"></i>wall film (mg)</span><span><i style="background:var(--muted)"></i>dashed: the ECU's wall-film estimate</span></div>
+    <p class="note">The engine runs at 3000 rpm, and the pedal jumps between 12% and 70% every two seconds. Closed loop is off so only the transient shows. Goal: keep lambda within 8% of target when warm and 12% when cold.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Acceleration enrichment: the old way</h2>
+    <p>Older and simpler ECUs work from throttle movement: when the throttle opens suddenly, they add extra fuel for a moment, which then decays. On lift-off they do the opposite and take some away. This helps a lot, but it is only an approximation: it does not know how much fuel is actually on the wall, so it gives too little or too much.</p>
+    <h2>X-tau: a model inside the ECU</h2>
+    <p>A modern ECU keeps track of the wall film. At every moment it works out how much fuel is on the wall and how much evaporates, and adjusts the injection to match. With X and τ set right, the cylinder always gets exactly the fuel it needs, even on a tip-in. The tuner's job is to set the X and τ tables by temperature and load.</p>
+    <h2>Why is it harder when cold?</h2>
+    <p>Fuel evaporates poorly from a cold wall: more sticks, and it stays there much longer. X and τ set for a warm engine are too small when cold, and the mixture goes very lean on a tip-in, even to the point of misfire. That is why every ECU has separate cold-start and warm-up compensation.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Wall film is one of the keys to driveability. If it is wrong, the car stumbles or jerks when you press the pedal, and puffs rich smoke when you lift. That is why the filter in chapter 4 leaves out transients: a wall-film error is fixed here, not in the VE table.</p></div>
+  </div>
+  <div class="quiz" data-quiz="5"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Part of the fuel sticks to the port wall, so the mixture goes lean on a tip-in and rich on a lift-off.</li>
+    <li>X is the share that hits the wall, τ is how long it takes to evaporate; both are larger when cold.</li>
+    <li>Acceleration enrichment is an approximation; X-tau compensation models the wall film.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-4"><span class="lab">Previous</span>4. Tuning the VE table from logs</a><a class="next" href="#fejezet-6"><span class="lab">Next</span>6. Knock control</a></nav>
+</section>
+
+<!-- ============ CHAPTER 6 ============ -->
+<section data-view="fejezet-6" hidden>
+  <div class="eyebrow">Chapter 6 · new: knock sensor, per-cylinder retard</div>
+  <h1>Knock control</h1>
+  <div class="prose">
+    <p class="lede">In the basics we kept spark 2° below the knock limit. In reality the limit is not a line: it differs between cylinders, scatters from one combustion to the next, and changes with fuel, heat and engine age. So every modern engine has a knock sensor listening, and when needed it pulls spark on one cylinder at a time.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like walking towards a wall in the dark. You step forward carefully, and when you touch the wall you take a big step back, then slowly approach again. A knock controller feels for the knock limit in exactly this way.</p></div>
+    <h2>The knock sensor</h2>
+    <p>A knock sensor is a vibration sensor, a bit like a microphone, bolted to the block. Knock causes a characteristic 6–15 kHz ringing, and that is what it listens for. But the engine is noisy on its own: valves, pistons and the timing chain all vibrate, and that noise grows with rpm. So for each combustion the ECU only listens in the window when that cylinder is firing, and compares the signal with the background noise.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Knock control at full throttle</h3>
+      <div class="bar"><button class="btn" id="l6-on" aria-pressed="true">Knock control: on</button><span class="lab">Fuel</span><button class="btn" id="l6-o95" aria-pressed="true">95</button><button class="btn" id="l6-o98" aria-pressed="false">98</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l6-adv">Spark vs. the table</label><span class="val" id="l6-advv"></span></div><input type="range" id="l6-adv" min="-4" max="10" step="0.5" value="5" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-rpm">Engine speed</label><span class="val" id="l6-rpmv"></span></div><input type="range" id="l6-rpm" min="1500" max="6500" step="100" value="2000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-thr">Threshold (× noise)</label><span class="val" id="l6-thrv"></span></div><input type="range" id="l6-thr" min="1.1" max="4" step="0.1" value="1.7"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-step">Retard per knock</label><span class="val" id="l6-stepv"></span></div><input type="range" id="l6-step" min="0.5" max="4" step="0.5" value="2"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-rec">Recovery</label><span class="val" id="l6-recv"></span></div><input type="range" id="l6-rec" min="0.2" max="6" step="0.2" value="1"></div>
+    </div>
+    <div class="tiles" id="l6-tiles"></div>
+    <canvas class="cv" id="l6-cv" height="420" aria-label="Retard per cylinder, knock signals and torque"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>cylinder 1</span><span><i style="background:var(--afr)"></i>2</span><span><i style="background:var(--cam)"></i>3</span><span><i style="background:var(--exh)"></i>4</span><span style="color:var(--bad)">● real knock</span><span style="color:var(--warn)">● false knock (noise)</span><span>dashed: threshold</span></div>
+    <p class="note">You can deliberately set the table's spark too far advanced. The middle cylinders run hotter, so they knock first. Try a threshold that is too low at high rpm, and a recovery that is too fast.</p>
+  </div>
+
+  <div class="prose">
+    <h2>The controller's three settings</h2>
+    <ul>
+      <li><b>Retard.</b> On knock it immediately pulls spark on that cylinder by a big step, usually 1.5–3°. Knock does damage and must be stopped quickly.</li>
+      <li><b>Recovery.</b> If there is no knock for a while, it slowly gives the advance back, a little at a time. Too fast, and the cylinder knocks again and again: you get a sawtooth.</li>
+      <li><b>Threshold.</b> Too low, and the engine's own noise is taken as knock, spark is pulled for nothing, and the engine gets weaker without anyone knowing why. Too high, and real knock is missed.</li>
+    </ul>
+    <h2>Adaptive learning</h2>
+    <p>If a cylinder keeps needing retard, a production ECU remembers it and starts further back in that region. This is why an engine feels noticeably weaker after a tank of poor fuel. With better fuel it slowly learns its way back.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Knock control is a safety net, not a tuning tool. If the log shows constant retard, the spark table is wrong: take spark out of the table there, do not leave it to the controller. And before you touch the table because an engine feels weak, check for false knock too: a loose heat shield can also "knock".</p></div>
+  </div>
+  <div class="quiz" data-quiz="6"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The knock limit differs between cylinders and scatters from one combustion to the next.</li>
+    <li>The controller pulls spark quickly on knock and recovers slowly, per cylinder.</li>
+    <li>The threshold must be relative to the rpm-dependent noise, or false knock follows.</li>
+    <li>Constant retard is a spark table problem, not a controller problem.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-5"><span class="lab">Previous</span>5. Manifold filling and wall film</a><a class="next" href="#fejezet-7"><span class="lab">Next</span>7. Torque-based ECU and drive-by-wire</a></nav>
+</section>
+
+<!-- ============ CHAPTER 7 ============ -->
+<section data-view="fejezet-7" hidden>
+  <div class="eyebrow">Chapter 7 · new: torque request, pedal map, fast and slow intervention</div>
+  <h1>Torque-based ECU and drive-by-wire</h1>
+  <div class="prose">
+    <p class="lede">In the basics the pedal opened the throttle directly. In today's cars there is no cable between pedal and throttle: the pedal sends a signal, and the ECU decides how far to open the motorised throttle. What the pedal really does is <b>ask for torque</b>.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like a restaurant: you do not go into the kitchen to cook, you just say what you want. The kitchen decides how to make it. If the traction control comes in and says less is needed right now, the kitchen can adjust immediately.</p></div>
+    <h2>From pedal to throttle</h2>
+    <ol>
+      <li>The <b>pedal map</b> says what share of the torque available right now the pedal position asks for. The same pedal position asks for more in "sport" than in "eco".</li>
+      <li>The ECU works back from its <b>torque model</b> to the manifold pressure needed at this rpm.</li>
+      <li>The throttle opening follows from that: it opens just enough for that pressure to build.</li>
+    </ol>
+    <p>For this the ECU must know the engine precisely: the VE table, the effect of spark, friction. That is why tuning a torque-based ECU always starts with checking the torque model.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Torque request on the dyno</h3>
+      <div class="bar"><span class="lab">Pedal map</span><button class="btn" id="l7-eco" aria-pressed="false">Eco</button><button class="btn" id="l7-linear" aria-pressed="true">Linear</button><button class="btn" id="l7-sport" aria-pressed="false">Sport</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l7-ped">Pedal</label><span class="val" id="l7-pedv"></span></div><input type="range" id="l7-ped" min="0" max="100" step="1" value="40" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l7-rpm">Engine speed</label><span class="val" id="l7-rpmv"></span></div><input type="range" id="l7-rpm" min="1500" max="6500" step="100" value="3000"></div>
+    </div>
+    <div class="bar"><span class="lab">Traction control: half, for 0.6 s</span><button class="btn" id="l7-c-spark">with spark</button><button class="btn" id="l7-c-thr">with throttle</button><button class="btn" id="l7-c-both">with both</button></div>
+    <div class="tiles" id="l7-tiles"></div>
+    <div class="split">
+      <canvas class="cv" id="l7-cv" height="360" aria-label="Requested and delivered torque, throttle and spark retard"></canvas>
+      <canvas class="cv" id="l7-map" height="360" aria-label="Pedal maps"></canvas>
+    </div>
+    <div class="legend"><span><i style="background:var(--muted)"></i>dashed: requested torque</span><span><i style="background:var(--good)"></i>delivered torque</span><span><i style="background:var(--afr)"></i>throttle</span><span><i style="background:var(--ign)"></i>spark retard</span><span>right: the three pedal maps</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>The slow path and the fast path</h2>
+    <p>There are two ways to cut torque. With <b>air</b>: the throttle closes, but the air already in the manifold still goes into the cylinders, so the effect shows up 100–200 ms later. This is the efficient way, because less air needs less fuel. With <b>spark</b>: a later spark gives less torque from the very next combustion, within a few milliseconds. It is fast but wasteful: the fuel still burns, the heat just goes into the exhaust and EGT rises.</p>
+    <p>A good ECU uses both: spark takes away the excess at once, the air is reduced at the same time, and as the manifold empties, spark can return. The same logic runs during gear shifts, traction control and rev limiting.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>On a torque-based ECU the "feel" of the pedal comes from the pedal map, not from the throttle. If the VE table or the torque model is wrong, the engine does not deliver what is asked, and the ECU tries to hide it with corrections. Tuning here is not just setting tables but validating the model: what the ECU calculates, the engine has to deliver.</p></div>
+  </div>
+  <div class="quiz" data-quiz="7"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>In a drive-by-wire car the pedal asks for torque; the pedal map gives the feel.</li>
+    <li>The ECU works back from the torque model to manifold pressure and throttle opening.</li>
+    <li>Air cuts torque slowly but efficiently; spark cuts it fast but wastefully.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-6"><span class="lab">Previous</span>6. Knock control</a><a class="next" href="#fejezet-8"><span class="lab">Next</span>8. Idle control</a></nav>
+</section>
+
+<!-- ============ CHAPTER 8 ============ -->
+<section data-view="fejezet-8" hidden>
+  <div class="eyebrow">Chapter 8 · new: idle controller, spark reserve, feedforward</div>
+  <h1>Idle control</h1>
+  <div class="prose">
+    <p class="lede">At idle nobody is pressing the pedal, yet the engine has to run smoothly whatever gets switched on: A/C, fan, power steering. A controller looks after this, using two tools: air and spark.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like a cyclist reaching a hill. They can change gear (that is the air: effective, but it takes time), and they can push harder straight away if they have been holding something back (that is the spark reserve). Someone who always pedals flat out has nothing to add at the bottom of the hill.</p></div>
+    <h2>Two paths, two speeds</h2>
+    <p><b>Air</b> is the main tool: when rpm drops, the throttle opens a little. But the manifold has to fill first, so the effect only arrives after a few tenths of a second. <b>Spark</b> acts immediately, but it can only add torque if it is not already at the optimum. So at idle the spark is deliberately set behind MBT: this is the <b>spark reserve</b>. When rpm drops, the controller advances the spark, and the engine is stronger at once.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Idle, free-revving engine</h3>
+      <div class="bar"><button class="btn" id="l8-ac" aria-pressed="false">A/C</button><button class="btn" id="l8-ps">Steering to full lock</button><button class="btn" id="l8-ff" aria-pressed="true">Feedforward: on</button><button class="btn danger" id="l8-restart" hidden>Restart</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l8-res">Spark reserve</label><span class="val" id="l8-resv"></span></div><input type="range" id="l8-res" min="0" max="25" step="1" value="10" style="accent-color:var(--ign)"></div>
+    </div>
+    <div class="tiles" id="l8-tiles"></div>
+    <canvas class="cv" id="l8-cv" height="400" aria-label="Engine speed, throttle and spark at idle"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>engine speed</span><span><i style="background:var(--good)"></i>target: 850 rpm</span><span><i style="background:var(--afr)"></i>idle air (throttle)</span><span><i style="background:var(--ign)"></i>spark</span><span><i style="background:var(--muted)"></i>dashed: MBT</span></div>
+    <p class="note">Switch the A/C on with different reserves, with and without feedforward. Turning the steering to full lock gives no warning in advance, so only the controller can help. With no reserve the engine may even stall.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Feedforward</h2>
+    <p>For anything the ECU knows about in advance, it does not need to wait for rpm to drop. Switching the A/C on is requested through the ECU, so it can open the throttle a little before the compressor engages. This is <b>feedforward</b>: instead of reacting to the error, it heads it off. The radiator fan, the heated rear window and selecting D on an automatic are handled the same way.</p>
+    <h2>What does the reserve cost?</h2>
+    <p>Retarded spark means lower efficiency: holding the same idle takes more air and more fuel. Production calibrations therefore weigh it up: as much reserve as a safe idle needs, and no more. Watch the fuel tile as you change the reserve.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>After a bigger cam or a lighter flywheel, idle is the first thing to go wrong. Then the first place to look is not the VE table but idle air, the reserve and the controller gains. In chapter 16 we do exactly this on the LS3 with a big cam.</p></div>
+  </div>
+  <div class="quiz" data-quiz="8"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>At idle, air is the main but slow tool, spark is the fast one.</li>
+    <li>Spark reserve lets spark help in both directions, but it costs fuel.</li>
+    <li>Feedforward reacts to an expected load in advance instead of waiting for rpm to drop.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-7"><span class="lab">Previous</span>7. Torque-based ECU and drive-by-wire</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
 </section>
 
 </main>
@@ -255,6 +433,8 @@
 <script src="../../js/model/engine.js"></script>
 <script src="../../js/model/sim.js"></script>
 <script src="../../js/model/ecu.js"></script>
+<script src="../../js/model/knock.js"></script>
+<script src="../../js/model/ctrl.js"></script>
 <script src="../../js/log/gen.js"></script>
 <script src="../../js/log/analyze.js"></script>
 <script src="../../js/advanced.js"></script>

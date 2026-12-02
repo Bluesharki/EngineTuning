@@ -32,8 +32,30 @@
     const S = eng.spec;
     const ltft = o.ltft || tb.max.map(() => tb.rax.map(() => 0));
     let I = 0, lastT = null, cutT = null, cutOn = false;
+    // Tranziens kompenzáció / transient fuel: 'none' | 'ae' (gyorsító dúsítás a szelepszög változásából) | 'xtau' (falfilm-modell)
+    const tr = Object.assign({ mode: 'none', X: 0.25, tau: 0.2, gain: 1.0, decay: 0.2 }, o.trans);
+    let Fe = null, ae = 0, lastThr = null;
+    function transient(st, want, dt) {
+      if (tr.mode === 'xtau') {
+        // az ECU saját falfilm-becslése: annyit fecskendez, hogy a hengerbe pont a kívánt menny. jusson
+        // ECU's own film estimate: inject so that the cylinder gets exactly what it wants
+        if (Fe == null) Fe = tr.X * want * tr.tau;
+        const inj = Math.max(0, (want - Fe / tr.tau) / (1 - tr.X));
+        Fe = Math.max(0, Fe + (tr.X * inj - Fe / tr.tau) * dt);
+        st.film_est = Fe; return inj;
+      }
+      if (tr.mode === 'ae') {
+        // gyorsító dúsítás és elvételi szegényítés a szelepszög változásából / accel enrichment from throttle change
+        if (lastThr == null) lastThr = st.thr;
+        ae = ae * Math.exp(-dt / Math.max(0.02, tr.decay)) + tr.gain * (st.thr - lastThr);
+        ae = clamp(ae, -0.5, 2); lastThr = st.thr;
+        st.ae = ae; return want * (1 + ae);
+      }
+      Fe = null; ae = 0; lastThr = null;
+      return want;
+    }
     const ecu = {
-      tb, cl, ltft, stft: 0, active: false, lamT: 1,
+      tb, cl, ltft, tr, stft: 0, active: false, lamT: 1,
       veAt: (N, M) => interp2(tb.ve, tb.rax, tb.max, N, M),
       ltftAt: (N, M) => interp2(ltft, tb.rax, tb.max, N, M),
       cmd(st) {
@@ -76,7 +98,8 @@
         } else { I = 0; ecu.stft = 0; }
         const lt = ecu.ltftAt(N, M);
         st.stft = ecu.stft; st.ltft = lt; st.cl = active ? 1 : 0; st.lamT = lamT;
-        return airEst / c.afr * (1 + ecu.stft + lt);
+        const want = airEst / c.afr * (1 + ecu.stft + lt); // ennyi benzin kell a hengerbe / fuel wanted in the cylinder
+        return transient(st, want, dt);
       },
     };
     return ecu;

@@ -81,10 +81,10 @@ const CH = [
   { n: 2, t: T("Zárt hurok"), d: T("Rövid és hosszú távú korrekció, és miért leng a túl erős szabályzó."), add: T("STFT · LTFT"), ready: true },
   { n: 3, t: T("Terhelésmérés háromféleképp"), d: T("Speed density, MAF és alfa-N: hol téved melyik."), add: T("MAP · MAF · alfa-N"), ready: true },
   { n: 4, t: T("VE-tábla hangolása logból"), d: T("Naplóból cellakorrekció, szűrők, iterálás."), add: T("korrekció · szűrők"), ready: true },
-  { n: 5, t: T("Szívócső-töltődés és falfilm"), d: T("Gyorsító dúsítás, és miért szegényedik el gázrúgáskor."), add: T("X-tau") },
-  { n: 6, t: T("Kopogásszabályozás"), d: T("Hengerenkénti visszavétel és adaptív tanulás."), add: T("kopogásszabályzó") },
-  { n: 7, t: T("Nyomatékalapú ECU és e-gáz"), d: T("A pedál nyomatékot kér, az ECU dönt."), add: T("nyomatékmodell") },
-  { n: 8, t: T("Alapjárat-szabályozás"), d: T("Levegő és gyújtás együtt, gyújtástartalék."), add: T("alapjárat") },
+  { n: 5, t: T("Szívócső-töltődés és falfilm"), d: T("Gyorsító dúsítás, és miért szegényedik el gázrúgáskor."), add: T("X-tau"), ready: true },
+  { n: 6, t: T("Kopogásszabályozás"), d: T("Hengerenkénti visszavétel és adaptív tanulás."), add: T("kopogásszabályzó"), ready: true },
+  { n: 7, t: T("Nyomatékalapú ECU és e-gáz"), d: T("A pedál nyomatékot kér, az ECU dönt."), add: T("nyomatékmodell"), ready: true },
+  { n: 8, t: T("Alapjárat-szabályozás"), d: T("Levegő és gyújtás együtt, gyújtástartalék."), add: T("alapjárat"), ready: true },
   { n: 9, t: T("Hidegindítás és bemelegedés"), d: T("Dúsítás, katalizátorfűtés."), add: T("hűtővíz") },
   { n: 10, t: T("Környezeti korrekciók"), d: T("Magasság, szívott levegő, oktántanulás."), add: T("korrekciók") },
   { n: 11, t: T("Injektorok"), d: T("Holtidő, átfolyás, rövid impulzusok."), add: T("injektor") },
@@ -142,6 +142,26 @@ const QUIZ = {
     { q: T("Miért kell kiszűrni a gázelvételes sorokat?"), o: [T("Mert lekapcsoláskor nincs égés, utána a falfilm újratöltődik, és a lambda nem a VE-ről szól"), T("Mert túl kevés a minta"), T("Mert ott nincs szonda")], a: 0, why: T("Ezekben a sorokban a keveréket a lekapcsolás és a falfilm határozza meg, nem a VE-tábla.") },
     { q: T("Javítottál a táblán. Ráeresztheted ugyanazt a naplót újra?"), o: [T("Nem: a napló a régi táblával készült, új kör kell"), T("Igen, így gyorsabb"), T("Csak ha a hiba nagy")], a: 0, why: T("A korrekció a naplózáskor érvényes táblához képest mutatja a hibát. A régi naplót az új táblára ráeresztve kétszer javítanál.") },
   ],
+  5: [
+    { q: T("Miért szegényedik el a keverék gázrúgáskor, ha az ECU pontosan tudja, mennyi levegő megy be?"), o: [T("Mert a befecskendezett többlet egy része a szívócső falára tapad, és csak később párolog el"), T("Mert a benzinszivattyú lassú"), T("Mert a lambdaszonda késik")], a: 0, why: T("A falfilm elnyeli a többlet egy részét. A szonda késése csak a mérést tolja el, a keveréket nem.") },
+    { q: T("Hideg motornál hogyan változik az X és a τ?"), o: [T("Mindkettő nő: több tapad le, és lassabban párolog"), T("Mindkettő csökken"), T("Nem változnak")], a: 0, why: T("Hideg falon a benzin rosszul párolog. Ezért kell hidegen nagyobb kompenzáció.") },
+    { q: T("Mi a különbség a gyorsító dúsítás és az X-tau kompenzáció között?"), o: [T("A gyorsító dúsítás a szelepszög változására ad plusz benzint, az X-tau a falon lévő benzinmennyiséget modellezi"), T("Ugyanaz a kettő"), T("Az X-tau csak hidegen működik")], a: 0, why: T("A szelepszög-alapú dúsítás közelítés. Az X-tau számon tartja a falfilmet, ezért pontosabb.") },
+  ],
+  6: [
+    { q: T("Miért hengerenként szabályoz a kopogásszabályzó?"), o: [T("Mert a hengerek kopogási határa különbözik, a melegebbek előbb kopognak"), T("Mert így olcsóbb"), T("Mert csak egy érzékelő van")], a: 0, why: T("A középső hengerek általában melegebbek. Ha mindet visszavenné, a többi henger fölöslegesen veszítene nyomatékot.") },
+    { q: T("Mi történik, ha túl alacsony a kopogási küszöb?"), o: [T("A motor saját zaját is kopogásnak veszi, és fölöslegesen visszaveszi a gyújtást"), T("Gyorsabban gyorsul az autó"), T("Semmi")], a: 0, why: T("A hamis jelzések miatt a gyújtás ok nélkül hátrébb kerül, a motor gyengébb lesz.") },
+    { q: T("A naplóban egy cellában állandóan 4° a visszavétel. Mi a teendő?"), o: [T("Vedd vissza a gyújtást a táblában abban a tartományban"), T("Emeld a küszöböt"), T("Kapcsold ki a szabályzót")], a: 0, why: T("A szabályzó védőháló. Az állandó visszavétel azt jelenti, hogy a tábla túl előre áll.") },
+  ],
+  7: [
+    { q: T("E-gázas autóban mit kér a pedál?"), o: [T("Nyomatékot, amit az ECU szelepállássá és gyújtássá alakít"), T("Közvetlenül a szelepállást"), T("Fordulatszámot")], a: 0, why: T("A pedáltérkép a pedálállásból kért nyomatékot csinál, a többit az ECU számolja ki.") },
+    { q: T("Melyik út csökkenti gyorsabban a nyomatékot?"), o: [T("A gyújtás-visszavétel, néhány ezredmásodperc alatt"), T("A fojtószelep zárása"), T("Egyforma gyors")], a: 0, why: T("A szelep zárása után a szívócsőben lévő levegő még bemegy. A gyújtás a következő égésnél hat.") },
+    { q: T("Miért nem csak gyújtással veszi el a nyomatékot az ECU?"), o: [T("Mert pazarló: a benzin elég, de a hő a kipufogóba megy, nő a kipufogógáz-hőmérséklet"), T("Mert a gyújtás lassú"), T("Mert a gyújtás nem hat a nyomatékra")], a: 0, why: T("Rövid beavatkozásra jó, tartósan a levegőt kell csökkenteni.") },
+  ],
+  8: [
+    { q: T("Mi a gyújtástartalék?"), o: [T("Az MBT-nél szándékosan hátrébb állított alapjárati gyújtás, hogy előre állítva azonnal nyomatékot lehessen adni"), T("A kopogásszabályzó visszavétele"), T("A pótgyújtógyertya")], a: 0, why: T("Az MBT-n álló gyújtásból nem lehet több nyomatékot kihozni, a hátrébb állítottból igen.") },
+    { q: T("Mit csinál az előrecsatolás a klíma bekapcsolásakor?"), o: [T("Már a kompresszor rákapcsolása előtt több levegőt ad, nem várja meg a fordulatesést"), T("Kikapcsolja a klímát"), T("Megemeli a cél-fordulatot 2000-re")], a: 0, why: T("Amiről az ECU előre tud, arra előre fel tud készülni.") },
+    { q: T("Mibe kerül a nagyobb gyújtástartalék?"), o: [T("Több benzinbe, mert a hátrébb állított gyújtás rosszabb hatásfokú"), T("Semmibe"), T("Kopogásba")], a: 0, why: T("Ugyanahhoz az alapjárathoz több levegő és benzin kell, ha a gyújtás nem az optimumon áll.") },
+  ],
 };
 function renderQuiz(n) {
   const el = document.querySelector(`[data-quiz="${n}"]`), qs = QUIZ[n], ans = P.ans[n] || {};
@@ -163,7 +183,7 @@ function renderQuiz(n) {
 }
 
 // ---- útválasztó / router
-const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4'];
+const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8'];
 let cur = null;
 const INIT = {}, DRAW = {}, LEAVE = {};
 function route() {
@@ -180,6 +200,7 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 
+const DEMO = /[?&]demo\b/.test(location.search), DEMO_ACT = {};
 // Élő szimuláció egy fejezetben / a live simulation loop bound to a view
 function liveLoop(view, stepFn) {
   let raf = 0, last = 0;
@@ -189,7 +210,13 @@ function liveLoop(view, stepFn) {
     stepFn(dt);
     raf = requestAnimationFrame(frame);
   };
-  return { start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } } };
+  return {
+    start() {
+      // ?demo: képernyőképekhez előre lefuttat 6 s-ot, közben elsüti a fejezet eseményét / for screenshots
+      if (DEMO && !this.demoed) { this.demoed = true; for (let i = 0; i < 180; i++) { if (i === 90 && DEMO_ACT[view]) DEMO_ACT[view](); stepFn(1 / 30); } }
+      if (!raf) { last = 0; raf = requestAnimationFrame(frame); }
+    },
+  };
 }
 
 // =========================== 1. FEJEZET: naplónéző
@@ -310,6 +337,7 @@ function liveLoop(view, stepFn) {
     $('l2-wot').onclick = () => { S.wotUntil = S.sim.st.t + 3; };
     $('l2-reset').onclick = () => { for (const r of S.ecu.ltft) r.fill(0); };
   };
+  DEMO_ACT['fejezet-2'] = () => { S.ecu.cl.ki = 10; S.ecu.cl.kp = 0.6; };
   DRAW['fejezet-2'] = () => { draw(); loop.start(); };
 }
 
@@ -375,6 +403,7 @@ function liveLoop(view, stepFn) {
     ALT.forEach((h, i) => $('l3-h' + i).onclick = () => { S.h = i; ALT.forEach((x, j) => press($('l3-h' + j), j === i)); build(); });
     $('l3-tip').onclick = () => { $('l3-ped').value = 12; S.tip = S.sim.st.t + 0.8; draw(); };
   };
+  DEMO_ACT['fejezet-3'] = () => { $('l3-ped').value = 75; };
   DRAW['fejezet-3'] = () => { draw(); loop.start(); };
 }
 
@@ -446,6 +475,264 @@ function liveLoop(view, stepFn) {
   };
   DRAW['fejezet-4'] = render;
 }
+// =========================== 5. FEJEZET: falfilm
+{
+  const S = { mode: 'none', ect: 90, sim: null, ecu: null, hist: [], cyc: 0, curMax: 0, lastMax: null, best: { 90: null, 20: null } };
+  const WIN = 8, PERIOD = 4, TB5 = withVe(VE0);
+  function build() {
+    S.ecu = EngineEcu.sdEcu(eng, TB5, { cl: { on: false }, trans: { mode: S.mode, X: +$('l5-x').value, tau: +$('l5-tau').value, gain: +$('l5-gain').value, decay: +$('l5-dec').value } });
+    S.sim = EngineSim.makeSim(eng, { ecu: S.ecu, N: 3000, pedal: 0.12, mode: 'dyno', ect: S.ect });
+    S.hist = []; S.cyc = 0; S.curMax = 0; S.lastMax = null;
+  }
+  function step(dt) {
+    const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
+    for (let i = 0; i < n; i++) {
+      const ph = st.t % PERIOD;
+      st.pedal = ph >= PERIOD / 2 ? 0.7 : 0.12;
+      st.ect = S.ect; // a hőmérsékletet rögzítjük / hold temperature
+      S.sim.step(0.002);
+      const cyc = Math.floor(st.t / PERIOD);
+      if (cyc !== S.cyc) {
+        if (S.cyc >= 1) { S.lastMax = S.curMax; const b = S.best[S.ect]; if (S.mode !== 'none' && (b == null || S.curMax < b)) S.best[S.ect] = S.curMax; }
+        S.cyc = cyc; S.curMax = 0;
+      }
+      if (st.t > PERIOD) S.curMax = Math.max(S.curMax, Math.abs(st.lam / (st.afrCmd / 14.7) - 1));
+    }
+    S.hist.push({ t: st.t, l: st.lam, tg: st.afrCmd / 14.7, m: st.MAP, f: st.film * 1000, fe: st.film_est == null ? null : st.film_est * 1000 });
+    while (S.hist.length && S.hist[0].t < st.t - WIN) S.hist.shift();
+    draw();
+  }
+  function draw() {
+    if (!S.sim) return;
+    const st = S.sim.st, t1 = Math.max(WIN, st.t), t0 = t1 - WIN, H = S.hist;
+    const fmax = Math.max(20, ...H.map(p => Math.max(p.f, p.fe || 0))) * 1.15;
+    tchart($('l5-cv'), {
+      t0, t1, lanes: [
+        { h: 1.6, y0: 0.6, y1: 1.6, dec: 1, ticks: [0.8, 1, 1.2, 1.4], label: T("Lambda"), series: [
+          { pts: H.map(p => [p.t, p.tg]), color: C.good, w: 1.2 },
+          { pts: H.map(p => [p.t, clamp(p.l, 0.6, 1.6)]), color: C.ign }] },
+        { h: 0.8, y0: 20, y1: 100, label: T("Szívócsőnyomás, kPa"), series: [{ pts: H.map(p => [p.t, p.m]), color: C.afr }] },
+        { h: 0.8, y0: 0, y1: fmax, label: T("Falfilm, mg"), series: [
+          { pts: H.filter(p => p.fe != null).map(p => [p.t, p.fe]), color: C.muted, w: 1.5, dash: [5, 4] },
+          { pts: H.map(p => [p.t, p.f]), color: C.cam }] },
+      ],
+    });
+    const goal = S.ect === 90 ? 0.08 : 0.12, lm = S.lastMax, b = S.best[S.ect];
+    $('l5-tiles').innerHTML =
+      tile(T("Legnagyobb eltérés"), lm == null ? '–' : fmt(lm * 100, 1), '%', T("az utolsó gázrúgás-elvétel alatt"), lm != null && lm < goal ? 'state-good' : '') +
+      tile(T("Cél"), '±' + fmt(goal * 100, 0), '%', S.ect === 90 ? T("meleg motor") : T("hideg motor")) +
+      tile(T("Legjobb melegen"), S.best[90] == null ? '–' : fmt(S.best[90] * 100, 1), '%', S.best[90] != null && S.best[90] < 0.08 ? T("teljesítve") : '', S.best[90] != null && S.best[90] < 0.08 ? 'state-good' : '') +
+      tile(T("Legjobb hidegen"), S.best[20] == null ? '–' : fmt(S.best[20] * 100, 1), '%', S.best[20] != null && S.best[20] < 0.12 ? T("teljesítve") : '', S.best[20] != null && S.best[20] < 0.12 ? 'state-good' : '');
+    $('l5-gainv').innerHTML = fmt(+$('l5-gain').value, 2); $('l5-decv').innerHTML = `${fmt(+$('l5-dec').value, 2)} <small>s</small>`;
+    $('l5-xv').innerHTML = fmt(+$('l5-x').value, 2); $('l5-tauv').innerHTML = `${fmt(+$('l5-tau').value, 2)} <small>s</small>`;
+  }
+  function setMode(m) {
+    S.mode = m; S.ecu.tr.mode = m;
+    for (const x of ['none', 'ae', 'xtau']) press($('l5-m-' + x), x === m);
+    document.querySelectorAll('[data-l5]').forEach(el => { el.hidden = el.dataset.l5 !== m; });
+  }
+  const loop = liveLoop('fejezet-5', step);
+  INIT['fejezet-5'] = () => {
+    build(); setMode('none');
+    for (const m of ['none', 'ae', 'xtau']) $('l5-m-' + m).onclick = () => setMode(m);
+    $('l5-hot').onclick = () => { S.ect = 90; press($('l5-hot'), true); press($('l5-cold'), false); S.lastMax = null; };
+    $('l5-cold').onclick = () => { S.ect = 20; press($('l5-hot'), false); press($('l5-cold'), true); S.lastMax = null; };
+    const upd = () => { const tr = S.ecu.tr; tr.X = +$('l5-x').value; tr.tau = +$('l5-tau').value; tr.gain = +$('l5-gain').value; tr.decay = +$('l5-dec').value; draw(); };
+    for (const id of ['l5-x', 'l5-tau', 'l5-gain', 'l5-dec']) $(id).oninput = upd;
+  };
+  DEMO_ACT['fejezet-5'] = () => { $('l5-x').value = 0.45; $('l5-tau').value = 0.15; $('l5-x').oninput(); $('l5-m-xtau').onclick(); };
+  DRAW['fejezet-5'] = () => { draw(); loop.start(); };
+}
+
+// =========================== 6. FEJEZET: kopogásszabályozás
+{
+  const S = { sim: null, kn: null, env: null, hist: [], win: [] };
+  const WIN = 10;
+  function build() {
+    S.e = EngineModel.makeEngine(SPECS.base, { oct: S.oct || 95 });
+    S.kn = EngineKnock.makeKnock(S.e, { ctrl: { step: +$('l6-step').value, recover: +$('l6-rec').value, thr: +$('l6-thr').value, on: $('l6-on').getAttribute('aria-pressed') === 'true' } });
+    const ecu = EngineKnock.withKnock(EngineSim.tableEcu(S.e, TB), S.kn, () => +$('l6-adv').value);
+    S.sim = EngineSim.makeSim(S.e, { ecu, N: +$('l6-rpm').value, pedal: 1, mode: 'dyno', dynoRate: 1500 });
+    S.hist = []; S.win = [];
+  }
+  function step(dt) {
+    const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
+    st.Ntarget = +$('l6-rpm').value;
+    for (let i = 0; i < n; i++) { S.sim.step(0.002); if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl); }
+    const k = S.kn;
+    S.hist.push({ t: st.t, r: k.retard.slice(), T: st.T });
+    S.win.push({ t: st.t, real: k.real.reduce((a, b) => a + b, 0), det: k.det.reduce((a, b) => a + b, 0), fls: k.falseDet.reduce((a, b) => a + b, 0), tot: k.total });
+    while (S.hist.length && S.hist[0].t < st.t - WIN) S.hist.shift();
+    while (S.win.length > 1 && S.win[0].t < st.t - 5) S.win.shift();
+    draw();
+  }
+  function draw() {
+    if (!S.sim) return;
+    const st = S.sim.st, t1 = Math.max(WIN, st.t), t0 = t1 - WIN, H = S.hist, k = S.kn;
+    const cols = [C.ign, C.afr, C.cam, C.exh];
+    const Tmin = Math.min(...H.map(p => p.T), 120), Tmax = Math.max(...H.map(p => p.T), 150);
+    tchart($('l6-cv'), {
+      t0, t1, lanes: [
+        { h: 1, y0: 0, y1: 12, ticks: [0, 4, 8, 12], label: T("Visszavétel hengerenként, °"), series: [0, 1, 2, 3].map(c => ({ pts: H.map(p => [p.t, p.r[c]]), color: cols[c], w: 1.8 })) },
+        { h: 1, y0: 0, y1: 6, ticks: [0, 2, 4, 6], label: T("Kopogásjel / zaj"), refs: [{ v: k.ctrl.thr, color: C.muted }], series: [],
+          dots: k.events.filter(e => e[0] >= t0).map(e => ({ t: e[0], v: Math.min(5.9, e[2]), color: e[3] ? C.bad : C.warn })) },
+        { h: 0.8, y0: Math.floor(Tmin / 10) * 10, y1: Math.ceil(Tmax / 10) * 10, label: T("Nyomaték, Nm"), series: [{ pts: H.map(p => [p.t, p.T]), color: C.good }] },
+      ],
+    });
+    const z = { t: st.t, real: 0, det: 0, fls: 0, tot: 0 }, a = S.win[0] || z, b = S.win[S.win.length - 1] || z, span = Math.max(0.5, b.t - a.t);
+    const perMin = x => (x / span * 60);
+    const real = perMin(b.real - a.real), fls = perMin(b.fls - a.fls);
+    $('l6-tiles').innerHTML = tile(T("Nyomaték"), fmt(st.T, 1), 'Nm') +
+      tile(T("Kopogó égés"), fmt(real, 0), T("/perc"), T("az égések {0}%-a", fmt((b.real - a.real) / Math.max(1, b.tot - a.tot) * 100, 1)), real > 60 ? 'state-bad' : real < 10 ? 'state-good' : '') +
+      tile(T("Hamis jelzés"), fmt(fls, 0), T("/perc"), T("zajra vett vissza"), fls > 30 ? 'state-bad' : '') +
+      tile(T("Átlagos visszavétel"), fmt(k.meanRetard(), 1), '°', T("hengerenként: {0}", k.retard.map(r => fmt(r, 1)).join(' · ')));
+    $('l6-advv').innerHTML = `${sgn(+$('l6-adv').value, 1)} <small>°</small>`;
+    $('l6-rpmv').innerHTML = `${$('l6-rpm').value} <small>1/min</small>`;
+    $('l6-thrv').innerHTML = `${fmt(+$('l6-thr').value, 1)} <small>×</small>`;
+    $('l6-stepv').innerHTML = `${fmt(+$('l6-step').value, 1)} <small>°</small>`;
+    $('l6-recv').innerHTML = `${fmt(+$('l6-rec').value, 1)} <small>°/s</small>`;
+  }
+  const loop = liveLoop('fejezet-6', step);
+  INIT['fejezet-6'] = () => {
+    build();
+    $('l6-on').onclick = () => { const on = !S.kn.ctrl.on; S.kn.ctrl.on = on; press($('l6-on'), on); $('l6-on').textContent = on ? T("Szabályzó: be") : T("Szabályzó: ki"); if (!on) S.kn.retard.fill(0); };
+    for (const o of [95, 98]) $('l6-o' + o).onclick = () => { S.oct = o; S.e.env.oct = o; press($('l6-o95'), o === 95); press($('l6-o98'), o === 98); };
+    $('l6-step').oninput = e => { S.kn.ctrl.step = +e.target.value; draw(); };
+    $('l6-rec').oninput = e => { S.kn.ctrl.recover = +e.target.value; draw(); };
+    $('l6-thr').oninput = e => { S.kn.ctrl.thr = +e.target.value; draw(); };
+    $('l6-adv').oninput = draw; $('l6-rpm').oninput = draw;
+  };
+  DRAW['fejezet-6'] = () => { draw(); loop.start(); };
+}
+
+// =========================== 7. FEJEZET: nyomatékalapú ECU
+{
+  const S = { sim: null, ecu: null, hist: [] };
+  const WIN = 5;
+  function build() {
+    S.ecu = EngineCtrl.torqueEcu(eng, TB, { map: 'linear' });
+    S.sim = EngineSim.makeSim(eng, { ecu: S.ecu, N: +$('l7-rpm').value, pedal: +$('l7-ped').value / 100, mode: 'dyno', dynoRate: 1500 });
+    S.hist = [];
+  }
+  function step(dt) {
+    const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
+    st.pedal = +$('l7-ped').value / 100; st.Ntarget = +$('l7-rpm').value;
+    for (let i = 0; i < n; i++) S.sim.step(0.002);
+    S.hist.push({ t: st.t, req: S.ecu.target, T: st.T, thr: st.thr * 100, sr: S.ecu.sparkRet });
+    while (S.hist.length && S.hist[0].t < st.t - WIN) S.hist.shift();
+    draw();
+  }
+  function drawMap() {
+    const { ctx, w, h } = prep($('l7-map'));
+    const pad = { l: 40, r: 12, t: 22, b: 30 }, X = v => pad.l + v * (w - pad.l - pad.r), Y = v => h - pad.b - v * (h - pad.t - pad.b);
+    ctx.font = '11px "IBM Plex Mono",monospace'; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted; ctx.lineWidth = 1;
+    for (const v of [0, 0.25, 0.5, 0.75, 1]) {
+      ctx.beginPath(); ctx.moveTo(X(0), Y(v)); ctx.lineTo(X(1), Y(v)); ctx.stroke(); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(Math.round(v * 100), X(0) - 6, Y(v));
+      ctx.beginPath(); ctx.moveTo(X(v), Y(0)); ctx.lineTo(X(v), Y(1)); ctx.stroke(); ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(Math.round(v * 100), X(v), Y(0) + 5);
+    }
+    ctx.font = '600 11px "Barlow Condensed",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(T("KÉRT NYOMATÉK, % A LEHETSÉGESBŐL"), pad.l, 4);
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(T("PEDÁL, %"), X(1), Y(0) - 4);
+    const names = { eco: T("eco"), linear: T("lineáris"), sport: T("sport") };
+    for (const [k, f] of Object.entries(EngineCtrl.PEDAL_MAPS)) {
+      const on = S.ecu && S.ecu.map === k;
+      ctx.strokeStyle = on ? C.afr : C.muted; ctx.lineWidth = on ? 2.5 : 1.2; ctx.beginPath();
+      for (let i = 0; i <= 40; i++) { const p = i / 40; i ? ctx.lineTo(X(p), Y(f(p))) : ctx.moveTo(X(p), Y(f(p))); } ctx.stroke();
+      ctx.fillStyle = on ? C.afr : C.muted; ctx.font = '600 12px "Barlow Condensed",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(names[k], X(0.62) + 4, Y(f(0.62)) + (k === 'sport' ? -10 : k === 'eco' ? 10 : 0));
+    }
+    if (S.ecu) { const p = +$('l7-ped').value / 100, v = EngineCtrl.PEDAL_MAPS[S.ecu.map](p); ctx.fillStyle = C.afr; ctx.strokeStyle = C.panel; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(p), Y(v), 5, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  function draw() {
+    if (!S.sim) return;
+    const st = S.sim.st, t1 = Math.max(WIN, st.t), t0 = t1 - WIN, H = S.hist;
+    const Tm = Math.max(60, ...H.map(p => Math.max(p.req, p.T))) * 1.1;
+    tchart($('l7-cv'), {
+      t0, t1, lanes: [
+        { h: 1.4, y0: Math.min(0, ...H.map(p => p.T)), y1: Tm, label: T("Nyomaték, Nm"), series: [
+          { pts: H.map(p => [p.t, p.req]), color: C.muted, w: 1.5, dash: [5, 4], step: true },
+          { pts: H.map(p => [p.t, p.T]), color: C.good }] },
+        { h: 0.8, y0: 0, y1: 100, label: T("Fojtószelep, %"), series: [{ pts: H.map(p => [p.t, p.thr]), color: C.afr }] },
+        { h: 0.7, y0: 0, y1: 40, ticks: [0, 20, 40], label: T("Gyújtás-visszavétel, °"), series: [{ pts: H.map(p => [p.t, p.sr]), color: C.ign }] },
+      ],
+    });
+    drawMap();
+    const r = st.r;
+    $('l7-tiles').innerHTML = tile(T("Kért nyomaték"), fmt(S.ecu.target, 0), 'Nm', T("{0} Nm lehetséges", fmt(S.ecu.maxTorque(st.N), 0))) +
+      tile(T("Leadott"), fmt(st.T, 0), 'Nm') + tile(T("Fojtószelep"), fmt(st.thr * 100, 1), '%', T("MAP {0} kPa", fmt(st.MAP, 0))) +
+      tile(T("Kipufogógáz"), r ? fmt(r.egt, 0) : '–', '°C', S.ecu.sparkRet > 1 ? T("a késői gyújtás miatt forróbb") : '', S.ecu.sparkRet > 10 ? 'state-bad' : '');
+    $('l7-pedv').innerHTML = `${$('l7-ped').value} <small>%</small>`;
+    $('l7-rpmv').innerHTML = `${$('l7-rpm').value} <small>1/min</small>`;
+  }
+  const loop = liveLoop('fejezet-7', step);
+  INIT['fejezet-7'] = () => {
+    build();
+    for (const m of ['eco', 'linear', 'sport']) $('l7-' + m).onclick = () => { S.ecu.map = m; for (const x of ['eco', 'linear', 'sport']) press($('l7-' + x), x === m); draw(); };
+    const cut = m => { S.ecu.cut = { until: S.sim.st.t + 0.6, factor: 0.5, method: m }; };
+    $('l7-c-spark').onclick = () => cut('spark'); $('l7-c-thr').onclick = () => cut('throttle'); $('l7-c-both').onclick = () => cut('both');
+    $('l7-ped').oninput = draw;
+  };
+  DEMO_ACT['fejezet-7'] = () => { $('l7-c-both').onclick(); };
+  DRAW['fejezet-7'] = () => { draw(); loop.start(); };
+}
+
+// =========================== 8. FEJEZET: alapjárat
+{
+  const S = { sim: null, ecu: null, hist: [], ac: false, psUntil: 0, minN: null, minSince: 0, fuel: [] };
+  const WIN = 10, BASE_LOAD = 8, AC_LOAD = 15, PS_LOAD = 24;
+  function build() {
+    S.ecu = EngineCtrl.idleEcu(eng, TB, { reserve: +$('l8-res').value, ff: $('l8-ff').getAttribute('aria-pressed') === 'true' ? 0.012 : 0 });
+    S.ecu.ac = S.ac;
+    S.sim = EngineSim.makeSim(eng, { ecu: S.ecu, N: 850, pedal: 0, mode: 'free' });
+    S.sim.st.loadT = BASE_LOAD; S.hist = []; S.minN = null; S.fuel = [];
+    $('l8-restart').hidden = true;
+  }
+  function step(dt) {
+    const st = S.sim.st;
+    if (st.stalled) { draw(); return; }
+    const n = Math.max(1, Math.round(dt / 0.002));
+    for (let i = 0; i < n; i++) {
+      st.loadT = BASE_LOAD + (S.ac ? AC_LOAD : 0) + (st.t < S.psUntil ? PS_LOAD : 0);
+      S.sim.step(0.002);
+      if (st.stalled) { $('l8-restart').hidden = false; break; }
+    }
+    if (S.minN != null && st.t - S.minSince < 4) S.minN = Math.min(S.minN, st.N);
+    S.fuel.push([st.t, st.fuelCyl]); while (S.fuel.length && S.fuel[0][0] < st.t - 2) S.fuel.shift();
+    S.hist.push({ t: st.t, N: st.N, thr: st.thr * 100, adv: S.ecu.advCmd, mbt: S.ecu.mbt });
+    while (S.hist.length && S.hist[0].t < st.t - WIN) S.hist.shift();
+    draw();
+  }
+  function event() { S.minN = S.sim.st.N; S.minSince = S.sim.st.t; }
+  function draw() {
+    if (!S.sim) return;
+    const st = S.sim.st, t1 = Math.max(WIN, st.t), t0 = t1 - WIN, H = S.hist;
+    tchart($('l8-cv'), {
+      t0, t1, lanes: [
+        { h: 1.4, y0: 300, y1: 1100, ticks: [400, 600, 800, 1000], label: T("Fordulat, 1/min"), refs: [{ v: 850, color: C.good, dash: [] }], series: [{ pts: H.map(p => [p.t, p.N]), color: C.ink }] },
+        { h: 0.7, y0: 0, y1: 8, ticks: [0, 4, 8], label: T("Alapjárati levegő, %"), series: [{ pts: H.map(p => [p.t, p.thr]), color: C.afr }] },
+        { h: 0.9, y0: 0, y1: 45, ticks: [0, 15, 30, 45], label: T("Gyújtás, °"), series: [
+          { pts: H.map(p => [p.t, p.mbt]), color: C.muted, w: 1.3, dash: [5, 4] },
+          { pts: H.map(p => [p.t, p.adv]), color: C.ign }] },
+      ],
+    });
+    const fuel = S.fuel.length ? S.fuel.reduce((a, b) => a + b[1], 0) / S.fuel.length * 1000 : 0;
+    $('l8-tiles').innerHTML = (st.stalled ? tile(T("Fordulat"), T("Lefulladt"), '', T("indítsd újra"), 'state-bad') : tile(T("Fordulat"), fmt(st.N, 0), '1/min', T("terhelés {0} Nm", fmt(st.loadT, 0)))) +
+      tile(T("Legmélyebb esés"), S.minN == null ? '–' : fmt(S.minN, 0), '1/min', T("az utolsó bekapcsolás után"), S.minN != null && S.minN < 650 ? 'state-bad' : S.minN != null && S.minN > 760 ? 'state-good' : '') +
+      tile(T("Fogyasztás"), fmt(fuel, 0), 'mg/s') +
+      tile(T("Gyújtás"), fmt(S.ecu.advCmd, 1), '°', T("MBT {0}°, tartalék {1}°", fmt(S.ecu.mbt, 0), fmt(S.ecu.mbt - S.ecu.advCmd, 0)));
+    $('l8-resv').innerHTML = `${$('l8-res').value} <small>°</small>`;
+  }
+  const loop = liveLoop('fejezet-8', step);
+  INIT['fejezet-8'] = () => {
+    build();
+    $('l8-ac').onclick = () => { S.ac = !S.ac; S.ecu.ac = S.ac; press($('l8-ac'), S.ac); event(); };
+    $('l8-ps').onclick = () => { S.psUntil = S.sim.st.t + 2; event(); };
+    $('l8-ff').onclick = () => { const on = S.ecu.p.ff === 0; S.ecu.p.ff = on ? 0.012 : 0; press($('l8-ff'), on); $('l8-ff').textContent = on ? T("Előrecsatolás: be") : T("Előrecsatolás: ki"); };
+    $('l8-res').oninput = e => { S.ecu.p.reserve = +e.target.value; draw(); };
+    $('l8-restart').onclick = build;
+  };
+  DEMO_ACT['fejezet-8'] = () => { $('l8-ac').onclick(); };
+  DRAW['fejezet-8'] = () => { draw(); loop.start(); };
+}
 function rgba(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 
 // ---- indítás / start
@@ -456,5 +743,5 @@ let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); 
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => DRAW[cur] && DRAW[cur]());
 route();
 // ?demo: képernyőképekhez a 4. fejezetben két kört lefuttat / for screenshots: runs two laps in chapter 4
-if (/[?&]demo\b/.test(location.search) && cur === 'fejezet-4') { $('l4-drive').click(); $('l4-apply').click(); $('l4-drive').click(); }
+if (DEMO && cur === 'fejezet-4') { $('l4-drive').click(); $('l4-apply').click(); $('l4-drive').click(); }
 })();

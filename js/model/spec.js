@@ -23,7 +23,7 @@
     },
     egr: { k0: 0.03, k: 0.0042, max: 0.45 },
     // Fojtás / throttle: átfolyás = K · A(p) · sqrt(100² − MAP²), A(p) = leak + 1 − cos(p·π/2)
-    throttle: { K: 44, leak: 0.0045, tau: 0.03, mapMin: 20 },
+    throttle: { K: 44, leak: 0.0015, tau: 0.03, mapMin: 20 }, // az alap tanfolyamban 0,0045; alapjáraton ez túl sok levegő / 0.0045 in the basics, too much air at idle
     manifold: { k: 6 },        // töltődési együttható, 1/s; nagyobb = kisebb szívócső / filling gain, larger = smaller plenum
     // Égés / combustion
     mbt: { a: 12, b: 18, nc: 2500, load: 18, egr: 40, lean: 30, rich: 12 },
@@ -32,9 +32,12 @@
     imepK: 14.6,
     fmep: { a: 0.75, b: 0.1, c: 0.012, cold: 0.6 },
     // Tranziensek / transients
-    film: { X: 0.15, Xmap: 0.2, tau: 0.1, tauN: 0.25, coldX: 1.0, coldTau: 2.0 },
+    film: { X: 0.15, Xmap: 0.2, tau: 0.1, tauN: 0.25, coldX: 0.7, coldTau: 1.5 },
+    // Kopogás hengerenként: az ECU-s kopogási határhoz képest (°), ciklusonkénti szórás, szenzorzaj
+    // per-cylinder knock: offset from the model's knock limit (°), cycle-to-cycle spread, sensor noise
+    knockCyl: { offset: [0.4, -0.5, -0.8, 0.2], sigma: 0.8, noise: 0.35, noiseN: 0.12, gain: 0.7 },
     lambdaSensor: { delay: 0.04, cycles: 2, tau: 0.08 },
-    mapSensor: { tau: 0.01 },
+    mapSensor: { tau: 0.004 },
     // Hő / thermal
     thermal: { C: 30, toCoolant: 0.3, thermostat: 90, open: 8.0, ambient: 0.05 },
   };

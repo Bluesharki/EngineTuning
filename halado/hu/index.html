@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első négy fejezet már kész. A következő részek a tranzienseket és a szabályzókat (falfilm, kopogásszabályozás, nyomatékalapú ECU, alapjárat), majd a peremhelyzeteket (hidegindítás, magasság, injektorok, rezonancia) veszik sorra. A végén négy valódi motor jön: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első két rész, nyolc fejezet már kész: mérés és visszacsatolás, tranziensek és szabályzók. A következő rész a peremhelyzeteket (hidegindítás, magasság, injektorok, rezonancia) veszi sorra. A végén négy valódi motor jön: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">A motor, amivel dolgozunk</span><p>Az I–III. részben ugyanaz a 2,0 literes négyhengeres szívómotor jár, mint az alapokban. Az új modell állandósult állapotban pontosan ugyanazt adja, de már időben is szimulál: töltődik a szívócső, a benzin a falra tapad, a lambdaszonda késik, a szabályzók reagálnak.</p></div>
 </section>
 
@@ -244,7 +244,185 @@
     <li>A minta a környező négy cellához tartozik, távolság szerinti súllyal.</li>
     <li>Késés, átmenetek, lassítás, hideg motor és kevés minta: ezeket ki kell szűrni.</li>
     <li>2–3 kör kell, mindig friss naplóval.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-3"><span class="lab">Előző</span>3. Terhelésmérés háromféleképp</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+  <nav class="pager"><a href="#fejezet-3"><span class="lab">Előző</span>3. Terhelésmérés háromféleképp</a><a class="next" href="#fejezet-5"><span class="lab">Következő</span>5. Szívócső-töltődés és falfilm</a></nav>
+</section>
+
+<!-- ============ 5. FEJEZET ============ -->
+<section data-view="fejezet-5" hidden>
+  <div class="eyebrow">5. fejezet · új: falfilm, gyorsító dúsítás, X-tau kompenzáció</div>
+  <h1>Szívócső-töltődés és falfilm</h1>
+  <div class="prose">
+    <p class="lede">A befecskendezett benzin nem jut egyenesen a hengerbe. Egy része a szívócső és a szelep falára csapódik, és csak később párolog el. Állandó terhelésnél ez nem számít, mert ugyanannyi tapad le, mint amennyi elpárolog. Gázrúgáskor viszont a fal „elnyeli” a többletet, és a keverék elszegényedik.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy szivacs a csap alatt. Ha hirtelen erősebben folyatod a vizet, eleinte kevesebb csöpög le alul, mert a szivacs még szívja magába. Ha elzárod, még sokáig csöpög. A falfilm ugyanígy késlelteti a benzint.</p></div>
+    <h2>Az X-tau modell</h2>
+    <p>A falfilmet két számmal szokás leírni. <b>X</b> az a hányad, ami a befecskendezett benzinből a falra kerül. <b>τ</b> (tau) azt mondja meg, milyen gyorsan párolog el a fal benzinje: egy τ idő alatt kb. kétharmada. Mindkettő a hőmérséklettől függ: hidegen több tapad le, és lassabban párolog.</p>
+    <details class="formula"><summary>A képlet</summary>
+      <div class="eq">a hengerbe jut = (1 − X) · befecskendezett + falfilm / τ<br>a falfilm változása = X · befecskendezett − falfilm / τ</div>
+      <p class="note">Ha az ECU ismeri X-et és τ-t, ki tudja számolni, mennyit kell befecskendeznie ahhoz, hogy a hengerbe pont a kívánt mennyiség jusson: befecskendezett = (kívánt − falfilm / τ) / (1 − X).</p></details>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Gázrúgás és -elvétel, újra és újra</h3>
+      <div class="bar"><span class="lab">Motor</span><button class="btn" id="l5-hot" aria-pressed="true">Meleg (90 °C)</button><button class="btn" id="l5-cold" aria-pressed="false">Hideg (20 °C)</button></div></div>
+    <div class="bar"><span class="lab">Kompenzáció</span><button class="btn" id="l5-m-none" aria-pressed="true">Nincs</button><button class="btn" id="l5-m-ae" aria-pressed="false">Gyorsító dúsítás</button><button class="btn" id="l5-m-xtau" aria-pressed="false">X-tau</button></div>
+    <div class="ctls">
+      <div class="ctl" data-l5="ae"><div class="row"><label class="lab" for="l5-gain">Dúsítás a szelepszög-változásra</label><span class="val" id="l5-gainv"></span></div><input type="range" id="l5-gain" min="0" max="3" step="0.05" value="1" style="accent-color:var(--ign)"></div>
+      <div class="ctl" data-l5="ae"><div class="row"><label class="lab" for="l5-dec">Lecsengés</label><span class="val" id="l5-decv"></span></div><input type="range" id="l5-dec" min="0.05" max="0.8" step="0.05" value="0.2"></div>
+      <div class="ctl" data-l5="xtau"><div class="row"><label class="lab" for="l5-x">X (a falra jutó hányad)</label><span class="val" id="l5-xv"></span></div><input type="range" id="l5-x" min="0.05" max="0.7" step="0.01" value="0.25" style="accent-color:var(--ign)"></div>
+      <div class="ctl" data-l5="xtau"><div class="row"><label class="lab" for="l5-tau">τ (párolgási idő)</label><span class="val" id="l5-tauv"></span></div><input type="range" id="l5-tau" min="0.05" max="0.8" step="0.01" value="0.3"></div>
+    </div>
+    <div class="tiles" id="l5-tiles"></div>
+    <canvas class="cv" id="l5-cv" height="380" aria-label="Lambda, szívócsőnyomás és falfilm gázrúgáskor"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>valódi lambda</span><span><i style="background:var(--good)"></i>cél</span><span><i style="background:var(--afr)"></i>szívócsőnyomás</span><span><i style="background:var(--cam)"></i>falfilm (mg)</span><span><i style="background:var(--muted)"></i>szaggatott: az ECU falfilm-becslése</span></div>
+    <p class="note">A motor 3000/min-en jár, a pedál kétmásodpercenként 12 és 70% között ugrál. A zárt hurok ki van kapcsolva, hogy csak a tranziens látsszon. Cél: a lambda ne térjen el a céltól melegen 8%-nál, hidegen 12%-nál jobban.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Gyorsító dúsítás: a régi módszer</h2>
+    <p>A régebbi és egyszerűbb ECU-k a szelepszög változásából dolgoznak: ha a pedál hirtelen nyílik, egy rövid ideig plusz benzint adnak, ami aztán lecseng. Gázelvételkor fordítva, elvesznek belőle. Ez sokat javít, de csak közelítés: nem tudja, mennyi benzin van ténylegesen a falon, ezért vagy túl kevés, vagy túl sok.</p>
+    <h2>X-tau: modell az ECU-ban</h2>
+    <p>A modern ECU fejben tartja a falfilmet. Minden pillanatban kiszámolja, mennyi benzin van a falon, mennyi párolog el, és ehhez igazítja a befecskendezést. Ha az X és a τ jól van beállítva, a hengerbe mindig pont a kívánt mennyiség jut, gázrúgáskor is. A hangoló feladata az X és a τ táblázatot beállítani hőmérséklet és terhelés szerint.</p>
+    <h2>Miért nehezebb hidegen?</h2>
+    <p>Hideg falon a benzin rosszul párolog: több tapad le, és sokkal tovább marad ott. A meleg motorra beállított X és τ hidegen kevés, a keverék gázrúgáskor nagyon elszegényedik, akár égéskimaradásig. Ezért van minden ECU-ban külön hidegindítási és bemelegedési kompenzáció.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A falfilm a vezethetőség egyik kulcsa. Ha rossz, az autó gázadáskor „lyukat” mutat vagy rángat, gázelvételkor pedig dús füstfelhőt ereszt. A 4. fejezet szűrője ezért zárja ki az átmeneteket: a falfilm hibáját nem a VE-táblával kell javítani, hanem itt.</p></div>
+  </div>
+  <div class="quiz" data-quiz="5"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A benzin egy része a szívócső falára tapad, ezért gázrúgáskor a keverék elszegényedik, elvételkor bedúsul.</li>
+    <li>Az X a falra jutó hányad, a τ a párolgás ideje; hidegen mindkettő nagyobb.</li>
+    <li>A gyorsító dúsítás közelítés, az X-tau kompenzáció modellezi a falfilmet.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-4"><span class="lab">Előző</span>4. VE-tábla hangolása logból</a><a class="next" href="#fejezet-6"><span class="lab">Következő</span>6. Kopogásszabályozás</a></nav>
+</section>
+
+<!-- ============ 6. FEJEZET ============ -->
+<section data-view="fejezet-6" hidden>
+  <div class="eyebrow">6. fejezet · új: kopogásérzékelő, hengerenkénti visszavétel</div>
+  <h1>Kopogásszabályozás</h1>
+  <div class="prose">
+    <p class="lede">Az alapokban a gyújtást 2°-kal a kopogási határ alatt hagytuk. A valóságban a határ nem egy vonal: hengerenként más, égésről égésre szór, és változik a benzinnel, a hőséggel, a motor korával. Ezért minden modern motorban kopogásérzékelő figyel, és ha kell, hengerenként visszaveszi a gyújtást.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint amikor sötétben haladsz egy fal felé. Óvatosan lépsz előre, és ha megérinted a falat, hátralépsz egy nagyot, aztán megint lassan közelítesz. A szabályzó pontosan így tapogatja ki a kopogási határt.</p></div>
+    <h2>A kopogásérzékelő</h2>
+    <p>A kopogásérzékelő egy mikrofonhoz hasonló rezgésérzékelő a motorblokkon. A kopogás jellegzetes, 6–15 kHz-es rezgést kelt, ezt keresi. Csakhogy a motor magától is zajos: a szelepek, a dugattyúk, a lánc mind rezeg, és ez a zaj a fordulattal nő. Az ECU ezért minden égésnél abban az időablakban figyel, amikor az adott henger éppen ég, és a jelet a háttérzajhoz viszonyítja.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Kopogásszabályzó, teljes gázon</h3>
+      <div class="bar"><button class="btn" id="l6-on" aria-pressed="true">Szabályzó: be</button><span class="lab">Benzin</span><button class="btn" id="l6-o95" aria-pressed="true">95</button><button class="btn" id="l6-o98" aria-pressed="false">98</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l6-adv">Gyújtás a táblához képest</label><span class="val" id="l6-advv"></span></div><input type="range" id="l6-adv" min="-4" max="10" step="0.5" value="5" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-rpm">Fordulatszám</label><span class="val" id="l6-rpmv"></span></div><input type="range" id="l6-rpm" min="1500" max="6500" step="100" value="2000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-thr">Küszöb (a zaj szorzója)</label><span class="val" id="l6-thrv"></span></div><input type="range" id="l6-thr" min="1.1" max="4" step="0.1" value="1.7"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-step">Visszavétel kopogásonként</label><span class="val" id="l6-stepv"></span></div><input type="range" id="l6-step" min="0.5" max="4" step="0.5" value="2"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l6-rec">Visszaállás</label><span class="val" id="l6-recv"></span></div><input type="range" id="l6-rec" min="0.2" max="6" step="0.2" value="1"></div>
+    </div>
+    <div class="tiles" id="l6-tiles"></div>
+    <canvas class="cv" id="l6-cv" height="420" aria-label="Hengerenkénti visszavétel, kopogásjelek és nyomaték"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>1. henger</span><span><i style="background:var(--afr)"></i>2.</span><span><i style="background:var(--cam)"></i>3.</span><span><i style="background:var(--exh)"></i>4.</span><span style="color:var(--bad)">● valódi kopogás</span><span style="color:var(--warn)">● hamis jelzés (zaj)</span><span>szaggatott: küszöb</span></div>
+    <p class="note">A tábla gyújtását szándékosan túl előre állíthatod. A középső hengerek melegebbek, ezért előbb kopognak. Próbáld ki a túl alacsony küszöböt magas fordulaton, és a túl gyors visszaállást is.</p>
+  </div>
+
+  <div class="prose">
+    <h2>A szabályzó három beállítása</h2>
+    <ul>
+      <li><b>Visszavétel.</b> Kopogásra azonnal, nagy lépésben hátrébb állítja annak a hengernek a gyújtását, általában 1,5–3°-kal. A kopogás káros, gyorsan kell megszüntetni.</li>
+      <li><b>Visszaállás.</b> Ha egy ideig nincs kopogás, lassan, fokonként visszaadja az előgyújtást. Ha túl gyors, a henger újra és újra kopog: fűrészfog lesz belőle.</li>
+      <li><b>Küszöb.</b> Ha túl alacsony, a motor saját zaját is kopogásnak hiszi, és fölöslegesen vesz vissza: a motor gyengébb lesz, és senki nem érti, miért. Ha túl magas, a valódi kopogást is elnézi.</li>
+    </ul>
+    <h2>Adaptív tanulás</h2>
+    <p>Ha egy henger tartósan visszavételt kap, a gyári ECU ezt is megjegyzi, és az adott területen alapból hátrébb indul. Rossz benzinnél ettől lesz a motor érezhetően gyengébb egy tankolás után. Jobb benzinnel lassan „visszatanul”.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A kopogásszabályzó védőháló, nem hangolási eszköz. Ha a naplóban állandó visszavételt látsz, az a gyújtástábla hibája: ott vedd vissza a táblát, ne bízd a szabályzóra. És mielőtt egy gyengébb motor miatt a táblához nyúlsz, nézd meg a hamis jelzéseket is: egy laza hővédő lemez is okozhat „kopogást”.</p></div>
+  </div>
+  <div class="quiz" data-quiz="6"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A kopogási határ hengerenként más, és égésről égésre szór.</li>
+    <li>A szabályzó kopogásra gyorsan visszavesz, aztán lassan visszaáll, hengerenként külön.</li>
+    <li>A küszöböt a fordulatfüggő zajhoz kell mérni, különben hamis jelzések jönnek.</li>
+    <li>Az állandó visszavétel a gyújtástábla hibája, nem a szabályzóé.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-5"><span class="lab">Előző</span>5. Szívócső-töltődés és falfilm</a><a class="next" href="#fejezet-7"><span class="lab">Következő</span>7. Nyomatékalapú ECU és e-gáz</a></nav>
+</section>
+
+<!-- ============ 7. FEJEZET ============ -->
+<section data-view="fejezet-7" hidden>
+  <div class="eyebrow">7. fejezet · új: nyomatékkérés, pedáltérkép, gyors és lassú beavatkozás</div>
+  <h1>Nyomatékalapú ECU és e-gáz</h1>
+  <div class="prose">
+    <p class="lede">Az alapokban a pedál közvetlenül a fojtószelepet nyitotta. A mai autókban a pedál és a szelep között nincs bowden: a pedál egy jelet küld, az ECU pedig eldönti, mennyire nyissa a motoros fojtószelepet. A pedál valójában <b>nyomatékot kér</b>.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy étteremben: nem te mész a konyhába főzni, csak megmondod, mit kérsz. A konyha dönti el, hogyan készíti el. Ha közben jön a kipörgésgátló, és azt mondja, most kevesebb kell, a konyha azonnal tud igazítani.</p></div>
+    <h2>Pedáltól a szelepig</h2>
+    <ol>
+      <li>A <b>pedáltérkép</b> megmondja, a pedálállás a most elérhető nyomaték mekkora részét kéri. Ugyanaz a pedálállás „sport” módban többet kér, mint „eco” módban.</li>
+      <li>Az ECU a <b>nyomatékmodellből</b> visszaszámolja, mekkora szívócsőnyomás kell ehhez a fordulaton.</li>
+      <li>A szelepállás ebből jön: annyira nyit, hogy pont ez a nyomás alakuljon ki.</li>
+    </ol>
+    <p>Ehhez az ECU-nak pontosan kell ismernie a motort: a VE-táblát, a gyújtás hatását, a súrlódást. Ezért a nyomatékalapú ECU-k hangolása mindig a nyomatékmodell ellenőrzésével kezdődik.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Nyomatékkérés fékpadon</h3>
+      <div class="bar"><span class="lab">Pedáltérkép</span><button class="btn" id="l7-eco" aria-pressed="false">Eco</button><button class="btn" id="l7-linear" aria-pressed="true">Lineáris</button><button class="btn" id="l7-sport" aria-pressed="false">Sport</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l7-ped">Pedál</label><span class="val" id="l7-pedv"></span></div><input type="range" id="l7-ped" min="0" max="100" step="1" value="40" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l7-rpm">Fordulatszám</label><span class="val" id="l7-rpmv"></span></div><input type="range" id="l7-rpm" min="1500" max="6500" step="100" value="3000"></div>
+    </div>
+    <div class="bar"><span class="lab">Kipörgésgátló: felére, 0,6 s-ra</span><button class="btn" id="l7-c-spark">gyújtással</button><button class="btn" id="l7-c-thr">fojtószeleppel</button><button class="btn" id="l7-c-both">mindkettővel</button></div>
+    <div class="tiles" id="l7-tiles"></div>
+    <div class="split">
+      <canvas class="cv" id="l7-cv" height="360" aria-label="Kért és leadott nyomaték, szelepállás és gyújtás-visszavétel"></canvas>
+      <canvas class="cv" id="l7-map" height="360" aria-label="Pedáltérképek"></canvas>
+    </div>
+    <div class="legend"><span><i style="background:var(--muted)"></i>szaggatott: kért nyomaték</span><span><i style="background:var(--good)"></i>leadott nyomaték</span><span><i style="background:var(--afr)"></i>fojtószelep</span><span><i style="background:var(--ign)"></i>gyújtás-visszavétel</span><span>jobb oldalt: a három pedáltérkép</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>Lassú és gyors út</h2>
+    <p>A nyomatékot kétféleképpen lehet csökkenteni. A <b>levegővel</b>: a szelep zár, de a szívócsőben lévő levegő még bemegy a hengerekbe, ezért a hatás 100–200 ms múlva jelentkezik. Ez a hatékony út, mert kevesebb levegőhöz kevesebb benzin kell. A <b>gyújtással</b>: a későbbi szikra a következő égéstől kevesebb nyomatékot ad, néhány ezredmásodperc alatt. Ez gyors, de pazarló: a benzin elég, csak a hő a kipufogóba megy, nő a kipufogógáz-hőmérséklet.</p>
+    <p>A jó ECU mindkettőt használja: a gyújtással azonnal elveszi a fölösleget, közben a levegőt is csökkenti, és ahogy a szívócső kiürül, a gyújtás visszaállhat. Ugyanez a logika fut váltáskor, kipörgésgátlásnál és fordulatkorlátozásnál.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy nyomatékalapú ECU-n a pedál „érzetét” a pedáltérkép adja, nem a szelep. Ha a VE-tábla vagy a nyomatékmodell téved, a motor nem azt adja, amit kérsz, és az ECU ezt korrekciókkal próbálja eltakarni. A hangolás itt nem csak a táblák beállítása, hanem a modell hitelesítése: amit az ECU kiszámol, azt kell a motornak le is adnia.</p></div>
+  </div>
+  <div class="quiz" data-quiz="7"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>E-gázas autóban a pedál nyomatékot kér; a pedáltérkép adja az érzetet.</li>
+    <li>Az ECU a nyomatékmodellből számolja vissza a szívócsőnyomást és a szelepállást.</li>
+    <li>Levegővel lassan, de hatékonyan, gyújtással gyorsan, de pazarlóan lehet nyomatékot elvenni.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-6"><span class="lab">Előző</span>6. Kopogásszabályozás</a><a class="next" href="#fejezet-8"><span class="lab">Következő</span>8. Alapjárat-szabályozás</a></nav>
+</section>
+
+<!-- ============ 8. FEJEZET ============ -->
+<section data-view="fejezet-8" hidden>
+  <div class="eyebrow">8. fejezet · új: alapjárat-szabályzó, gyújtástartalék, előrecsatolás</div>
+  <h1>Alapjárat-szabályozás</h1>
+  <div class="prose">
+    <p class="lede">Alapjáraton nincs láb a pedálon, a motornak mégis egyenletesen kell járnia, akármit kapcsolnak rá: klímát, ventilátort, szervót. Ezt egy szabályzó intézi, amely két eszközzel dolgozik: a levegővel és a gyújtással.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy kerékpáros, aki emelkedőhöz ér. Váltani is tud (ez a levegő: hatásos, de idő kell hozzá), és azonnal erősebben is tud tekerni, ha tartogatott erőt (ez a gyújtástartalék). Aki mindig teljes erőből teker, annak az emelkedő elején nincs miből rátenni.</p></div>
+    <h2>Két út, két sebesség</h2>
+    <p>A <b>levegő</b> a fő eszköz: ha esik a fordulat, a szelep kicsit kinyit. De a szívócsőnek fel kell töltődnie, ezért a hatás csak tized másodpercek múlva jön. A <b>gyújtás</b> azonnal hat, de csak akkor tud nyomatékot adni, ha nem az optimumon áll. Ezért alapjáraton a gyújtást szándékosan hátrébb állítják az MBT-nél: ez a <b>gyújtástartalék</b>. Ha esik a fordulat, a szabályzó előre állítja a gyújtást, és a motor azonnal erősebb lesz.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Alapjárat, szabadon pörgő motor</h3>
+      <div class="bar"><button class="btn" id="l8-ac" aria-pressed="false">Klíma</button><button class="btn" id="l8-ps">Kormány ütközésig</button><button class="btn" id="l8-ff" aria-pressed="true">Előrecsatolás: be</button><button class="btn danger" id="l8-restart" hidden>Újraindítás</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l8-res">Gyújtástartalék</label><span class="val" id="l8-resv"></span></div><input type="range" id="l8-res" min="0" max="25" step="1" value="10" style="accent-color:var(--ign)"></div>
+    </div>
+    <div class="tiles" id="l8-tiles"></div>
+    <canvas class="cv" id="l8-cv" height="400" aria-label="Fordulat, szelepállás és gyújtás alapjáraton"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>fordulat</span><span><i style="background:var(--good)"></i>cél: 850/min</span><span><i style="background:var(--afr)"></i>alapjárati levegő (szelepállás)</span><span><i style="background:var(--ign)"></i>gyújtás</span><span><i style="background:var(--muted)"></i>szaggatott: MBT</span></div>
+    <p class="note">Kapcsold be a klímát különböző tartalékokkal, előrecsatolással és anélkül. A kormány ütközésig tekerésére nincs előre jelzés, ott csak a szabályzó segít. Tartalék nélkül a motor le is fulladhat.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Előrecsatolás</h2>
+    <p>Amiről az ECU előre tud, arra nem kell megvárnia a fordulatesést. A klíma bekapcsolását a vezérlő kéri, így az ECU már a kompresszor rákapcsolása előtt nyit egy kicsit a szelepen. Ez az <b>előrecsatolás</b>: nem a hibára reagál, hanem megelőzi. Hasonlóan kezelik a hűtőventilátort, a fűtött hátsó ablakot, automata váltónál a D-be kapcsolást.</p>
+    <h2>Mibe kerül a tartalék?</h2>
+    <p>A hátrébb állított gyújtás rosszabb hatásfokot jelent: ugyanahhoz az alapjárathoz több levegő és több benzin kell. A gyári hangolás ezért mérlegel: annyi tartalék, amennyi a biztonságos alapjárathoz kell, de nem több. Nézd meg a fogyasztást a csempén, ahogy a tartalékot állítod.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy nagyobb bütyök vagy egy könnyebb lendkerék után az alapjárat az első, ami elromlik. Ilyenkor nem a VE-táblát kell először nézni, hanem az alapjárati levegőt, a tartalékot és a szabályzó erősítéseit. A 16. fejezetben az LS3 nagy bütyökkel pontosan ezt fogjuk csinálni.</p></div>
+  </div>
+  <div class="quiz" data-quiz="8"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Alapjáraton a levegő a fő, lassú eszköz, a gyújtás a gyors.</li>
+    <li>A gyújtástartalék miatt a gyújtás mindkét irányba tud segíteni, de benzinbe kerül.</li>
+    <li>Az előrecsatolás a várható terhelésre előre reagál, nem várja meg a fordulatesést.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-7"><span class="lab">Előző</span>7. Nyomatékalapú ECU és e-gáz</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
 </section>
 
 </main>
@@ -254,6 +432,8 @@
 <script src="../../js/model/engine.js"></script>
 <script src="../../js/model/sim.js"></script>
 <script src="../../js/model/ecu.js"></script>
+<script src="../../js/model/knock.js"></script>
+<script src="../../js/model/ctrl.js"></script>
 <script src="../../js/log/gen.js"></script>
 <script src="../../js/log/analyze.js"></script>
 <script src="../../js/advanced.js"></script>

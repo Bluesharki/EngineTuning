@@ -16,6 +16,8 @@ const SIM = require(join(root, 'js/model/sim.js'));
 const ECU = require(join(root, 'js/model/ecu.js'));
 const GEN = require(join(root, 'js/log/gen.js'));
 const AN = require(join(root, 'js/log/analyze.js'));
+const KN = require(join(root, 'js/model/knock.js'));
+const CT = require(join(root, 'js/model/ctrl.js'));
 
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  HIBA ') + msg); if (!cond) fails++; };
@@ -108,8 +110,8 @@ function tipIn(ect) {
   ok(maxN > 7000 && maxN < SPECS.base.revLimit + 200, `szabad motor teljes gázon ${maxN.toFixed(0)}/min-ig pörög, a korlátnál megáll`);
   // Hidegindítás utáni melegedés alapjáraton / warm-up at idle
   const w = SIM.makeSim(eng, { ecu: SIM.tableEcu(eng, tb), N: 900, pedal: 0.02, mode: 'dyno', ect: 10 });
-  w.run(600, 0.01);
-  ok(w.st.ect > 50 && w.st.ect < 90, `10 perc alapjárat után a hűtővíz ${w.st.ect.toFixed(0)} °C`);
+  w.run(900, 0.01);
+  ok(w.st.ect > 50 && w.st.ect < 90, `15 perc alapjárat után a hűtővíz ${w.st.ect.toFixed(0)} °C`);
   // Kopogás: túl előre állított gyújtás kopogási eseményeket ad
   const kt = JSON.parse(JSON.stringify(tb)); kt.ign = kt.ign.map(r => r.map(v => v + 8));
   const k = SIM.makeSim(eng, { ecu: SIM.tableEcu(eng, kt), N: 2000, pedal: 1, mode: 'dyno', seed: 3 });
@@ -175,6 +177,42 @@ console.log('4. VE-táblás ECU, zárt hurok, log és elemzés');
   ok(parsed.head[0] === 'time_s' && parsed.rows.length === log.rows.length && !parsed.head.includes('lambda_true'), `CSV oda-vissza: ${parsed.rows.length} sor, ${parsed.head.length} oszlop, a „valódi” lambda nem kerül bele`);
   const semi = AN.parseCSV(csv.replace(/,/g, ';').replace(/(\d)\.(\d)/g, '$1,$2'));
   ok(Math.abs(semi.rows[100][1] - parsed.rows[100][1]) < 1e-9 && Math.abs(semi.rows[100][5] - parsed.rows[100][5]) < 1e-9, 'pontosvesszős, tizedesvesszős CSV is beolvasható');
+}
+
+console.log('5. Tranziens kompenzáció, kopogásszabályzó, nyomatékalapú ECU, alapjárat');
+{
+  const tbv = Object.assign({}, tb, { ve: ECU.trueVe(eng, tb) });
+  const dev = (ect, trans) => {
+    const s = SIM.makeSim(eng, { ecu: ECU.sdEcu(eng, tbv, { cl: { on: false }, trans }), N: 3000, pedal: 0.12, mode: 'dyno', ect });
+    s.run(2); let m = 0; const f = st => { m = Math.max(m, Math.abs(st.lam / (st.afrCmd / 14.7) - 1)); };
+    s.st.pedal = 0.7; s.run(1.5, 0.002, f); s.st.pedal = 0.12; s.run(1.5, 0.002, f); return m;
+  };
+  const none = dev(90, { mode: 'none' }), xt = dev(90, { mode: 'xtau', X: 0.45, tau: 0.15 }), ae = dev(90, { mode: 'ae', gain: 0.75, decay: 0.5 });
+  const coldHot = dev(20, { mode: 'xtau', X: 0.45, tau: 0.15 }), cold = dev(20, { mode: 'xtau', X: 0.55, tau: 0.4 });
+  ok(xt < 0.08 && ae < none * 0.6 && xt < ae, `gázrúgás melegen: kompenzáció nélkül ${(none * 100).toFixed(0)}%, gyorsító dúsítással ${(ae * 100).toFixed(0)}%, X-tau-val ${(xt * 100).toFixed(0)}%`);
+  ok(cold < 0.12 && coldHot > cold * 1.5, `hidegen a meleg beállítás ${(coldHot * 100).toFixed(0)}%, a hidegre hangolt ${(cold * 100).toFixed(0)}%`);
+
+  const knockRun = (N, extra, ctrl) => {
+    const kn = KN.makeKnock(eng, { ctrl }); const ecu = KN.withKnock(SIM.tableEcu(eng, tb), kn, () => extra);
+    const s = SIM.makeSim(eng, { ecu, N, pedal: 1, mode: 'dyno' });
+    s.run(10, 0.002, st => { if (st.r) kn.update(st, 0.002, st.advBase, st.r.kl); });
+    const sum = a => a.reduce((x, y) => x + y, 0); return { real: sum(kn.real), det: sum(kn.det), fls: sum(kn.falseDet), total: kn.total, ret: kn.meanRetard() };
+  };
+  const k0 = knockRun(2000, 0, { on: false }), k1 = knockRun(2000, 6, { on: false }), k2 = knockRun(2000, 6, {}), k3 = knockRun(6000, 0, { thr: 1.2 });
+  ok(k0.real < k0.total * 0.03, `a jó tábla ritkán kopog (${k0.real}/${k0.total} égés)`);
+  ok(k1.real > k1.total * 0.9 && k2.real < k1.real * 0.1, `+6° gyújtásnál szabályzó nélkül ${k1.real}, szabályzóval ${k2.real} kopogó égés (átl. visszavétel ${k2.ret.toFixed(1)}°)`);
+  ok(k3.fls > 100 && k3.ret > 8, `túl alacsony küszöbnél 6000/min-en ${k3.fls} hamis jelzés, fölösleges visszavétel ${k3.ret.toFixed(1)}°`);
+
+  const te = CT.torqueEcu(eng, tb); const ts = SIM.makeSim(eng, { ecu: te, N: 3000, pedal: 0.6, mode: 'dyno' }); ts.run(2);
+  ok(Math.abs(ts.st.T - te.req) < 1, `nyomatékalapú ECU: kért ${te.req.toFixed(1)} Nm, leadott ${ts.st.T.toFixed(1)} Nm`);
+  const reach = m => { ts.run(1.5); const T0 = ts.st.T, t0 = ts.st.t; te.cut = { until: t0 + 0.5, factor: 0.5, method: m }; let t = null; ts.run(0.5, 0.002, st => { if (t == null && st.T < T0 * 0.6) t = st.t - t0; }); te.cut = null; return t; };
+  const tSpark = reach('spark'), tThr = reach('throttle');
+  ok(tSpark < 0.01 && tThr > 0.05, `nyomatékcsökkentés gyújtással ${(tSpark * 1000).toFixed(0)} ms, fojtószeleppel ${(tThr * 1000).toFixed(0)} ms`);
+
+  const idle = (o) => { const ie = CT.idleEcu(eng, tb, o); const s = SIM.makeSim(eng, { ecu: ie, N: 850, pedal: 0, mode: 'free' }); s.st.loadT = 8; s.run(5); const n0 = s.st.N; ie.ac = true; s.st.loadT = 23; let mn = 1e9; s.run(3, 0.002, st => { mn = Math.min(mn, st.N); }); return { n0, mn, end: s.st.N }; };
+  const i0 = idle({ reserve: 0, ff: 0 }), i1 = idle({ reserve: 20 }), i2 = idle({});
+  ok(Math.abs(i2.n0 - 850) < 30 && Math.abs(i2.end - 850) < 40, `alapjárat ${i2.n0.toFixed(0)}/min, klímával ${i2.end.toFixed(0)}/min-re áll vissza`);
+  ok(i1.mn > i0.mn + 150, `klíma bekapcsolásakor a legmélyebb fordulat tartalék nélkül ${i0.mn.toFixed(0)}, tartalékkal és előrecsatolással ${i1.mn.toFixed(0)}/min`);
 }
 
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
