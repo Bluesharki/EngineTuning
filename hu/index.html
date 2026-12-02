@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Motorhangolás alapjai</title>
+<meta name="description" content="Lépésről lépésre felépülő, animált motorhangolás-tanfolyam kezdőknek, a négyütemű ciklustól a teljes ECU-hangolásig.">
+<link rel="alternate" hreflang="hu" href="../hu/">
+<link rel="alternate" hreflang="en" href="../en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+  <a class="brand" href="#attekintes"><span class="lab">Tanfolyam</span><b>Motorhangolás alapjai</b></a>
+  <div class="lang" aria-label="Nyelv"><a href="../hu/" hreflang="hu" data-lang="hu" aria-current="true">Magyar</a><a href="../en/" hreflang="en" data-lang="en">English</a></div>
+  <div><div class="progress"><i id="prog"></i></div><div class="note" id="progtxt" style="margin-top:4px"></div></div>
+  <ul class="toc" id="toc"></ul>
+</aside>
+<main id="main">
+
+<!-- ============ ÁTTEKINTÉS ============ -->
+<section data-view="attekintes">
+  <div class="hero">
+    <div class="lab">Szívómotor · kezdőknek</div>
+    <h1>Motorhangolás alapjai</h1>
+    <p class="lede">Egyetlen hengerből indulunk, és fejezetenként egy új alkotórészt teszünk hozzá: levegő, fojtószelep, üzemanyag, gyújtás, kopogás, vezérlés. Minden fejezetben csak azt állíthatod, amit már ismersz, így pontosan látod, melyik változtatás mit okoz. A végén egy teljes ECU-t hangolsz fékpadon és úton.</p>
+    <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Kb. 15–20 perc fejezetenként. A haladásod ebben a böngészőben megmarad.</span></div>
+  </div>
+  <div class="road" id="road"></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">A motor, amivel dolgozunk</span><p>Kitalált, de valósághű 2,0 literes, négyhengeres szívómotor: 86 × 86 mm furat és löket, 11:1 sűrítési viszony, hengerenként négy szelep. Minden fejezet ugyanazt a modellt használja, ezért a számok a tanfolyam végéig összeillenek.</p></div>
+</section>
+
+<!-- ============ 1. FEJEZET ============ -->
+<section data-view="fejezet-1" hidden>
+  <div class="eyebrow">1. fejezet · új alkotórész: henger, dugattyú, szelepek</div>
+  <h1>A négyütemű motor</h1>
+  <div class="prose">
+    <p class="lede">A benzinmotor levegő és benzin keverékét égeti el egy zárt hengerben. A forró gáz kitágul és lenyomja a dugattyút. A dugattyú fel-le mozgásából a hajtókar és a főtengely forgó mozgást csinál, és ez hajtja végül a kerekeket.</p>
+    <p>Mielőtt bármit hangolnánk, látnunk kell, mi történik egy hengerben. Az alábbi animáció egyetlen hengert mutat lelassítva. Indítsd el, állítsd meg, és kattints az idővonalra bármelyik pillanatnál.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Egy henger, lassítva</h3>
+      <div class="bar"><button class="btn" id="e-play" aria-pressed="true">Szünet</button>
+        <button class="btn" id="e-next">Következő ütem</button>
+        <button class="btn" id="e-spd1" aria-pressed="false">Lassú</button><button class="btn" id="e-spd2" aria-pressed="true">Közepes</button><button class="btn" id="e-spd3" aria-pressed="false">Gyors</button>
+        <button class="btn" id="e-lab" aria-pressed="true">Feliratok</button></div></div>
+    <div class="split">
+      <canvas class="cv" id="cEngine" height="470" aria-label="Egy henger keresztmetszete animálva"></canvas>
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="stroke-card" id="strokeCard"></div>
+        <div>
+          <div class="lab" style="margin-bottom:6px">Négy henger, gyújtási sorrend 1-3-4-2</div>
+          <div class="cyls" id="cyls"></div>
+          <p class="note" style="margin:6px 0 0">A négy henger el van tolva egymáshoz képest, így minden fél fordulatban (180°) jut egy munkaütem. Ettől forog egyenletesen a motor.</p>
+        </div>
+      </div>
+    </div>
+    <canvas class="cv" id="cTimeline" height="128" aria-label="Idővonal 0-tól 720 fokig"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>szívószelep nyitva</span><span><i style="background:var(--exh)"></i>kipufogószelep nyitva</span><span><i style="background:var(--ign)"></i>szikra</span><span>FHP: felső holtpont · AHP: alsó holtpont · kattints az idővonalra az ugráshoz</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>Az alkatrészek</h2>
+    <dl class="parts">
+      <dt>Henger</dt><dd>A cső, amelyben a dugattyú mozog. A furata itt 86 mm.</dd>
+      <dt>Dugattyú</dt><dd>A hengerben fel-le mozgó „dugó”. Erre nyom az égő gáz.</dd>
+      <dt>Hajtókar</dt><dd>A dugattyút köti össze a főtengellyel, és az egyenes mozgást forgássá alakítja.</dd>
+      <dt>Főtengely</dt><dd>Forog, és innen jut a nyomaték a váltón át a kerekekhez.</dd>
+      <dt>Szívószelep</dt><dd>Ezen át jut be a friss keverék.</dd>
+      <dt>Kipufogószelep</dt><dd>Ezen át távozik az elégett gáz.</dd>
+      <dt>Gyújtógyertya</dt><dd>Szikrát ad, ez gyújtja meg a sűrített keveréket.</dd>
+    </dl>
+    <p>A dugattyú legfelső helyzete a <b>felső holtpont</b> (FHP), a legalsó az <b>alsó holtpont</b> (AHP). A kettő távolsága a löket (86 mm). A dugattyú által „söpört” térfogat egy hengerben kb. 0,5 liter, négy hengerrel ez adja a 2,0 litert.</p>
+
+    <h2>A négy ütem</h2>
+    <div class="tw"><table class="plain">
+      <thead><tr><th>Ütem</th><th>Dugattyú</th><th>Szelepek</th><th>Mi történik</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sw" style="background:var(--afr)"></span><b>Szívás</b></td><td>lefelé</td><td>szívó nyitva</td><td>A lefelé mozgó dugattyú beszívja a levegő-benzin keveréket.</td></tr>
+        <tr><td><span class="sw" style="background:var(--cam)"></span><b>Sűrítés</b></td><td>felfelé</td><td>zárva</td><td>A keverék kb. tizenegyed akkora térbe nyomódik össze, közben felmelegszik.</td></tr>
+        <tr><td><span class="sw" style="background:var(--ign)"></span><b>Munka</b></td><td>lefelé</td><td>zárva</td><td>A szikra meggyújtja a keveréket, a nyomás lenyomja a dugattyút. Csak ez az ütem ad munkát.</td></tr>
+        <tr><td><span class="sw" style="background:var(--exh)"></span><b>Kipufogás</b></td><td>felfelé</td><td>kipufogó nyitva</td><td>A dugattyú kitolja az égéstermékeket a kipufogóba.</td></tr>
+      </tbody></table></div>
+    <p>A négy ütem két teljes főtengely-fordulat, azaz <b>720°</b> alatt megy végbe. 3000-es fordulaton egy henger másodpercenként 25 teljes ciklust fut le. Ezért nem látjuk, ezért kellett lelassítani.</p>
+
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Képzeld el, hogy biciklizel: a lábad (a dugattyú) csak lefelé nyomva ad erőt, a hajtókar és a lánckerék ebből egyenletes forgást csinál. A motorban a „lenyomás” a munkaütem, a többi három ütem előkészítés és takarítás.</p></div>
+
+    <h3>A szelepek nem pont a holtpontokban nyitnak</h3>
+    <p>Az idővonalon látszik, hogy a szívószelep már a felső holtpont <i>előtt</i> kinyit, és csak jóval az alsó holtpont <i>után</i> zár. A levegőnek ugyanis tehetetlensége van. Ha egyszer beindult, akkor is áramlik tovább befelé, amikor a dugattyú már felfelé indult. A kipufogószelep is korábban nyit és később zár. A felső holtpont körül ezért van egy rövid szakasz, amikor <b>mindkét szelep nyitva</b> van. Ez a szelepátfedés, a 8–9. fejezetben komoly hangolási eszköz lesz belőle.</p>
+
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Minden tábla, amit később hangolni fogsz, ennek a ciklusnak egy pontjába avatkozik be: mennyi levegő jut be szíváskor, mennyi benzin kerül mellé, mikor pattan a szikra a sűrítés végén, és mikor nyitnak-zárnak a szelepek.</p></div>
+  </div>
+  <div class="quiz" data-quiz="1"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Négy ütem: szívás, sűrítés, munka, kipufogás. Egy ciklus 720°, azaz két fordulat.</li>
+    <li>Csak a munkaütem ad energiát, a többi előkészít.</li>
+    <li>A szelepek a levegő tehetetlensége miatt a holtpontok előtt nyitnak és utánuk zárnak. Felső holtpontnál rövid átfedés van.</li>
+    <li>Négy hengernél 180°-onként jut egy munkaütem.</li></ul></div>
+  <nav class="pager"><a href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a><a class="next" href="#fejezet-2"><span class="lab">Következő</span>2. A motor mint légszivattyú</a></nav>
+</section>
+
+<!-- ============ 2. FEJEZET ============ -->
+<section data-view="fejezet-2" hidden>
+  <div class="eyebrow">2. fejezet · új: lökettérfogat, fordulat, töltési fok</div>
+  <h1>A motor mint légszivattyú</h1>
+  <div class="prose">
+    <p class="lede">A benzin csak a levegő oxigénjével tud elégni. Benzint könnyű többet adni, levegőből viszont csak annyi jut be, amennyit a motor be tud szívni. Ezért a motor teljesítményét a levegő korlátozza: <b>több levegő, több nyomaték</b>.</p>
+    <p>Ebben a fejezetben a fojtószelep teljesen nyitva van, és a keveréket meg a gyújtást az ECU helyesen állítja. Csak a fordulatszám változik, így tisztán látszik, mennyi levegőt tud a motor maga beszívni.</p>
+    <h2>Mennyi levegő férne bele?</h2>
+    <p>Hengerenként kb. 0,5 liter, összesen 2,0 liter. Minden henger két fordulatonként egyszer szív, ezért a motor <b>két fordulat alatt 2 litert</b> szívhatna. 3000-es fordulaton ez percenként 1500 × 2 = 3000 liter, másodpercenként kb. 60 gramm levegő. Kétszer gyorsabban forgó motor kétszer annyit szív.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Levegőáram teljes gázon</h3><span class="note">a pontok sebessége a levegőáram, a henger telítettsége a töltési fok</span></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="a-rpm">Fordulatszám</label><span class="val" id="a-rpmv"></span></div><input type="range" id="a-rpm" min="1000" max="7500" step="50" value="3000"></div>
+    </div>
+    <canvas class="cv" id="cAir" height="200" aria-label="Levegőáram animáció"></canvas>
+    <div class="tiles" id="a-tiles"></div>
+    <div class="split">
+      <div><div class="lab" style="margin-bottom:4px">Töltési fok (VE) a fordulat függvényében</div><canvas class="cv" id="cVE" height="210"></canvas></div>
+      <div><div class="lab" style="margin-bottom:4px">Nyomaték és teljesítmény</div><canvas class="cv" id="cTP" height="210"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték (Nm)</span><span><i style="background:var(--afr)"></i>teljesítmény (kW, jobb tengely)</span></div></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>Töltési fok (VE)</h2>
+    <p>A valóságban a henger nem telik meg teljesen. A <b>töltési fok</b> (angolul volumetric efficiency, VE) megmondja, hogy az elméleti térfogat hány százaléka jut be ténylegesen. 85% VE mellett egy 0,5 literes hengerbe 0,425 liternyi (légköri nyomású) levegő kerül.</p>
+    <p>A VE fordulatonként változik, és pont ettől lesz a nyomatékgörbének alakja:</p>
+    <ul>
+      <li><b>Alacsony fordulaton</b> a szívószelep még nyitva van, amikor a dugattyú már felfelé indult. A lassan áramló levegő ilyenkor részben visszanyomódik a szívócsőbe.</li>
+      <li><b>Közepes fordulaton</b> a beáramló levegő lendülete pont jól jön, és a késői szelepzárásig is befelé tömi a levegőt. Itt a legnagyobb a VE.</li>
+      <li><b>Magas fordulaton</b> egyszerűen kevés az idő. A szelepen, a szívócsövön és a légszűrőn át nem tud elég levegő beáramlani.</li>
+    </ul>
+    <p>Ennek a motornak a vezérlése most fixen áll. A 8. fejezetben a változó szelepvezérléssel (VVT) éppen az alacsony fordulatos VE-n fogunk javítani.</p>
+
+    <h2>Nyomaték és teljesítmény</h2>
+    <p>A <b>nyomaték</b> forgatóerő: mennyire „húz” a főtengely. Olyan, mint amikor egy csavarkulccsal tekersz. Nagyjából a hengerenként beszívott levegővel arányos, ezért a nyomatékgörbe a VE-görbét követi, csak a súrlódás miatt magas fordulaton kicsit gyorsabban esik.</p>
+    <p>A <b>teljesítmény</b> azt mondja meg, milyen gyorsan végzi a motor a munkát: <b>nyomaték × fordulatszám</b>. Ezért a teljesítmény még akkor is nő, amikor a nyomaték már csökken. A magasabb fordulat egy darabig bőven ellensúlyozza. A teljesítménycsúcs ezért mindig a nyomatékcsúcs fölött van.</p>
+    <details class="formula"><summary>Képletek a kíváncsiaknak</summary>
+      <div class="eq" id="a-eq1"></div>
+      <div class="eq" id="a-eq2"></div>
+      <p class="note">A levegő sűrűsége 30 °C-on kb. 1,16 g/liter. A 9549 az átváltás 1/min és Nm között, hogy kW-ot kapjunk.</p></details>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A benzint és a gyújtást a beszívott levegőhöz kell igazítani. Egy szívómotor nyomatéka a levegőn múlik. Hangolással a levegőből kihozható maximumot éred el, de levegőt nem tudsz „hozzáhangolni”, legfeljebb a vezérléssel egy kicsit.</p></div>
+  </div>
+  <div class="quiz" data-quiz="2"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A motor légszivattyú: két fordulat alatt legfeljebb a lökettérfogatnyi levegőt szívja be.</li>
+    <li>A töltési fok (VE) mutatja, hogy ebből mennyi jut be valójában. Fordulatfüggő, a közepén a legnagyobb.</li>
+    <li>A nyomaték a VE-t követi, a teljesítmény a nyomaték és a fordulat szorzata, ezért később csúcsosodik.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-1"><span class="lab">Előző</span>1. A négyütemű motor</a><a class="next" href="#fejezet-3"><span class="lab">Következő</span>3. Fojtószelep és terhelés</a></nav>
+</section>
+
+<!-- ============ 3. FEJEZET ============ -->
+<section data-view="fejezet-3" hidden>
+  <div class="eyebrow">3. fejezet · új: pedál, fojtószelep, szívócső-nyomás (MAP)</div>
+  <h1>Fojtószelep és terhelés</h1>
+  <div class="prose">
+    <p class="lede">Eddig a motor szabadon szívhatott. Az autóban viszont nem mindig kell a teljes nyomaték. A gázpedál egy <b>fojtószelepet</b> nyit: egy kerek lapot a szívócsőben, amely elfordulva többé-kevésbé elzárja a levegő útját.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Szívj egy szívószálon, és csípd össze félig. Ugyanúgy szívsz, de kevesebb jön, és a szádban vákuum keletkezik. A motor ugyanezt csinálja: a fojtószelep mögött, a szívócsőben leesik a nyomás.</p></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Fojtószelep és szívócső</h3><span class="note">bal oldalt légköri levegő, jobb oldalt a szívócső, a pontok sűrűsége a nyomás</span></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="t-ped">Pedál / fojtószelep</label><span class="val" id="t-pedv"></span></div><input type="range" id="t-ped" min="0" max="100" step="1" value="15" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="t-rpm">Fordulatszám</label><span class="val" id="t-rpmv"></span></div><input type="range" id="t-rpm" min="800" max="7500" step="50" value="2500"></div>
+    </div>
+    <div class="split">
+      <canvas class="cv" id="cThrottle" height="230" aria-label="Fojtószelep animáció"></canvas>
+      <canvas class="cv" id="cGauge" height="230" aria-label="MAP nyomásmérő"></canvas>
+    </div>
+    <div class="tiles" id="t-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px">MAP a pedál függvényében, több fordulaton</div><canvas class="cv" id="cPM" height="220"></canvas>
+      <div class="legend" id="t-leg"></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>MAP: a motor terhelése</h2>
+    <p>A fojtószelep utáni nyomást a <b>MAP-szenzor</b> méri (manifold absolute pressure, abszolút szívócső-nyomás). Teljes gázon ez közel a légköri nyomás (kb. 100 kPa), alapjáraton 30 kPa körül van. A hengerbe jutó levegő nagyjából arányos a MAP-pal. Fél légköri nyomásnál a henger kb. fele annyi levegőt kap.</p>
+    <p>Ezért a <b>MAP maga a terhelés</b>. A legtöbb ECU a tábláit fordulatszám és MAP szerint rendezi, nem a pedál szerint. A hangoló nyelvén a „90 kPa-os sor” egyszerűen a „majdnem teljes terhelés”.</p>
+    <h2>A pedál nem egyenlő a terheléssel</h2>
+    <p>Próbáld ki a fenti kísérletben: állítsd a pedált 20%-ra, és húzd végig a fordulatot. Alacsony fordulaton a motor kevés levegőt kér, és a résnyire nyitott szelep is elég, hogy a szívócső szinte légköri nyomásra töltődjön. Magas fordulaton a motor sokkal több levegőt kér, a rés ugyanakkora, ezért a nyomás leesik. <b>Ugyanaz a pedálállás fordulattól függően egészen más terhelést jelent.</b></p>
+    <p>Az is látszik, hogy a fojtószelep nem lineáris. Az első 20–30% nyitás adja a terhelés nagy részét, efölött alig változik a MAP. Ezért van, hogy egy autóban a pedál első harmada „érzékeny”.</p>
+    <h2>Pumpálási veszteség</h2>
+    <p>Szíváskor a dugattyúnak vákuum ellen kell lefelé mozognia, és ez munkába kerül. Ez a <b>pumpálási veszteség</b>: a motor erejének egy része arra megy el, hogy levegőt szívjon egy félig zárt csövön át. Kis terhelésen, mélyebb vákuumnál nagyobb, ezért egy benzinmotor hatásfoka részterhelésen rosszabb. A 9. fejezetben megnézzük, hogyan csökkenti ezt a szelepátfedés.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Mostantól a motor állapotát két szám írja le: a <b>fordulatszám</b> és a <b>MAP</b>. Minden tábla, amit hangolni fogsz, ezen a két tengelyen fekszik. Ha az ECU-n egy cellát nézel, mindig tudd: milyen fordulaton, milyen terhelésen van, és vezetés közben mikor kerül oda a motor.</p></div>
+  </div>
+  <div class="quiz" data-quiz="3"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A pedál a fojtószelepet nyitja, a levegőt a motor szívja. Résnyi nyitásnál vákuum keletkezik a szívócsőben.</li>
+    <li>A MAP (szívócső-nyomás) a terhelés mértéke. A táblák fordulat × MAP szerint rendezettek.</li>
+    <li>Ugyanaz a pedálállás magas fordulaton kisebb MAP-ot ad.</li>
+    <li>A vákuum elleni szívás pumpálási veszteség, ez rontja a részterhelési hatásfokot.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-2"><span class="lab">Előző</span>2. A motor mint légszivattyú</a><a class="next" href="#fejezet-4"><span class="lab">Következő</span>4. Üzemanyag és keverék</a></nav>
+</section>
+
+<!-- ============ 4. FEJEZET ============ -->
+<section data-view="fejezet-4" hidden>
+  <div class="eyebrow">4. fejezet · új: levegő–üzemanyag arány (AFR), lambda, befecskendező</div>
+  <h1>Üzemanyag és keverék</h1>
+  <div class="prose">
+    <p class="lede">Már tudjuk, mennyi levegő jut a hengerbe. Az ECU ehhez méri ki a benzint. Az, hogy a kettő milyen arányban keveredik, egyszerre dönt a nyomatékról, a fogyasztásról, a kipufogógáz hőmérsékletéről és arról, hogy a katalizátor dolgozni tud-e.</p>
+    <h2>A recept: 14,7 : 1</h2>
+    <p>Egy kilogramm benzin tökéletes elégetéséhez kb. <b>14,7 kg levegő</b> kell. Ez a <b>sztöchiometrikus</b> arány: ilyenkor pont minden benzin és minden oxigén elfogy. A levegő-üzemanyag arány (AFR) azt mondja meg, hány kg levegő jut 1 kg benzinre.</p>
+    <p>A hangolók gyakran <b>lambdával (λ)</b> beszélnek, ami a tényleges és az ideális arány hányadosa:</p>
+    <ul>
+      <li><b>λ = 1,00</b> (14,7 AFR): pont annyi levegő, amennyi kell.</li>
+      <li><b>λ &lt; 1</b>, dús keverék: több a benzin, mint amennyi elég. Oxigén nem marad, el nem égett benzin igen.</li>
+      <li><b>λ &gt; 1</b>, szegény keverék: kevesebb a benzin, oxigén marad.</li>
+    </ul>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Mi ég el, és mi marad?</h3><span class="note">egyszerűsítés: 1 benzin-csomag 4 oxigén-csomaggal ég el</span></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="f-lam">Lambda</label><span class="val" id="f-lamv"></span></div><input type="range" id="f-lam" min="0.70" max="1.40" step="0.01" value="1.00" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><span class="lab">Munkapont</span><div class="bar"><button class="btn" id="f-wot" aria-pressed="true">Teljes gáz, 4000/min</button><button class="btn" id="f-cru" aria-pressed="false">Utazás, 2500/min</button></div></div>
+    </div>
+    <div class="split">
+      <div><canvas class="cv" id="cMol" height="220" aria-label="Molekulák égése"></canvas>
+        <div class="bar" style="margin-top:8px"><button class="btn primary" id="f-burn">Gyújtás</button><span class="note" id="f-molres"></span></div></div>
+      <div class="tiles" id="f-tiles" style="align-content:start"></div>
+    </div>
+    <div class="split">
+      <div><div class="lab" style="margin-bottom:4px">Nyomaték és kipufogógáz-hőmérséklet</div><canvas class="cv" id="cLam" height="220"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték (Nm)</span><span><i style="background:var(--muted)"></i>EGT (°C, jobb tengely)</span></div></div>
+      <div><div class="lab" style="margin-bottom:4px">Katalizátor átalakítási hatásfoka</div><canvas class="cv" id="cCat" height="220"></canvas>
+        <div class="legend"><span><i style="background:var(--cam)"></i>CO</span><span><i style="background:var(--warn)"></i>HC</span><span><i style="background:var(--exh)"></i>NOx</span></div></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>Mit okoz a dús és a szegény keverék?</h2>
+    <p><b>A legtöbb nyomaték kicsit dúsan van, λ ≈ 0,86–0,88 körül.</b> Ilyenkor biztosan az összes oxigén elfogy, a hengerbe jutott levegő minden grammjából energia lesz. A többlet benzin párolgás közben hűti is a töltetet. Ezért futnak a motorok teljes gázon dúsan.</p>
+    <p><b>Szegényen kevesebb a nyomaték, de a fogyasztás jobb.</b> λ 1,05–1,10 körül a legjobb a hatásfok. Ha viszont túl szegény a keverék (λ 1,2 fölött), az égés lelassul, kimaradozik, a motor rángatni kezd.</p>
+    <p><b>A kipufogógáz hőmérséklete (EGT)</b> enyhén szegény keveréknél a legmagasabb. Teljes gázon a szegény keverék ezért veszélyes: forróak a szelepek és a katalizátor, és a motor hajlamosabb kopogni (5–6. fejezet).</p>
+    <h2>A katalizátor keskeny ablaka</h2>
+    <p>A háromutas katalizátor egyszerre három szennyezőt alakít át: a szén-monoxidot (CO) és az el nem égett szénhidrogént (HC) oxigénnel elégeti, a nitrogén-oxidokat (NOx) pedig redukálja. Az előbbihez oxigén kell, tehát λ ≥ 1, az utóbbihoz oxigénhiány, tehát λ ≤ 1. Mindhárom <b>csak egy nagyon keskeny sávban, λ = 1,00 körül</b> működik egyszerre jól. Ezért részterhelésen, ahol a motor ideje nagy részét tölti, a cél mindig λ = 1,00. Ezt a lambdaszonda folyamatosan méri, az ECU pedig utánaszabályoz.</p>
+    <h2>Hogyan méri ki az ECU a benzint?</h2>
+    <p>Az ECU kiszámolja a beszívott levegőt a fordulatból, a MAP-ból, a levegő hőmérsékletéből és a VE-ből. Ezt elosztja a cél AFR-rel, és megkapja, hány milligramm benzin kell egy hengerbe. A befecskendező fix sebességgel adagol, így a mennyiséget a <b>nyitási idő</b> szabja meg. A fenti csempéken látod: teljes gázon nagy fordulaton a befecskendező a rendelkezésre álló idő jelentős részében nyitva van.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ez az első tábla, amit valóban hangolsz: a <b>cél-AFR tábla</b>. Részterhelésen 14,7, teljes gázon 12,6–13,0 körül, a kettő között átmenettel. A keverék a gyújtásra is hat. A dúsabb keverék hűt és emeli a kopogási határt, ezt az 5–6. fejezetben ki is használjuk.</p></div>
+  </div>
+  <div class="quiz" data-quiz="4"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>λ = 1,00 (14,7 AFR) a sztöchiometrikus keverék, λ &lt; 1 dús, λ &gt; 1 szegény.</li>
+    <li>A legtöbb nyomaték λ ≈ 0,87-nél van, a legjobb fogyasztás enyhén szegényen.</li>
+    <li>A háromutas katalizátor csak λ = 1 körül működik, ezért részterhelésen ez a cél.</li>
+    <li>Az ECU a levegőhöz számolja a benzint, és a befecskendező nyitási idejével adagolja.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-3"><span class="lab">Előző</span>3. Fojtószelep és terhelés</a><a class="next" href="#fejezet-5"><span class="lab">Következő</span>5. Gyújtás és MBT</a></nav>
+</section>
+
+<!-- ============ 5. FEJEZET ============ -->
+<section data-view="fejezet-5" hidden>
+  <div class="eyebrow">5. fejezet · új: előgyújtás, hengernyomás, MBT</div>
+  <h1>Gyújtás és MBT</h1>
+  <div class="prose">
+    <p class="lede">A keverék nem robban, hanem ég: a gyertyától induló lángfront néhány ezredmásodperc alatt söpör végig a hengeren. Ez idő alatt a főtengely 50–70°-ot fordul. A szikrát ezért jóval a felső holtpont <i>előtt</i> kell adni, hogy a nyomás akkor legyen a legnagyobb, amikor a dugattyút a legjobban le tudja nyomni.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Ha egy futó társadnak dobsz labdát, nem oda dobsz, ahol most van, hanem oda, ahol akkor lesz, amikor a labda odaér. A gyújtás ugyanez: a szikrát oda „célozzuk”, ahol a dugattyú akkor lesz, amikor az égés nagy része lezajlik.</p></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Égés lassítva és a hengernyomás</h3>
+      <div class="bar"><button class="btn" id="g-play" aria-pressed="true">Szünet</button><button class="btn" id="g-mbt">Gyújtás az MBT-re</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="g-adv">Előgyújtás</label><span class="val" id="g-advv"></span></div><input type="range" id="g-adv" min="0" max="50" step="0.5" value="10"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="g-rpm">Fordulatszám</label><span class="val" id="g-rpmv"></span></div><input type="range" id="g-rpm" min="1000" max="7000" step="50" value="3000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="g-map">Terhelés (MAP)</label><span class="val" id="g-mapv"></span></div><input type="range" id="g-map" min="30" max="100" step="1" value="100" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,0.55fr) minmax(0,1.45fr)">
+      <canvas class="cv" id="cFlame" height="280" aria-label="Égés a hengerben"></canvas>
+      <div><canvas class="cv" id="cPT" height="280" aria-label="Hengernyomás a forgattyúszög függvényében"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>nyomás égéssel</span><span><i style="background:var(--muted)"></i>csak sűrítés (égés nélkül)</span><span style="color:var(--bad)">■ a dugattyú ellen dolgozik</span><span style="color:var(--good)">■ hasznos munka</span></div></div>
+    </div>
+    <div class="tiles" id="g-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px">Nyomaték az előgyújtás függvényében (gyújtás-söprés)</div><canvas class="cv" id="cGS" height="220"></canvas>
+      <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték (Nm)</span><span><i style="background:var(--muted)"></i>EGT (°C, jobb tengely)</span></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>Mit mutat a nyomásgörbe?</h2>
+    <p>A szürke szaggatott vonal az, amit égés nélkül kapnánk: a dugattyú összenyomja a levegőt, majd visszaengedi. Az égés ehhez ad hozzá. Ami a felső holtpont (0°) <b>előtt</b> keletkezik, az a még felfelé jövő dugattyút fékezi (piros). Ami <b>utána</b>, az lenyomja (zöld). A cél, hogy a zöld rész a lehető legnagyobb legyen a pirosnál.</p>
+    <ul>
+      <li><b>Túl késő gyújtás:</b> az égés nagy része akkor zajlik, amikor a dugattyú már messze lent jár, és a táguló térben a nyomás nem tud nagyra nőni. Kevesebb a nyomaték, a hő pedig a kipufogóba megy: nő az EGT.</li>
+      <li><b>Túl korai gyújtás:</b> a nyomás már a felső holtpont előtt nagyra nő, és a felfelé jövő dugattyú ellen dolgozik. Ez is nyomatékot veszít, és (6. fejezet) kopogáshoz vezethet.</li>
+      <li><b>MBT</b> (minimum advance for best torque): az a legkisebb előgyújtás, amelynél a nyomaték a legnagyobb. Ilyenkor a nyomáscsúcs kb. 10–15°-kal a felső holtpont után van, és a keverék fele kb. a felső holtpontnál ég el.</li>
+    </ul>
+    <p>Figyeld meg a söprés-grafikonon, hogy a csúcs körül a görbe lapos. 2–3° eltérés alig számít, 10° már néhány százalék nyomatékot visz el.</p>
+    <h2>Mitől függ az MBT?</h2>
+    <p><b>Fordulatszám:</b> nagyobb fordulaton ugyanannyi ezredmásodperc több fokot jelent, ezért több előgyújtás kell. Nem arányosan több, mert a gyorsabban áramló keverék örvénylése az égést is gyorsítja. Az MBT ezért alul meredeken, felül lassan emelkedik.</p>
+    <p><b>Terhelés:</b> kis MAP-nál a töltet ritkább, és arányosan több benne a maradék égéstermék, ezért lassabban ég. Részterhelésen ezért sokkal több előgyújtás kell (35–40°), mint teljes gázon (20–30°).</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A gyújtástábla a teljesítmény legfontosabb táblája. Fékpadon cellánként ugyanezt csinálod, amit itt a csúszkával: söpröd az előgyújtást, és figyeled, hol áll meg a nyomaték növekedése. Ennél nem érdemes korábbra menni, mert onnantól csak a kockázat nő.</p></div>
+  </div>
+  <div class="quiz" data-quiz="5"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Az égés 50–70° forgattyúszögig tart, ezért a szikra a felső holtpont előtt kell.</li>
+    <li>MBT-nél a nyomáscsúcs kb. 10–15°-kal a felső holtpont után van. Korábbi gyújtás a dugattyú ellen dolgozik, későbbi a kipufogót fűti.</li>
+    <li>Az MBT a fordulattal nő, a terheléssel csökken.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-4"><span class="lab">Előző</span>4. Üzemanyag és keverék</a><a class="next" href="#fejezet-6"><span class="lab">Következő</span>6. Kopogás</a></nav>
+</section>
+
+<!-- ============ 6. FEJEZET ============ -->
+<section data-view="fejezet-6" hidden>
+  <div class="eyebrow">6. fejezet · új: kopogási határ, oktánszám, szívott levegő hőmérséklete</div>
+  <h1>Kopogás</h1>
+  <div class="prose">
+    <p class="lede">Ahogy a lángfront halad, a még el nem égett keveréket a henger szélén egyre jobban összenyomja és felmelegíti. Ha ez a maradék („véggáz”) túl forró lesz, mielőtt a láng odaér, <b>magától begyullad</b>, egyszerre, sok ponton. Ez a kopogás: éles nyomáshullám, amely fémes csörgő hangként hallatszik, és a dugattyút, a gyűrűket, a hengerfejtömítést is tönkreteheti.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Lángfront felülnézetből</h3><div class="bar"><button class="btn" id="k-play" aria-pressed="true">Szünet</button><button class="btn" id="k-safe">Biztonságos gyújtás</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="k-adv">Előgyújtás</label><span class="val" id="k-advv"></span></div><input type="range" id="k-adv" min="0" max="50" step="0.5" value="22"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-rpm">Fordulatszám</label><span class="val" id="k-rpmv"></span></div><input type="range" id="k-rpm" min="1000" max="7000" step="50" value="2000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-map">Terhelés (MAP)</label><span class="val" id="k-mapv"></span></div><input type="range" id="k-map" min="30" max="100" step="1" value="100" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-lam">Lambda</label><span class="val" id="k-lamv"></span></div><input type="range" id="k-lam" min="0.78" max="1.05" step="0.01" value="0.87" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-iat">Szívott levegő</label><span class="val" id="k-iatv"></span></div><input type="range" id="k-iat" min="0" max="60" step="1" value="30" style="accent-color:var(--cam)"></div>
+      <div class="ctl"><label class="lab" for="k-oct">Üzemanyag</label><select id="k-oct" style="font:inherit;font-family:var(--f-mono);background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px"><option value="95">95 RON</option><option value="98">98 RON</option><option value="100">100 RON</option></select></div>
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,0.8fr) minmax(0,1.2fr)">
+      <canvas class="cv" id="cTop" height="300" aria-label="Lángfront felülnézetből"></canvas>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <canvas class="cv" id="cKP" height="200" aria-label="Hengernyomás kopogással"></canvas>
+        <canvas class="cv" id="cSens" height="92" aria-label="Kopogásérzékelő jele"></canvas>
+      </div>
+    </div>
+    <div class="tiles" id="k-tiles"></div>
+    <div class="split">
+      <div><div class="lab" style="margin-bottom:4px">Gyújtás-söprés kopogási határral</div><canvas class="cv" id="cKS" height="230"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték</span><span style="color:var(--bad)">■ kopogási zóna</span><span>● beállított gyújtás</span></div></div>
+      <div><div class="lab" style="margin-bottom:4px">Hol kopogáskorlátos a motor?</div><canvas class="cv" id="cKM" height="230"></canvas>
+        <div class="legend"><span><i style="background:var(--good)"></i>MBT elérhető</span><span><i style="background:var(--warn)"></i>kopogáskorlátos (sötétebb = több fok hiányzik)</span><span>○ a munkapont</span></div></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>A kopogási határ</h2>
+    <p>Minden munkapontnak van egy <b>kopogási határa</b>: az az előgyújtás, amely fölött a motor kopogni kezd. Ha ez az MBT fölött van, könnyű dolgod van: beállítod az MBT-t. Ha az MBT alatt, a motor <b>kopogáskorlátos</b>, és a határ alatt kell maradnod, biztonsági tartalékkal. Ez jellemzően 1–3°.</p>
+    <h3>Mi viszi lejjebb a határt (rosszabb)?</h3>
+    <ul>
+      <li><b>Nagy terhelés:</b> több és sűrűbb töltet, nagyobb nyomás és hőmérséklet a véggázban.</li>
+      <li><b>Alacsony fordulat:</b> a lassú égés alatt a véggáznak sok ideje van „megfőni”. Az alsó teljes gáz a legveszélyesebb tartomány.</li>
+      <li><b>Meleg szívott levegő:</b> forróbb töltettel indul a sűrítés.</li>
+    </ul>
+    <h3>Mi emeli a határt (jobb)?</h3>
+    <ul>
+      <li><b>Magasabb oktánszám:</b> az oktánszám pontosan azt méri, mennyire áll ellen a benzin az öngyulladásnak. 95-ről 98-ra váltva kb. 4–5° többlet.</li>
+      <li><b>Dúsabb keverék:</b> a párolgó többlet benzin hűt. Ezért lehet teljes gázon λ 0,87 helyett egy kicsit dúsabbal plusz fokokat nyerni, fogyasztás árán.</li>
+      <li><b>Hidegebb levegő</b>, és a 9. fejezetben a <b>belső EGR</b>.</li>
+    </ul>
+    <h2>Kopogásérzékelő</h2>
+    <p>A blokkra csavart kopogásérzékelő egy mikrofonhoz hasonlít: a kopogás jellegzetes, 6–7 kHz körüli rezgését figyeli. Ha az ECU kopogást lát, azonnal késlelteti a gyújtást abban a hengerben, majd lassan visszaengedi. Ez védelem, nem hangolási módszer. A jó gyújtástábla úgy van beállítva, hogy a motor magától ne kopogjon.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A gyújtástábla minden cellájában két korlát közül a kisebbik érvényes: az MBT vagy a kopogási határ mínusz tartalék. A jobb oldali térképen látszik, hogy egy szívómotor alsó teljes gázon kopogáskorlátos, felül és részterhelésen MBT-korlátos. A hangolás nagy része annak eldöntése, melyik cellában melyik korlát dönt.</p></div>
+  </div>
+  <div class="quiz" data-quiz="6"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Kopogáskor a véggáz a lángfront előtt magától begyullad. Nyomáshullám keletkezik, ami károsítja a motort.</li>
+    <li>A kopogási határt rontja a nagy terhelés, az alacsony fordulat és a meleg levegő. Javítja a magasabb oktán, a dúsabb keverék és a hidegebb levegő.</li>
+    <li>A gyújtás célértéke: az MBT és a „kopogási határ mínusz 2°” közül a kisebb.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-5"><span class="lab">Előző</span>5. Gyújtás és MBT</a><a class="next" href="#fejezet-7"><span class="lab">Következő</span>7. Az első tábla</a></nav>
+</section>
+
+<!-- ============ 7. FEJEZET ============ -->
+<section data-view="fejezet-7" hidden>
+  <div class="eyebrow">7. fejezet · új: 2D tábla, interpoláció</div>
+  <h1>Az első tábla</h1>
+  <div class="prose">
+    <p class="lede">Most már tudod, hogy a jó előgyújtás a fordulattól és a terheléstől függ. Az ECU nem számolja ki fizikából. Egy <b>táblából</b> olvassa ki, amelyet a hangoló tölt fel: soronként egy MAP-érték, oszloponként egy fordulatszám, minden cellában egy előgyújtás.</p>
+    <p>Ez a tábla szándékosan kicsi, 5 × 4 cellás. A valódi ECU-kban 16 × 16 vagy nagyobb. A működés ugyanaz, csak itt jobban látszik.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Gyújtástábla, élő kiolvasással</h3>
+      <div class="bar"><button class="btn" id="m-path">Útvonal lejátszása</button><button class="btn" id="m-err" aria-pressed="false">Eltérés mutatása</button><button class="btn" id="m-reset">Alapértékek</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="m-rpm">Fordulatszám</label><span class="val" id="m-rpmv"></span></div><input type="range" id="m-rpm" min="1000" max="7000" step="50" value="3200"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="m-map">Terhelés (MAP)</label><span class="val" id="m-mapv"></span></div><input type="range" id="m-map" min="30" max="100" step="1" value="88" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="split">
+      <div style="min-width:0">
+        <div class="tw" style="position:relative" id="m-wrap"><div id="m-cur" style="position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ign);border:2px solid var(--ink);transform:translate(-50%,-50%);pointer-events:none;z-index:2;box-shadow:0 0 0 2px var(--panel)"></div><table class="plain mono" id="m-tbl" style="text-align:center;margin:0;min-width:380px"></table></div>
+        <div class="bar" style="margin-top:10px"><button class="btn" id="m-minus">− 0,5°</button><button class="btn" id="m-plus">+ 0,5°</button><span class="note" id="m-selinfo"></span></div>
+        <p class="note" style="margin:6px 0 0">Kattints egy cellára a kijelöléshez, majd a gombokkal vagy a <span class="mono">+</span>/<span class="mono">−</span> billentyűvel állítsd.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="stroke-card" id="m-read"></div>
+        <div class="stroke-card" id="m-task"></div>
+      </div>
+    </div>
+    <div><div class="lab" style="margin-bottom:4px">Az aktuális MAP-en: amit a tábla ad, és ami ideális lenne</div><canvas class="cv" id="cML" height="220"></canvas>
+      <div class="legend"><span><i style="background:var(--muted)"></i>ideális gyújtás (min(MBT, kopogási határ − 2°))</span><span><i style="background:var(--ign)"></i>a táblából kiolvasva</span><span>● cellák (a két szomszédos sorból interpolálva)</span></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>Mi van, ha a munkapont két cella közé esik?</h2>
+    <p>Szinte mindig ez a helyzet. A motor ritkán jár pont 2500-on és pont 50 kPa-on. Az ECU ilyenkor megkeresi a munkapontot körülvevő négy cellát, és <b>súlyozott átlagot</b> számol: amelyikhez közelebb vagy, az többet számít. Ez a <b>bilineáris interpoláció</b>. A fenti kártya élőben mutatja a négy cellát, a súlyukat és az eredményt.</p>
+    <p>Egy dimenzióban egyszerű: ha 3000/min a 2500 és a 4000 között egyharmad úton van, a két cella értéke pedig 20° és 26°, a kiolvasott érték 20 + (26 − 20) × 1/3 = 22°. Két dimenzióban ugyanez történik előbb a fordulat, majd a MAP mentén.</p>
+    <h2>A felbontás számít</h2>
+    <p>Nézd meg a lenti grafikont. A tábla a cellák között egyenes vonalakkal közelíti az ideális görbét. Ahol az ideális érték gyorsan változik, például alsó teljes gázon, ahol a kopogási határ meredeken emelkedik, ott két cella között nagy lehet a hiba, akkor is, ha a cellák pontosan be vannak állítva. Ezért a valódi táblákban a tengelyek nem egyenletesek: ahol sok minden történik, oda több oszlopot és sort tesznek.</p>
+    <p>A <b>Útvonal lejátszása</b> gomb végigviszi a motort egy gyorsításon és egy utazáson. Közben látszik, hogyan vándorol a kurzor a táblában. A hangolónak mindig tudnia kell, hogy egy cellát vezetés közben mikor használ a motor.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy cella átállítása nemcsak a cella pontjára hat, hanem a körülötte lévő teljes négyzetre, csökkenő súllyal. Ezért kell a szomszédos cellákat együtt, „simán” hangolni. Egy kiugró cella a környezetében mindenhol rossz értéket ad.</p></div>
+  </div>
+  <div class="quiz" data-quiz="7"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Az ECU a gyújtást (és minden mást) fordulat × MAP táblákból olvassa ki.</li>
+    <li>A munkapont körüli négy cellát a távolság szerint súlyozva átlagolja (bilineáris interpoláció).</li>
+    <li>Ahol az ideális érték gyorsan változik, oda sűrűbb tengely kell, és a szomszédos cellákat együtt kell hangolni.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-6"><span class="lab">Előző</span>6. Kopogás</a><a class="next" href="#fejezet-8"><span class="lab">Következő</span>8. Vezérműtengely és VVT</a></nav>
+</section>
+
+<!-- ============ 8. FEJEZET ============ -->
+<section data-view="fejezet-8" hidden>
+  <div class="eyebrow">8. fejezet · új: vezérműtengely, szelepemelési görbe, változó szelepvezérlés (VVT)</div>
+  <h1>Vezérműtengely és VVT</h1>
+  <div class="prose">
+    <p class="lede">A szelepeket a vezérműtengely bütykei nyomják le. A tengely fele olyan gyorsan forog, mint a főtengely, így minden szelep ciklusonként egyszer nyit. A bütyök alakja szabja meg, mennyire és mennyi ideig nyit a szelep. Az, hogy a tengely hogyan áll a főtengelyhez képest, azt dönti el, <b>mikor</b> nyit.</p>
+    <p>A 2. fejezetben láttad, hogy fix vezérléssel a motor alacsony fordulaton rosszul tölt. A <b>változó szelepvezérlés</b> (VVT) egy olajnyomással működő állító (fázisváltó), amely menet közben elforgatja a vezérműtengelyt a hajtókerékhez képest. A nyitás hossza és a szelepemelés nem változik, de az egész görbe előrébb vagy hátrébb csúszik.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Bütykök és szelepemelési görbék</h3><div class="bar"><button class="btn" id="v-best">Legjobb erre a fordulatra</button><button class="btn" id="v-zero">Alapállás (0°/0°)</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="v-ci">Szívó vezérlés</label><span class="val" id="v-civ"></span></div><input type="range" id="v-ci" min="0" max="50" step="1" value="0" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="v-ce">Kipufogó vezérlés</label><span class="val" id="v-cev"></span></div><input type="range" id="v-ce" min="0" max="40" step="1" value="0" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="v-rpm">Fordulatszám (teljes gázon)</label><span class="val" id="v-rpmv"></span></div><input type="range" id="v-rpm" min="1000" max="7000" step="50" value="1500"></div>
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,0.7fr) minmax(0,1.3fr)">
+      <canvas class="cv" id="cCams" height="250" aria-label="Forgó bütykök"></canvas>
+      <div><canvas class="cv" id="cLift" height="250" aria-label="Szelepemelési görbék"></canvas>
+        <div class="legend"><span><i style="background:var(--exh)"></i>kipufogószelep</span><span><i style="background:var(--afr)"></i>szívószelep</span><span>halvány: alapállás (0°/0°)</span><span><i style="background:var(--warn)"></i>átfedés</span></div></div>
+    </div>
+    <div class="tiles" id="v-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px">Töltési fok teljes gázon</div><canvas class="cv" id="cVE8" height="220"></canvas>
+      <div class="legend"><span><i style="background:var(--muted)"></i>fix vezérlés (0°/0°)</span><span><i style="background:var(--cam)"></i>a te beállításod, minden fordulaton</span><span><i style="background:var(--ink)"></i>pontozott: minden fordulaton a legjobb</span></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>A legfontosabb pont: amikor a szívószelep zár</h2>
+    <p>A négy időpont közül a <b>szívószelep zárása</b> (IVC) hat a legjobban a töltésre. Az alsó holtpont után a dugattyú már felfelé megy. Amíg a szívószelep nyitva van, két dolog verseng: a beáramló levegő lendülete még befelé tömi a levegőt, a felfelé jövő dugattyú pedig kifelé nyomja.</p>
+    <ul>
+      <li><b>Alacsony fordulaton</b> a levegő lassú, a lendülete kicsi, a dugattyú nyer. Késői záráskor a beszívott levegő egy része visszanyomódik. Ezért itt a szívó vezérlést <b>előre</b> állítjuk: a szelep korán zár, és bent marad a levegő.</li>
+      <li><b>Magas fordulaton</b> a levegő gyors, és a lendülete még jóval az alsó holtpont után is befelé tolja. Itt a <b>késői zárás</b> tölt jobban, ezért a szívó vezérlést visszavesszük.</li>
+    </ul>
+    <p>A kipufogó oldal késleltetése azt dönti el, meddig marad nyitva a kipufogószelep a felső holtpont után. Teljes gázon egy kevés késleltetés segít, mert a kiáramló gáz „kiszívja” a hengert. A két tengely együtt adja az <b>átfedést</b>, ennek a következő fejezet a témája.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mintha vízzel töltenél meg egy vödröt egy csapból. Ha a víz lassan folyik, hamar el kell zárnod, különben a hullám visszacsap. Ha erős a sugár, érdemes egy pillanattal tovább nyitva hagyni, mert még jön utána.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A VVT két újabb tábla (szívó és kipufogó), ugyanúgy fordulat × MAP szerint. Teljes gázon a cél a nyomaték: ezt mutatja a fenti VE-görbe. Részterhelésen viszont már nem a töltés a cél, hanem a fogyasztás és a stabil égés, erről szól a 9. fejezet. Vigyázz: az előre állított szívó vezérlés alacsony fordulaton több levegőt tart bent, így <b>lejjebb viszi a kopogási határt</b>. Vezérlésállítás után a gyújtást mindig újra kell ellenőrizni.</p></div>
+  </div>
+  <div class="quiz" data-quiz="8"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A VVT a vezérműtengelyt forgatja el. A szelep nyitásának hossza és emelése nem változik, csak az időzítése.</li>
+    <li>Alacsony fordulaton a korai szívószelep-zárás, magas fordulaton a késői zárás tölt jobban.</li>
+    <li>A szívó vezérlés előre állítása alacsony fordulaton csökkenti a kopogási határt.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-7"><span class="lab">Előző</span>7. Az első tábla</a><a class="next" href="#fejezet-9"><span class="lab">Következő</span>9. Átfedés és belső EGR</a></nav>
+</section>
+
+<!-- ============ 9. FEJEZET ============ -->
+<section data-view="fejezet-9" hidden>
+  <div class="eyebrow">9. fejezet · új: szelepátfedés, belső EGR, égésstabilitás</div>
+  <h1>Átfedés és belső EGR</h1>
+  <div class="prose">
+    <p class="lede">A felső holtpont körül egy rövid ideig mindkét szelep nyitva van. Részterhelésen a szívócsőben vákuum van, a kipufogóban viszont nagyjából légköri a nyomás. Átfedéskor ezért az égett gáz egy része <b>visszaáramlik</b> a hengerbe és a szívócsőbe, és a következő ciklusban újra bent lesz. Ez a <b>belső kipufogógáz-visszavezetés</b> (belső EGR).</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Visszaáramlás átfedéskor</h3><div class="bar"><button class="btn" id="x-idle">Alapjárat</button><button class="btn" id="x-cru">Utazás</button><button class="btn" id="x-wot">Teljes gáz</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="x-ci">Szívó vezérlés</label><span class="val" id="x-civ"></span></div><input type="range" id="x-ci" min="0" max="50" step="1" value="0" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="x-ce">Kipufogó vezérlés</label><span class="val" id="x-cev"></span></div><input type="range" id="x-ce" min="0" max="40" step="1" value="0" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="x-rpm">Fordulatszám</label><span class="val" id="x-rpmv"></span></div><input type="range" id="x-rpm" min="800" max="5000" step="50" value="2500"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="x-map">Terhelés (MAP)</label><span class="val" id="x-mapv"></span></div><input type="range" id="x-map" min="25" max="100" step="1" value="50" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="split">
+      <canvas class="cv" id="cBack" height="250" aria-label="Kipufogógáz visszaáramlása"></canvas>
+      <div><canvas class="cv" id="cCOV" height="250" aria-label="Ciklusról ciklusra változó égés"></canvas>
+        <div class="legend"><span>Minden oszlop egy égési ciklus munkája. Egyenletes sor: nyugodt motor. Szórt, kimaradó oszlopok: rázó, rángató motor.</span></div></div>
+    </div>
+    <div class="tiles" id="x-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px" id="x-maplab">Fogyasztás a két vezérlés függvényében</div><canvas class="cv" id="cBM" height="270"></canvas>
+      <div class="legend"><span>világosabb: jobb</span><span>○ a te beállításod</span><span>✕ a legjobb stabil pont</span><span style="color:var(--warn)">sárga fátyol: instabil égés (COV &gt; 5%)</span></div></div>
+    <p class="note" style="margin:0">Ebben a kísérletben a gyújtást a modell minden beállításnál az optimumra állítja, a keverék pedig a célértéken van. Így csak a vezérlés hatása látszik.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Miért jó a belső EGR részterhelésen?</h2>
+    <ul>
+      <li><b>Kisebb pumpálási veszteség.</b> A hengert részben égett gáz tölti ki. Ugyanakkora nyomatékhoz jobban ki kell nyitni a fojtószelepet, kisebb lesz a vákuum, és a dugattyúnak kevesebbet kell szívnia (3. fejezet).</li>
+      <li><b>Hűvösebb égés.</b> Az égett gáz nem ég újra, csak „hígít”. Kevesebb hő vész el a falakon, és kevesebb nitrogén-oxid (NOx) keletkezik.</li>
+      <li><b>Kopogás ellen is segít.</b> A hígított keverék nehezebben gyullad öngyulladással.</li>
+    </ul>
+    <h2>És miért nem jó mindenhol?</h2>
+    <p>A hígított keverék <b>lassabban ég</b>, ezért több előgyújtás kell (nő az MBT). Egy határon túl az égés ciklusról ciklusra egyenetlen lesz, néha ki is marad. Ezt a <b>COV</b> méri (a ciklusok közötti szórás százalékban): 3% alatt nyugodt a motor, 5% fölött érezhetően ráz.</p>
+    <p><b>Alapjáraton</b> a legnagyobb a vákuum és a legkisebb a friss töltet, ezért itt kevés átfedés is sok visszaáramló gázt jelent. Az alapjárati cellákban a vezérlést közel alapállásban kell tartani. <b>Teljes gázon</b> a szívó- és a kipufogóoldal nyomása közel azonos, alig van visszaáramlás. Ott a vezérlést a töltésre hangoljuk (8. fejezet).</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A vezérlés-táblák két különböző célt szolgálnak: teljes gázon nyomatékot, részterhelésen fogyasztást, egy stabilitási korláttal. A kettő között fokozatos az átmenet. Ha az átfedést növeled, a gyújtást is igazítani kell, mert a belső EGR feljebb tolja az MBT-t.</p></div>
+  </div>
+  <div class="quiz" data-quiz="9"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Átfedéskor részterhelésen az égett gáz visszaáramlik: ez a belső EGR.</li>
+    <li>Mérsékelt belső EGR csökkenti a pumpálási veszteséget, a fogyasztást és az NOx-et, de növeli az MBT-t.</li>
+    <li>Túl sok belső EGR, főleg alapjáraton, instabil égést okoz (magas COV).</li></ul></div>
+  <nav class="pager"><a href="#fejezet-8"><span class="lab">Előző</span>8. Vezérműtengely és VVT</a><a class="next" href="#fejezet-10"><span class="lab">Következő</span>10. A teljes ECU</a></nav>
+</section>
+
+<!-- ============ 10. FEJEZET ============ -->
+<section data-view="fejezet-10" hidden>
+  <div class="eyebrow">10. fejezet · új: mind a négy tábla együtt</div>
+  <h1>A teljes ECU</h1>
+  <div class="prose">
+    <p class="lede">Négy táblát ismersz: <b>keverék</b>, <b>szívó vezérlés</b>, <b>kipufogó vezérlés</b> és <b>gyújtás</b>. Mindegyik fordulat × MAP szerint rendezett, és az ECU mindegyikből ugyanabban a pillanatban olvas. A nehézség az, hogy nem függetlenek egymástól: ha egyet állítasz, a többi optimuma is elmozdul.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Mi mire hat?</h3><span class="note">kattints bármelyik dobozra</span></div>
+    <div class="tw" style="overflow-x:auto"><svg id="dep" viewBox="0 0 860 380" style="width:100%;min-width:640px;display:block" role="img" aria-label="A táblák és a motor jellemzőinek kapcsolati ábrája"></svg></div>
+    <p class="note" id="dep-txt" style="margin:0;min-height:3em"></p>
+  </div>
+
+  <div class="prose">
+    <h2>Kölcsönhatás-labor</h2>
+    <p>Válassz egy cellát, rögzítsd a kiindulópontot, majd állíts valamit. A kártyák mutatják, mi változott, a gyújtás pedig közben a helyén marad. Pontosan ez történik a valóságban is, ha egy táblát átállítasz, a gyújtástáblát pedig nem nyúlsz hozzá.</p>
+  </div>
+  <div class="bench">
+    <div class="bench-h"><h3>Egy cella, négy tábla</h3><div class="bar"><button class="btn" id="i-c1" aria-pressed="true">Alsó teljes gáz 2000/100</button><button class="btn" id="i-c2" aria-pressed="false">Utazás 2500/50</button><button class="btn" id="i-c3" aria-pressed="false">Felső teljes gáz 6000/100</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="i-afr">Keverék</label><span class="val" id="i-afrv"></span></div><input type="range" id="i-afr" min="11.5" max="15.5" step="0.1" value="12.8" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="i-ci">Szívó vezérlés</label><span class="val" id="i-civ"></span></div><input type="range" id="i-ci" min="0" max="50" step="1" value="0" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="i-ce">Kipufogó vezérlés</label><span class="val" id="i-cev"></span></div><input type="range" id="i-ce" min="0" max="40" step="1" value="0" style="accent-color:var(--cam)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="i-adv">Gyújtás</label><span class="val" id="i-advv"></span></div><input type="range" id="i-adv" min="0" max="50" step="0.5" value="15"></div>
+    </div>
+    <div class="bar"><button class="btn primary" id="i-snap">Kiindulópont rögzítése</button><button class="btn" id="i-fix">Gyújtás az új optimumra</button><span class="note" id="i-snapinfo"></span></div>
+    <div class="tiles" id="i-tiles"></div>
+  </div>
+
+  <div class="prose">
+    <h2>A hangolás sorrendje</h2>
+    <p>Mivel a táblák egymásra hatnak, a sorrend számít. Ha a gyújtást hangolod előbb, a vezérlés átállítása után kezdheted elölről.</p>
+    <ol>
+      <li><b>Keverék.</b> Beállítod a cél-AFR táblát: részterhelésen 14,7, teljes gázon 12,6–13,0. A keverék eltolja a kopogási határt, ezért ez az alap.</li>
+      <li><b>Vezérlés teljes gázon.</b> Cellánként keresed a legnagyobb nyomatékot. A gyújtást ehhez közben biztonságosan, kicsit késve tartod.</li>
+      <li><b>Vezérlés részterhelésen.</b> A legjobb fogyasztást keresed úgy, hogy az égés stabil maradjon, alapjáraton pedig kevés legyen az átfedés.</li>
+      <li><b>Gyújtás.</b> Cellánként az MBT felé haladsz, amíg nem kopog. Kopogáskorlátos cellában a határ alatt 2°-kal megállsz.</li>
+      <li><b>Ellenőrzés.</b> Végigmész a kopogásnaplón, simítod a kiugró cellákat, és úton is kipróbálod. Különösen az alacsony fordulatos, nagy terhelésű pontokat, ahol lugging közben könnyen kopog.</li>
+    </ol>
+    <h2>Adatnaplózás és kopogásnapló</h2>
+    <p>A valódi hangolás mérésekből áll. Az ECU vagy egy külső eszköz rögzíti, melyik cellában járt a motor, mennyi volt a lambda, és jelzett-e a kopogásérzékelő. A <b>kopogásnapló</b> azokat a cellákat jelöli meg, ahol kopogás volt. Ezeket kell elsőként rendbe tenni. A Hangolópadon ezt a táblák sarkában piros jel mutatja.</p>
+    <div class="callout why"><span class="lab">Most jön a gyakorlat</span><p>A következő fejezet a teljes Hangolópad: 15 × 10-es táblák, fékpad, dinó-futás és úton vezetés. Az alaptérkép szándékosan rossz. Mindent tudsz, ami a rendbetételéhez kell.</p></div>
+  </div>
+  <div class="quiz" data-quiz="10"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A négy tábla egymásra hat: a keverék és a vezérlés eltolja az MBT-t és a kopogási határt.</li>
+    <li>Sorrend: keverék, vezérlés, gyújtás, végül ellenőrzés naplóval és úton.</li>
+    <li>Ha egy táblán változtatsz, a gyújtást mindig újra kell nézni.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-9"><span class="lab">Előző</span>9. Átfedés és belső EGR</a><a class="next" href="#fejezet-11"><span class="lab">Következő</span>11. Dinó és út: Hangolópad</a></nav>
+</section>
+
+<!-- ============ 11. FEJEZET ============ -->
+<section data-view="fejezet-11" hidden>
+  <div class="eyebrow">11. fejezet · gyakorlótér: fékpad, dinó és út</div>
+  <h1>Dinó és út: Hangolópad</h1>
+  <div class="prose">
+    <p class="lede">Itt minden együtt van: négy 15 × 10-es tábla, fékpad, dinó-futás és egy autó, amellyel úton is kipróbálhatod a térképet. Az alaptérkép szándékosan rossz. Kopog, a vezérlés alapállásban van, a keverék sincs a célon.</p>
+    <h2>Javasolt menet</h2>
+    <ol>
+      <li><b>Keverék:</b> a Keverék fülön állítsd a részterhelési sorokat 14,7-re, a 95–100 kPa-os sorokat 12,6–13,0 közé (4. fejezet).</li>
+      <li><b>Vezérlés teljes gázon:</b> a Szívó és a Kipufogó VVT fülön, a „Felső WOT” és „Alsó WOT” munkapontokon a Vezérlés-térkép mutatja, merre nő a nyomaték (8. fejezet).</li>
+      <li><b>Vezérlés részterhelésen:</b> utazó cellákban adj átfedést a jobb fogyasztásért, alapjáraton tartsd a COV-t 3% alatt (9. fejezet).</li>
+      <li><b>Gyújtás:</b> cellánként söpörj az MBT felé, kopogáskorlátos cellákban állj meg a határ alatt 2°-kal (5–6. fejezet). A Hibatérképet csak a végén, ellenőrzésre kapcsold be.</li>
+      <li><b>Úton:</b> válts Úton módra, és hatodikban 50 km/h-ról adj padlógázt. Ha a kopogásnapló piros sarkokat mutat, javítsd az alsó, nagy terhelésű cellákat (10. fejezet).</li>
+    </ol>
+    <p class="note">A fejezet akkor válik készre, ha a Hangolási állapot panelen legalább 3 feladatot teljesítesz.</p>
+  </div>
+  <div id="pad">
+<div class="wrap">
+
+
+<section class="panel controls" aria-label="Munkapont">
+  <div class="ctl">
+    <span class="lab">Üzemmód</span>
+    <div class="bar" style="margin:0"><button class="btn" id="mBench" aria-pressed="true">Fékpad</button><button class="btn" id="mRoad" aria-pressed="false">Úton</button></div>
+  </div>
+  <div class="ctl">
+    <div class="row"><label class="lab" for="rpm" id="rpmlab">Fordulatszám</label><span class="val" id="rpmv">3000 <small>1/min</small></span></div>
+    <input type="range" id="rpm" min="800" max="7500" step="50" value="3000">
+  </div>
+  <div class="ctl">
+    <div class="row"><label class="lab" for="pedal">Pedál / fojtószelep</label><span class="val" id="pedalv">25 <small>%</small></span></div>
+    <input type="range" id="pedal" min="0" max="100" step="1" value="25">
+  </div>
+  <div class="ctl">
+    <div class="row"><label class="lab" for="iat">Szívott levegő hőm.</label><span class="val" id="iatv">30 <small>°C</small></span></div>
+    <input type="range" id="iat" min="0" max="60" step="1" value="30">
+  </div>
+  <div class="ctl">
+    <label class="lab" for="oct">Üzemanyag</label>
+    <select id="oct"><option value="95">95 RON</option><option value="98">98 RON</option><option value="100">100 RON</option></select>
+  </div>
+  <div class="ctl" id="benchOps">
+    <span class="lab">Gyors munkapontok</span>
+    <div class="bar" style="margin:0">
+      <button class="btn" data-op="800,0">Alapjárat</button>
+      <button class="btn" data-op="2500,15">Utazó</button>
+      <button class="btn" data-op="2000,100">Alsó WOT</button>
+      <button class="btn" data-op="6500,100">Felső WOT</button>
+    </div>
+  </div>
+  <div class="ctl" id="roadGear" hidden>
+    <span class="lab">Fokozat</span>
+    <div class="bar" style="margin:0" id="gears"></div>
+  </div>
+  <div class="ctl" id="roadGrade" hidden>
+    <div class="row"><label class="lab" for="grade">Emelkedő</label><span class="val" id="gradev">0 <small>%</small></span></div>
+    <input type="range" id="grade" min="-6" max="10" step="1" value="0">
+  </div>
+  <div class="ctl" id="roadAct" hidden>
+    <span class="lab">Vezetés</span>
+    <div class="bar" style="margin:0"><button class="btn" id="brake">Fék (tartsd)</button><button class="btn" id="stop">Megállás</button></div>
+    <span class="muted" style="font-size:12px" id="roadmsg"><span class="kbd">W</span>/<span class="kbd">S</span> gáz · <span class="kbd">Q</span>/<span class="kbd">E</span> váltás · <span class="kbd">Szóköz</span> fék</span>
+  </div>
+</section>
+
+<section class="readouts" id="readouts" aria-label="Élő értékek"></section>
+
+<section class="panel" id="roadPanel" hidden>
+  <div class="chead"><h2>Menetnapló</h2><span class="muted mono" style="font-size:12px" id="roadinfo"></span></div>
+  <canvas class="chart" id="cRoad" height="190"></canvas>
+  <div class="legend"><span><i style="background:var(--ign)"></i>fordulat (1/min)</span><span><i style="background:var(--afr)"></i>sebesség (km/h, jobb tengely)</span><span><i style="background:var(--muted)"></i>sáv: pedál</span><span style="color:var(--bad)">● kopogás</span><span>A táblán a fekete nyom az utolsó 8 másodperc útvonala.</span></div>
+</section>
+
+<div class="main">
+  <div class="col">
+    <section class="panel" aria-label="ECU táblák">
+      <div class="chead"><h2>ECU táblák</h2><span class="muted" style="font-size:12px" id="tblhint">Sor: MAP (kPa) · Oszlop: fordulat (1/min)</span></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="bar">
+        <button class="btn" id="bminus" title="Csökkentés (−)">− lépés</button>
+        <button class="btn" id="bplus" title="Növelés (+)">+ lépés</button>
+        <span class="muted mono" id="stepinfo" style="font-size:12px"></span>
+        <span class="sep"></span>
+        <input type="number" id="cellval" step="any" aria-label="Érték a kijelölt cellákba">
+        <button class="btn primary" id="bset">Beállít</button>
+        <button class="btn" id="bsmooth">Simítás</button>
+        <button class="btn" id="bundo">Visszavonás</button>
+        <span class="sep"></span>
+        <button class="btn" id="bhint" aria-pressed="false">Hibatérkép</button>
+        <button class="btn" id="bideal">Optimum a kijelölésbe</button>
+        <button class="btn danger" id="breset">Alaptérkép</button>
+      </div>
+      <div class="tblwrap" id="tblwrap" tabindex="0" aria-label="Szerkeszthető tábla"><div class="cursor" id="cursor"></div><canvas class="trail" id="trail"></canvas><table class="map" id="map"></table></div>
+      <div class="axisnote">
+        <span>Kattints vagy húzz a kijelöléshez · <span class="kbd">+</span>/<span class="kbd">−</span> lépés (Shift ×5) · nyilak · szám + <span class="kbd">Enter</span> · <span class="kbd">⌘/Ctrl Z</span> · dupla klikk: munkapont ide</span>
+        <span id="legendtxt"></span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Haladás">
+      <div class="chead"><h2>Hangolási állapot</h2><span class="muted" style="font-size:12px">a modell rejtett optimumához mérve</span></div>
+      <div class="scores" id="scores"></div>
+      <div class="lab" style="margin-bottom:6px">Feladatok</div>
+      <ul class="missions" id="missions"></ul>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel">
+      <div class="chead"><h2>Mi történik most?</h2></div>
+      <ul class="insights" id="insights"></ul>
+    </section>
+    <section class="panel">
+      <div class="chead"><h2>Előgyújtás-söprés</h2><span class="muted mono" style="font-size:12px" id="sweepinfo"></span></div>
+      <canvas class="chart" id="cSweep" height="260"></canvas>
+      <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték</span><span><i style="background:var(--muted)"></i>EGT (jobb tengely)</span><span><i style="background:var(--bad)"></i>kopogási zóna</span><span>● tábla szerinti érték</span></div>
+    </section>
+    <section class="panel">
+      <div class="chead"><h2>Vezérlés-térkép</h2><span class="muted mono" style="font-size:12px" id="caminfo"></span></div>
+      <canvas class="chart" id="cCam" height="270"></canvas>
+      <div class="legend"><span>○ tábla szerinti állás</span><span>✕ legjobb ebben a pontban</span><span>csíkozás: kopog a tábla gyújtásával</span></div>
+    </section>
+    <section class="panel">
+      <div class="chead"><h2>Pedál → terhelés</h2><span class="muted mono" style="font-size:12px">MAP a pedál függvényében</span></div>
+      <canvas class="chart" id="cPedal" height="200"></canvas>
+      <div class="legend" id="pedalLegend"></div>
+    </section>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="chead"><h2>Dinó-futás</h2><div class="bar" style="margin:0"><button class="btn" id="dwot" aria-pressed="true">Teljes gáz</button><button class="btn" id="dcur" aria-pressed="false">Aktuális pedál</button></div></div>
+  <div class="muted mono" style="font-size:12px;margin:-2px 0 8px" id="dynoinfo"></div>
+  <canvas class="chart" id="cDyno" height="300"></canvas>
+  <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték (Nm) – a te térképed</span><span><i style="background:var(--afr)"></i>teljesítmény (kW) – a te térképed</span><span><i style="background:var(--muted)"></i>szaggatott: optimális térkép</span><span style="color:var(--bad)">● kopogás</span></div>
+</section>
+
+
+
+<footer>Egyszerűsített fizikai modell gyakorláshoz: a görbék alakja és az összefüggések irányai valósághűek, a számok egy kitalált 2.0 literes motorra vonatkoznak, valódi motor hangolásához nem használhatók. A táblák a böngésződben tárolódnak.</footer>
+</div>
+
+
+  </div>
+  <nav class="pager"><a href="#fejezet-10"><span class="lab">Előző</span>10. A teljes ECU</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+</section>
+
+</main>
+</div>
+<script src="../js/i18n.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/course.js"></script>
+<script src="../js/pad.js"></script>
+</body>
+</html>

@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Engine Tuning Basics</title>
+<meta name="description" content="A step-by-step, animated engine tuning course for beginners, from the four-stroke cycle to tuning a complete ECU.">
+<link rel="alternate" hreflang="hu" href="../hu/">
+<link rel="alternate" hreflang="en" href="../en/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="shell">
+<aside>
+  <a class="brand" href="#attekintes"><span class="lab">Course</span><b>Engine Tuning Basics</b></a>
+  <div class="lang" aria-label="Language"><a href="../hu/" hreflang="hu" data-lang="hu">Magyar</a><a href="../en/" hreflang="en" data-lang="en" aria-current="true">English</a></div>
+  <div><div class="progress"><i id="prog"></i></div><div class="note" id="progtxt" style="margin-top:4px"></div></div>
+  <ul class="toc" id="toc"></ul>
+</aside>
+<main id="main">
+
+<!-- ============ OVERVIEW ============ -->
+<section data-view="attekintes">
+  <div class="hero">
+    <div class="lab">Naturally aspirated · for beginners</div>
+    <h1>Engine Tuning Basics</h1>
+    <p class="lede">We start from a single cylinder and add one new component per chapter: air, throttle, fuel, ignition, knock, cam timing. In each chapter you can only adjust what you already know, so you see exactly what each change does. At the end you tune a complete ECU on a load dyno and on the road.</p>
+    <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: Chapter 1</a><span class="note">About 15–20 minutes per chapter. Your progress is saved in this browser.</span></div>
+  </div>
+  <div class="road" id="road"></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">The engine we work with</span><p>A made-up but realistic 2.0-litre, four-cylinder naturally aspirated engine: 86 × 86 mm bore and stroke, 11:1 compression, four valves per cylinder. Every chapter uses the same model, so the numbers stay consistent through the whole course.</p></div>
+</section>
+
+<!-- ============ CHAPTER 1 ============ -->
+<section data-view="fejezet-1" hidden>
+  <div class="eyebrow">Chapter 1 · new: cylinder, piston, valves</div>
+  <h1>The four-stroke engine</h1>
+  <div class="prose">
+    <p class="lede">A petrol engine burns a mixture of air and fuel inside a closed cylinder. The hot gas expands and pushes the piston down. The connecting rod and crankshaft turn the piston's up-and-down motion into rotation, and that is what finally drives the wheels.</p>
+    <p>Before tuning anything, we need to see what happens inside one cylinder. The animation below shows a single cylinder in slow motion. Start it, stop it, and click anywhere on the timeline to jump to that moment.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>One cylinder, slowed down</h3>
+      <div class="bar"><button class="btn" id="e-play" aria-pressed="true">Pause</button>
+        <button class="btn" id="e-next">Next stroke</button>
+        <button class="btn" id="e-spd1" aria-pressed="false">Slow</button><button class="btn" id="e-spd2" aria-pressed="true">Medium</button><button class="btn" id="e-spd3" aria-pressed="false">Fast</button>
+        <button class="btn" id="e-lab" aria-pressed="true">Labels</button></div></div>
+    <div class="split">
+      <canvas class="cv" id="cEngine" height="470" aria-label="Animated cross-section of one cylinder"></canvas>
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div class="stroke-card" id="strokeCard"></div>
+        <div>
+          <div class="lab" style="margin-bottom:6px">Four cylinders, firing order 1-3-4-2</div>
+          <div class="cyls" id="cyls"></div>
+          <p class="note" style="margin:6px 0 0">The four cylinders are offset from each other, so there is a power stroke every half turn (180°). That is what makes the engine run smoothly.</p>
+        </div>
+      </div>
+    </div>
+    <canvas class="cv" id="cTimeline" height="128" aria-label="Timeline from 0 to 720 degrees"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>intake valve open</span><span><i style="background:var(--exh)"></i>exhaust valve open</span><span><i style="background:var(--ign)"></i>spark</span><span>TDC: top dead center · BDC: bottom dead center · click the timeline to jump</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>The parts</h2>
+    <dl class="parts">
+      <dt>Cylinder</dt><dd>The bore the piston moves in. Here it is 86 mm across.</dd>
+      <dt>Piston</dt><dd>The plug that moves up and down in the cylinder. The burning gas pushes on it.</dd>
+      <dt>Connecting rod</dt><dd>Links the piston to the crankshaft and turns straight-line motion into rotation.</dd>
+      <dt>Crankshaft</dt><dd>Rotates and sends torque through the gearbox to the wheels.</dd>
+      <dt>Intake valve</dt><dd>Lets the fresh mixture in.</dd>
+      <dt>Exhaust valve</dt><dd>Lets the burned gas out.</dd>
+      <dt>Spark plug</dt><dd>Makes the spark that lights the compressed mixture.</dd>
+    </dl>
+    <p>The piston's highest point is <b>top dead center</b> (TDC), its lowest is <b>bottom dead center</b> (BDC). The distance between them is the stroke (86 mm). The volume the piston sweeps is about 0.5 litres per cylinder; four cylinders make 2.0 litres.</p>
+
+    <h2>The four strokes</h2>
+    <div class="tw"><table class="plain">
+      <thead><tr><th>Stroke</th><th>Piston</th><th>Valves</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td><span class="sw" style="background:var(--afr)"></span><b>Intake</b></td><td>down</td><td>intake open</td><td>The descending piston draws in the air-fuel mixture.</td></tr>
+        <tr><td><span class="sw" style="background:var(--cam)"></span><b>Compression</b></td><td>up</td><td>closed</td><td>The mixture is squeezed into about one eleventh of the space and heats up.</td></tr>
+        <tr><td><span class="sw" style="background:var(--ign)"></span><b>Power</b></td><td>down</td><td>closed</td><td>The spark lights the mixture and the pressure drives the piston down. This is the only stroke that produces work.</td></tr>
+        <tr><td><span class="sw" style="background:var(--exh)"></span><b>Exhaust</b></td><td>up</td><td>exhaust open</td><td>The piston pushes the combustion products into the exhaust.</td></tr>
+      </tbody></table></div>
+    <p>The four strokes take two full crankshaft turns, <b>720°</b>. At 3000 rpm one cylinder completes 25 full cycles every second. That is why we can't see it, and why we had to slow it down.</p>
+
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Think of riding a bike: your leg (the piston) only produces force while pushing down, and the crank and chainring turn that into smooth rotation. In the engine, the push is the power stroke; the other three strokes are preparation and clean-up.</p></div>
+
+    <h3>The valves don't open exactly at dead center</h3>
+    <p>The timeline shows the intake valve opening <i>before</i> top dead center and closing well <i>after</i> bottom dead center. Air has inertia: once it is moving, it keeps flowing in even after the piston has started back up. The exhaust valve also opens early and closes late. So around top dead center there is a short window when <b>both valves are open</b>. That is valve overlap, and in chapters 8–9 it becomes a serious tuning tool.</p>
+
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>Every table you will tune acts on one moment of this cycle: how much air gets in on intake, how much fuel goes with it, when the spark fires at the end of compression, and when the valves open and close.</p></div>
+  </div>
+  <div class="quiz" data-quiz="1"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Four strokes: intake, compression, power, exhaust. One cycle is 720°, two turns.</li>
+    <li>Only the power stroke produces energy; the rest prepare for it.</li>
+    <li>Because air has inertia, the valves open before and close after dead center. There is a short overlap around top dead center.</li>
+    <li>With four cylinders there is a power stroke every 180°.</li></ul></div>
+  <nav class="pager"><a href="#attekintes"><span class="lab">Back</span>Overview</a><a class="next" href="#fejezet-2"><span class="lab">Next</span>2. The engine as an air pump</a></nav>
+</section>
+
+<!-- ============ CHAPTER 2 ============ -->
+<section data-view="fejezet-2" hidden>
+  <div class="eyebrow">Chapter 2 · new: displacement, rpm, volumetric efficiency</div>
+  <h1>The engine as an air pump</h1>
+  <div class="prose">
+    <p class="lede">Fuel can only burn with the oxygen in the air. Adding more fuel is easy; air only gets in as much as the engine can draw. So an engine's output is limited by air: <b>more air, more torque</b>.</p>
+    <p>In this chapter the throttle is wide open, and the ECU sets mixture and ignition correctly. Only engine speed changes, so you can see clearly how much air the engine can pull in by itself.</p>
+    <h2>How much air could fit?</h2>
+    <p>About 0.5 litres per cylinder, 2.0 litres in total. Each cylinder draws once every two turns, so the engine could take in <b>2 litres every two revolutions</b>. At 3000 rpm that is 1500 × 2 = 3000 litres a minute, roughly 60 grams of air per second. An engine turning twice as fast draws twice as much.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Airflow at wide-open throttle</h3><span class="note">dot speed shows airflow, cylinder fill shows volumetric efficiency</span></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="a-rpm">Engine speed</label><span class="val" id="a-rpmv"></span></div><input type="range" id="a-rpm" min="1000" max="7500" step="50" value="3000"></div>
+    </div>
+    <canvas class="cv" id="cAir" height="200" aria-label="Airflow animation"></canvas>
+    <div class="tiles" id="a-tiles"></div>
+    <div class="split">
+      <div><div class="lab" style="margin-bottom:4px">Volumetric efficiency (VE) vs. rpm</div><canvas class="cv" id="cVE" height="210"></canvas></div>
+      <div><div class="lab" style="margin-bottom:4px">Torque and power</div><canvas class="cv" id="cTP" height="210"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>torque (Nm)</span><span><i style="background:var(--afr)"></i>power (kW, right axis)</span></div></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>Volumetric efficiency (VE)</h2>
+    <p>In reality the cylinder never fills completely. <b>Volumetric efficiency</b> (VE) tells you what percentage of the theoretical volume actually gets in. At 85% VE a 0.5-litre cylinder receives 0.425 litres of air (at atmospheric pressure).</p>
+    <p>VE changes with rpm, and that is what gives the torque curve its shape:</p>
+    <ul>
+      <li><b>At low rpm</b> the intake valve is still open when the piston has already started up. The slow-moving air partly gets pushed back into the manifold.</li>
+      <li><b>At mid rpm</b> the momentum of the incoming air helps, packing air in right up to the late valve close. VE peaks here.</li>
+      <li><b>At high rpm</b> there simply isn't enough time. Not enough air can flow through the valve, the intake and the air filter.</li>
+    </ul>
+    <p>This engine's cam timing is fixed for now. In chapter 8, variable valve timing (VVT) will improve exactly this low-rpm VE.</p>
+
+    <h2>Torque and power</h2>
+    <p><b>Torque</b> is turning force: how hard the crankshaft pulls, like turning a wrench. It is roughly proportional to the air drawn per cylinder, so the torque curve follows the VE curve, only dropping a bit faster at high rpm because of friction.</p>
+    <p><b>Power</b> is how fast the engine does work: <b>torque × rpm</b>. That is why power keeps rising even after torque has started to fall: for a while, the higher rpm more than makes up for it. Peak power always comes above peak torque.</p>
+    <details class="formula"><summary>Formulas for the curious</summary>
+      <div class="eq" id="a-eq1"></div>
+      <div class="eq" id="a-eq2"></div>
+      <p class="note">Air density at 30 °C is about 1.16 g/litre. 9549 converts rpm and Nm into kW.</p></details>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>Fuel and ignition must match the air taken in. A naturally aspirated engine's torque depends on air. Tuning gets the most out of that air, but you can't tune more air in, except a little through cam timing.</p></div>
+  </div>
+  <div class="quiz" data-quiz="2"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The engine is an air pump: in two turns it draws at most its displacement in air.</li>
+    <li>Volumetric efficiency (VE) shows how much actually gets in. It depends on rpm and peaks in the middle.</li>
+    <li>Torque follows VE; power is torque times rpm, so it peaks later.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-1"><span class="lab">Previous</span>1. The four-stroke engine</a><a class="next" href="#fejezet-3"><span class="lab">Next</span>3. Throttle and load</a></nav>
+</section>
+
+<!-- ============ CHAPTER 3 ============ -->
+<section data-view="fejezet-3" hidden>
+  <div class="eyebrow">Chapter 3 · new: pedal, throttle, manifold pressure (MAP)</div>
+  <h1>Throttle and load</h1>
+  <div class="prose">
+    <p class="lede">So far the engine could breathe freely. In a car, though, you don't always want full torque. The accelerator opens a <b>throttle</b>: a round plate in the intake that rotates to block more or less of the airflow.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Suck on a straw and pinch it half shut. You pull just as hard, but less comes through, and a vacuum forms in your mouth. The engine does the same: behind the throttle, pressure in the intake manifold drops.</p></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Throttle and intake manifold</h3><span class="note">atmosphere on the left, manifold on the right; dot density shows pressure</span></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="t-ped">Pedal / throttle</label><span class="val" id="t-pedv"></span></div><input type="range" id="t-ped" min="0" max="100" step="1" value="15" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="t-rpm">Engine speed</label><span class="val" id="t-rpmv"></span></div><input type="range" id="t-rpm" min="800" max="7500" step="50" value="2500"></div>
+    </div>
+    <div class="split">
+      <canvas class="cv" id="cThrottle" height="230" aria-label="Throttle animation"></canvas>
+      <canvas class="cv" id="cGauge" height="230" aria-label="MAP gauge"></canvas>
+    </div>
+    <div class="tiles" id="t-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px">MAP vs. pedal at several engine speeds</div><canvas class="cv" id="cPM" height="220"></canvas>
+      <div class="legend" id="t-leg"></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>MAP: the engine's load</h2>
+    <p>The pressure after the throttle is measured by the <b>MAP sensor</b> (manifold absolute pressure). At wide-open throttle it is close to atmospheric (about 100 kPa); at idle it is around 30 kPa. The air that reaches the cylinder is roughly proportional to MAP. At half atmospheric pressure the cylinder gets about half as much air.</p>
+    <p>That is why <b>MAP is the load</b>. Most ECUs arrange their tables by rpm and MAP, not by pedal position. In tuner talk, "the 90 kPa row" simply means "near full load".</p>
+    <h2>Pedal is not load</h2>
+    <p>Try it in the experiment above: set the pedal to 20% and sweep the rpm. At low rpm the engine wants little air, and even a slightly open throttle lets the manifold fill almost to atmospheric. At high rpm the engine wants far more air through the same gap, so the pressure drops. <b>The same pedal position means very different load depending on rpm.</b></p>
+    <p>You can also see that the throttle is not linear. The first 20–30% of opening gives most of the load; above that MAP barely changes. That is why the first third of a car's pedal feels so sensitive.</p>
+    <h2>Pumping loss</h2>
+    <p>On the intake stroke the piston has to move down against vacuum, and that takes work. This is <b>pumping loss</b>: part of the engine's effort goes into sucking air through a half-closed pipe. At light load, with deeper vacuum, it is larger, which is why a petrol engine is less efficient at part load. Chapter 9 shows how valve overlap reduces it.</p>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>From now on, two numbers describe the engine's state: <b>rpm</b> and <b>MAP</b>. Every table you will tune lies on these two axes. When you look at a cell in the ECU, always know which rpm and load it is, and when the engine gets there while driving.</p></div>
+  </div>
+  <div class="quiz" data-quiz="3"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The pedal opens the throttle; the engine draws the air. A small opening creates vacuum in the manifold.</li>
+    <li>MAP (manifold pressure) is the measure of load. Tables are arranged by rpm × MAP.</li>
+    <li>The same pedal gives lower MAP at higher rpm.</li>
+    <li>Pulling against vacuum is pumping loss, which hurts part-load efficiency.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-2"><span class="lab">Previous</span>2. The engine as an air pump</a><a class="next" href="#fejezet-4"><span class="lab">Next</span>4. Fuel and mixture</a></nav>
+</section>
+
+<!-- ============ CHAPTER 4 ============ -->
+<section data-view="fejezet-4" hidden>
+  <div class="eyebrow">Chapter 4 · new: air-fuel ratio (AFR), lambda, injector</div>
+  <h1>Fuel and mixture</h1>
+  <div class="prose">
+    <p class="lede">We now know how much air reaches the cylinder. The ECU meters fuel to match it. The ratio between the two decides torque, fuel consumption, exhaust gas temperature, and whether the catalyst can do its job, all at once.</p>
+    <h2>The recipe: 14.7 : 1</h2>
+    <p>Burning one kilogram of petrol completely takes about <b>14.7 kg of air</b>. This is the <b>stoichiometric</b> ratio: all the fuel and all the oxygen are used up. The air-fuel ratio (AFR) says how many kg of air there are per kg of fuel.</p>
+    <p>Tuners often talk in <b>lambda (λ)</b>, the actual ratio divided by the ideal one:</p>
+    <ul>
+      <li><b>λ = 1.00</b> (14.7 AFR): exactly the air needed.</li>
+      <li><b>λ &lt; 1</b>, rich: more fuel than can burn. No oxygen is left, unburned fuel is.</li>
+      <li><b>λ &gt; 1</b>, lean: less fuel, oxygen is left over.</li>
+    </ul>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>What burns, and what's left?</h3><span class="note">simplified: 1 fuel packet burns with 4 oxygen packets</span></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="f-lam">Lambda</label><span class="val" id="f-lamv"></span></div><input type="range" id="f-lam" min="0.70" max="1.40" step="0.01" value="1.00" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><span class="lab">Operating point</span><div class="bar"><button class="btn" id="f-wot" aria-pressed="true">WOT, 4000 rpm</button><button class="btn" id="f-cru" aria-pressed="false">Cruise, 2500 rpm</button></div></div>
+    </div>
+    <div class="split">
+      <div><canvas class="cv" id="cMol" height="220" aria-label="Molecules burning"></canvas>
+        <div class="bar" style="margin-top:8px"><button class="btn primary" id="f-burn">Ignite</button><span class="note" id="f-molres"></span></div></div>
+      <div class="tiles" id="f-tiles" style="align-content:start"></div>
+    </div>
+    <div class="split">
+      <div><div class="lab" style="margin-bottom:4px">Torque and exhaust gas temperature</div><canvas class="cv" id="cLam" height="220"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>torque (Nm)</span><span><i style="background:var(--muted)"></i>EGT (°C, right axis)</span></div></div>
+      <div><div class="lab" style="margin-bottom:4px">Catalyst conversion efficiency</div><canvas class="cv" id="cCat" height="220"></canvas>
+        <div class="legend"><span><i style="background:var(--cam)"></i>CO</span><span><i style="background:var(--warn)"></i>HC</span><span><i style="background:var(--exh)"></i>NOx</span></div></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>What do rich and lean mixtures do?</h2>
+    <p><b>Most torque comes slightly rich, around λ ≈ 0.86–0.88.</b> All the oxygen is sure to be used, so every gram of air in the cylinder becomes energy. The extra fuel also cools the charge as it evaporates. That is why engines run rich at full throttle.</p>
+    <p><b>Lean gives less torque but better economy.</b> Efficiency is best around λ 1.05–1.10. Too lean (above about λ 1.2) and combustion slows, misfires, and the engine starts to stumble.</p>
+    <p><b>Exhaust gas temperature (EGT)</b> peaks with a slightly lean mixture. At full throttle a lean mixture is dangerous: valves and catalyst run hot, and the engine is more prone to knock (chapters 5–6).</p>
+    <h2>The catalyst's narrow window</h2>
+    <p>A three-way catalyst converts three pollutants at once: it burns carbon monoxide (CO) and unburned hydrocarbons (HC) with oxygen, and it reduces nitrogen oxides (NOx). The first needs oxygen, so λ ≥ 1; the second needs a lack of it, so λ ≤ 1. All three only work well together in <b>a very narrow band around λ = 1.00</b>. That is why the target is always λ = 1.00 at part load, where the engine spends most of its time. A lambda sensor measures it continuously, and the ECU corrects.</p>
+    <h2>How does the ECU meter fuel?</h2>
+    <p>The ECU works out the air taken in from rpm, MAP, air temperature and VE. It divides that by the target AFR to get how many milligrams of fuel each cylinder needs. The injector flows at a fixed rate, so the amount is set by the <b>opening time</b>. The tiles above show that at full throttle and high rpm the injector is open for a large share of the time available.</p>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>This is the first table you actually tune: the <b>target AFR table</b>. 14.7 at part load, around 12.6–13.0 at full throttle, with a transition between. Mixture also affects ignition: a richer mixture cools and raises the knock limit, which chapters 5–6 put to use.</p></div>
+  </div>
+  <div class="quiz" data-quiz="4"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>λ = 1.00 (14.7 AFR) is the stoichiometric mixture; λ &lt; 1 is rich, λ &gt; 1 is lean.</li>
+    <li>Most torque at λ ≈ 0.87; best economy slightly lean.</li>
+    <li>A three-way catalyst only works around λ = 1, so that is the part-load target.</li>
+    <li>The ECU computes fuel from the air and meters it by injector opening time.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-3"><span class="lab">Previous</span>3. Throttle and load</a><a class="next" href="#fejezet-5"><span class="lab">Next</span>5. Ignition and MBT</a></nav>
+</section>
+
+<!-- ============ CHAPTER 5 ============ -->
+<section data-view="fejezet-5" hidden>
+  <div class="eyebrow">Chapter 5 · new: spark advance, cylinder pressure, MBT</div>
+  <h1>Ignition and MBT</h1>
+  <div class="prose">
+    <p class="lede">The mixture doesn't explode, it burns: a flame front starting at the plug sweeps across the cylinder in a few milliseconds. Meanwhile the crankshaft turns 50–70°. So the spark has to fire well <i>before</i> top dead center, so that pressure peaks when it can push the piston down hardest.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>When you throw a ball to a running teammate, you don't aim where they are now but where they will be when the ball arrives. Ignition is the same: we "aim" the spark at where the piston will be when most of the burning happens.</p></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Combustion in slow motion, and cylinder pressure</h3>
+      <div class="bar"><button class="btn" id="g-play" aria-pressed="true">Pause</button><button class="btn" id="g-mbt">Set spark to MBT</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="g-adv">Spark advance</label><span class="val" id="g-advv"></span></div><input type="range" id="g-adv" min="0" max="50" step="0.5" value="10"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="g-rpm">Engine speed</label><span class="val" id="g-rpmv"></span></div><input type="range" id="g-rpm" min="1000" max="7000" step="50" value="3000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="g-map">Load (MAP)</label><span class="val" id="g-mapv"></span></div><input type="range" id="g-map" min="30" max="100" step="1" value="100" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,0.55fr) minmax(0,1.45fr)">
+      <canvas class="cv" id="cFlame" height="280" aria-label="Combustion in the cylinder"></canvas>
+      <div><canvas class="cv" id="cPT" height="280" aria-label="Cylinder pressure vs. crank angle"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>pressure with combustion</span><span><i style="background:var(--muted)"></i>compression only (no combustion)</span><span style="color:var(--bad)">■ working against the piston</span><span style="color:var(--good)">■ useful work</span></div></div>
+    </div>
+    <div class="tiles" id="g-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px">Torque vs. spark advance (spark sweep)</div><canvas class="cv" id="cGS" height="220"></canvas>
+      <div class="legend"><span><i style="background:var(--ign)"></i>torque (Nm)</span><span><i style="background:var(--muted)"></i>EGT (°C, right axis)</span></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>What does the pressure curve show?</h2>
+    <p>The dashed grey line is what we'd get without combustion: the piston compresses the air and then lets it expand. Combustion adds to this. Whatever pressure builds <b>before</b> top dead center (0°) brakes the still-rising piston (red). Whatever comes <b>after</b> pushes it down (green). The goal is to make the green area as large as possible compared with the red.</p>
+    <ul>
+      <li><b>Spark too late:</b> most of the burning happens with the piston already far down, and in the growing volume pressure can't build much. Less torque, and the heat goes out the exhaust: EGT rises.</li>
+      <li><b>Spark too early:</b> pressure rises high before top dead center and fights the rising piston. This also loses torque and (chapter 6) can lead to knock.</li>
+      <li><b>MBT</b> (minimum advance for best torque): the smallest advance that gives maximum torque. Peak pressure is then about 10–15° after top dead center, and roughly half the mixture has burned at top dead center.</li>
+    </ul>
+    <p>Notice on the sweep chart how flat the curve is around the peak. 2–3° off barely matters; 10° costs a few percent of torque.</p>
+    <h2>What does MBT depend on?</h2>
+    <p><b>Engine speed:</b> at higher rpm the same number of milliseconds covers more degrees, so more advance is needed. Not proportionally more, because the faster-moving charge is more turbulent, which speeds up the burn too. So MBT rises steeply at first and slowly later.</p>
+    <p><b>Load:</b> at low MAP the charge is thinner and contains proportionally more leftover combustion gas, so it burns slower. Part load therefore needs much more advance (35–40°) than full throttle (20–30°).</p>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>The ignition table is the most important table for power. On a load dyno you do exactly what the slider does here, cell by cell: sweep the advance and watch where torque stops rising. There is no point going further, because from there on only the risk grows.</p></div>
+  </div>
+  <div class="quiz" data-quiz="5"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Combustion takes 50–70° of crank rotation, so the spark must fire before top dead center.</li>
+    <li>At MBT, peak pressure is about 10–15° after top dead center. Earlier spark fights the piston; later spark heats the exhaust.</li>
+    <li>MBT rises with rpm and falls with load.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-4"><span class="lab">Previous</span>4. Fuel and mixture</a><a class="next" href="#fejezet-6"><span class="lab">Next</span>6. Knock</a></nav>
+</section>
+
+<!-- ============ CHAPTER 6 ============ -->
+<section data-view="fejezet-6" hidden>
+  <div class="eyebrow">Chapter 6 · new: knock limit, octane, intake air temperature</div>
+  <h1>Knock</h1>
+  <div class="prose">
+    <p class="lede">As the flame front advances, it compresses and heats the still-unburned mixture at the edge of the cylinder. If this remainder (the "end gas") gets too hot before the flame reaches it, it <b>ignites by itself</b>, all at once, in many places. That is knock: a sharp pressure wave you hear as a metallic rattle, and it can destroy pistons, rings and head gaskets.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Flame front from above</h3><div class="bar"><button class="btn" id="k-play" aria-pressed="true">Pause</button><button class="btn" id="k-safe">Safe spark</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="k-adv">Spark advance</label><span class="val" id="k-advv"></span></div><input type="range" id="k-adv" min="0" max="50" step="0.5" value="22"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-rpm">Engine speed</label><span class="val" id="k-rpmv"></span></div><input type="range" id="k-rpm" min="1000" max="7000" step="50" value="2000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-map">Load (MAP)</label><span class="val" id="k-mapv"></span></div><input type="range" id="k-map" min="30" max="100" step="1" value="100" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-lam">Lambda</label><span class="val" id="k-lamv"></span></div><input type="range" id="k-lam" min="0.78" max="1.05" step="0.01" value="0.87" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="k-iat">Intake air</label><span class="val" id="k-iatv"></span></div><input type="range" id="k-iat" min="0" max="60" step="1" value="30" style="accent-color:var(--cam)"></div>
+      <div class="ctl"><label class="lab" for="k-oct">Fuel</label><select id="k-oct" style="font:inherit;font-family:var(--f-mono);background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px"><option value="95">95 RON</option><option value="98">98 RON</option><option value="100">100 RON</option></select></div>
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,0.8fr) minmax(0,1.2fr)">
+      <canvas class="cv" id="cTop" height="300" aria-label="Flame front from above"></canvas>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:0">
+        <canvas class="cv" id="cKP" height="200" aria-label="Cylinder pressure with knock"></canvas>
+        <canvas class="cv" id="cSens" height="92" aria-label="Knock sensor signal"></canvas>
+      </div>
+    </div>
+    <div class="tiles" id="k-tiles"></div>
+    <div class="split">
+      <div><div class="lab" style="margin-bottom:4px">Spark sweep with knock limit</div><canvas class="cv" id="cKS" height="230"></canvas>
+        <div class="legend"><span><i style="background:var(--ign)"></i>torque</span><span style="color:var(--bad)">■ knock zone</span><span>● spark setting</span></div></div>
+      <div><div class="lab" style="margin-bottom:4px">Where is the engine knock-limited?</div><canvas class="cv" id="cKM" height="230"></canvas>
+        <div class="legend"><span><i style="background:var(--good)"></i>MBT reachable</span><span><i style="background:var(--warn)"></i>knock-limited (darker = more degrees missing)</span><span>○ operating point</span></div></div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <h2>The knock limit</h2>
+    <p>Every operating point has a <b>knock limit</b>: the spark advance above which the engine starts to knock. If it is above MBT, life is easy: set MBT. If it is below, the engine is <b>knock-limited</b>, and you must stay under the limit with a safety margin, typically 1–3°.</p>
+    <h3>What lowers the limit (worse)?</h3>
+    <ul>
+      <li><b>High load:</b> more and denser charge, higher pressure and temperature in the end gas.</li>
+      <li><b>Low rpm:</b> during the slow burn the end gas has lots of time to "cook". Low-rpm full throttle is the most dangerous region.</li>
+      <li><b>Hot intake air:</b> compression starts from a hotter charge.</li>
+    </ul>
+    <h3>What raises the limit (better)?</h3>
+    <ul>
+      <li><b>Higher octane:</b> the octane rating measures exactly how well fuel resists autoignition. Going from 95 to 98 gains about 4–5°.</li>
+      <li><b>Richer mixture:</b> the extra evaporating fuel cools. So at full throttle you can run a little richer than λ 0.87 and gain a few degrees, at the cost of fuel.</li>
+      <li><b>Colder air</b>, and in chapter 9, <b>internal EGR</b>.</li>
+    </ul>
+    <h2>Knock sensor</h2>
+    <p>The knock sensor bolted to the block works like a microphone, listening for knock's typical vibration around 6–7 kHz. When the ECU sees knock it immediately retards spark in that cylinder, then slowly restores it. That is protection, not a tuning method. A good ignition table is set so the engine doesn't knock on its own.</p>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>In every cell of the ignition table the lower of two limits applies: MBT or the knock limit minus a margin. The map on the right shows that a naturally aspirated engine is knock-limited at low-rpm full throttle, and MBT-limited higher up and at part load. Much of tuning is deciding which limit rules each cell.</p></div>
+  </div>
+  <div class="quiz" data-quiz="6"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>In knock the end gas self-ignites ahead of the flame front. A pressure wave forms that damages the engine.</li>
+    <li>High load, low rpm and hot air lower the knock limit. Higher octane, a richer mixture and colder air raise it.</li>
+    <li>The spark target: the lower of MBT and "knock limit minus 2°".</li></ul></div>
+  <nav class="pager"><a href="#fejezet-5"><span class="lab">Previous</span>5. Ignition and MBT</a><a class="next" href="#fejezet-7"><span class="lab">Next</span>7. Your first table</a></nav>
+</section>
+
+<!-- ============ CHAPTER 7 ============ -->
+<section data-view="fejezet-7" hidden>
+  <div class="eyebrow">Chapter 7 · new: 2D table, interpolation</div>
+  <h1>Your first table</h1>
+  <div class="prose">
+    <p class="lede">You now know the right spark advance depends on rpm and load. The ECU doesn't work it out from physics. It reads it from a <b>table</b> filled in by the tuner: one MAP value per row, one engine speed per column, a spark advance in each cell.</p>
+    <p>This table is deliberately tiny, 5 × 4 cells. Real ECUs use 16 × 16 or more. It works the same way; it's just easier to see here.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Ignition table with live readout</h3>
+      <div class="bar"><button class="btn" id="m-path">Play route</button><button class="btn" id="m-err" aria-pressed="false">Show error</button><button class="btn" id="m-reset">Defaults</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="m-rpm">Engine speed</label><span class="val" id="m-rpmv"></span></div><input type="range" id="m-rpm" min="1000" max="7000" step="50" value="3200"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="m-map">Load (MAP)</label><span class="val" id="m-mapv"></span></div><input type="range" id="m-map" min="30" max="100" step="1" value="88" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="split">
+      <div style="min-width:0">
+        <div class="tw" style="position:relative" id="m-wrap"><div id="m-cur" style="position:absolute;width:14px;height:14px;border-radius:50%;background:var(--ign);border:2px solid var(--ink);transform:translate(-50%,-50%);pointer-events:none;z-index:2;box-shadow:0 0 0 2px var(--panel)"></div><table class="plain mono" id="m-tbl" style="text-align:center;margin:0;min-width:380px"></table></div>
+        <div class="bar" style="margin-top:10px"><button class="btn" id="m-minus">− 0.5°</button><button class="btn" id="m-plus">+ 0.5°</button><span class="note" id="m-selinfo"></span></div>
+        <p class="note" style="margin:6px 0 0">Click a cell to select it, then adjust with the buttons or the <span class="mono">+</span>/<span class="mono">−</span> keys.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <div class="stroke-card" id="m-read"></div>
+        <div class="stroke-card" id="m-task"></div>
+      </div>
+    </div>
+    <div><div class="lab" style="margin-bottom:4px">At the current MAP: what the table gives vs. the ideal</div><canvas class="cv" id="cML" height="220"></canvas>
+      <div class="legend"><span><i style="background:var(--muted)"></i>ideal spark (min(MBT, knock limit − 2°))</span><span><i style="background:var(--ign)"></i>read from the table</span><span>● cells (interpolated from the two nearest rows)</span></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>What if the operating point falls between cells?</h2>
+    <p>It almost always does. The engine rarely sits at exactly 2500 rpm and exactly 50 kPa. The ECU finds the four cells around the operating point and takes a <b>weighted average</b>: the closer cell counts more. This is <b>bilinear interpolation</b>. The card above shows the four cells, their weights and the result live.</p>
+    <p>In one dimension it's simple: if 3000 rpm is one third of the way from 2500 to 4000, and those cells hold 20° and 26°, the value read is 20 + (26 − 20) × 1/3 = 22°. In two dimensions the same happens first along rpm, then along MAP.</p>
+    <h2>Resolution matters</h2>
+    <p>Look at the chart below. Between cells the table approximates the ideal curve with straight lines. Where the ideal value changes quickly, for example at low-rpm full throttle where the knock limit climbs steeply, the error between two cells can be large even if the cells themselves are set exactly right. That's why real tables use uneven axes: more columns and rows where a lot is happening.</p>
+    <p>The <b>Play route</b> button takes the engine through an acceleration and a cruise. Watch the cursor travel across the table. A tuner should always know when the engine uses a given cell while driving.</p>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>Changing one cell affects not just that point but the whole square around it, with decreasing weight. That's why neighbouring cells are tuned together, "smoothly". One outlier cell gives wrong values everywhere around it.</p></div>
+  </div>
+  <div class="quiz" data-quiz="7"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The ECU reads ignition (and everything else) from rpm × MAP tables.</li>
+    <li>It averages the four cells around the operating point, weighted by distance (bilinear interpolation).</li>
+    <li>Where the ideal value changes quickly you need a denser axis, and neighbouring cells must be tuned together.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-6"><span class="lab">Previous</span>6. Knock</a><a class="next" href="#fejezet-8"><span class="lab">Next</span>8. Camshafts and VVT</a></nav>
+</section>
+
+<!-- ============ CHAPTER 8 ============ -->
+<section data-view="fejezet-8" hidden>
+  <div class="eyebrow">Chapter 8 · new: camshaft, valve lift curve, variable valve timing (VVT)</div>
+  <h1>Camshafts and VVT</h1>
+  <div class="prose">
+    <p class="lede">The valves are pushed open by lobes on the camshaft. The camshaft turns at half crankshaft speed, so each valve opens once per cycle. The lobe's shape sets how far and how long the valve opens. How the camshaft is positioned relative to the crankshaft decides <b>when</b> it opens.</p>
+    <p>In chapter 2 you saw that with fixed timing the engine fills poorly at low rpm. <b>Variable valve timing</b> (VVT) is an oil-pressure actuator (a cam phaser) that rotates the camshaft relative to its drive sprocket while the engine runs. Duration and lift stay the same, but the whole curve slides earlier or later.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Cam lobes and valve lift curves</h3><div class="bar"><button class="btn" id="v-best">Best for this rpm</button><button class="btn" id="v-zero">Base timing (0°/0°)</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="v-ci">Intake cam</label><span class="val" id="v-civ"></span></div><input type="range" id="v-ci" min="0" max="50" step="1" value="0" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="v-ce">Exhaust cam</label><span class="val" id="v-cev"></span></div><input type="range" id="v-ce" min="0" max="40" step="1" value="0" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="v-rpm">Engine speed (WOT)</label><span class="val" id="v-rpmv"></span></div><input type="range" id="v-rpm" min="1000" max="7000" step="50" value="1500"></div>
+    </div>
+    <div class="split" style="grid-template-columns:minmax(0,0.7fr) minmax(0,1.3fr)">
+      <canvas class="cv" id="cCams" height="250" aria-label="Rotating cam lobes"></canvas>
+      <div><canvas class="cv" id="cLift" height="250" aria-label="Valve lift curves"></canvas>
+        <div class="legend"><span><i style="background:var(--exh)"></i>exhaust valve</span><span><i style="background:var(--afr)"></i>intake valve</span><span>faint: base timing (0°/0°)</span><span><i style="background:var(--warn)"></i>overlap</span></div></div>
+    </div>
+    <div class="tiles" id="v-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px">Volumetric efficiency at WOT</div><canvas class="cv" id="cVE8" height="220"></canvas>
+      <div class="legend"><span><i style="background:var(--muted)"></i>fixed timing (0°/0°)</span><span><i style="background:var(--cam)"></i>your setting, at every rpm</span><span><i style="background:var(--ink)"></i>dotted: best at every rpm</span></div></div>
+  </div>
+
+  <div class="prose">
+    <h2>The key moment: intake valve closing</h2>
+    <p>Of the four valve events, <b>intake valve closing</b> (IVC) affects filling the most. After bottom dead center the piston is already moving up. While the intake valve stays open, two things compete: the momentum of the incoming air keeps packing it in, and the rising piston pushes it back out.</p>
+    <ul>
+      <li><b>At low rpm</b> the air is slow and its momentum small, so the piston wins. With a late close, part of the charge gets pushed back. So here we <b>advance</b> the intake cam: the valve closes early and the air stays in.</li>
+      <li><b>At high rpm</b> the air is fast, and its momentum keeps pushing it in well after bottom dead center. Here a <b>late close</b> fills better, so we take intake advance out.</li>
+    </ul>
+    <p>Retarding the exhaust cam decides how long the exhaust valve stays open after top dead center. At full throttle a little retard helps, because the outgoing gas "scavenges" the cylinder. Together the two cams set the <b>overlap</b>, which is the topic of the next chapter.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like filling a bucket from a tap. If the water runs slowly, you have to shut it off early or the wave splashes back. With a strong jet it pays to keep it open a moment longer, because more is still coming.</p></div>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>VVT adds two more tables (intake and exhaust), also by rpm × MAP. At full throttle the goal is torque, as the VE curve above shows. At part load the goal is no longer filling but fuel economy and stable combustion; that's chapter 9. Careful: advancing the intake cam at low rpm traps more air, which <b>lowers the knock limit</b>. Always recheck ignition after changing cam timing.</p></div>
+  </div>
+  <div class="quiz" data-quiz="8"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>VVT rotates the camshaft. Valve duration and lift don't change, only timing.</li>
+    <li>Early intake closing fills better at low rpm, late closing at high rpm.</li>
+    <li>Advancing the intake cam at low rpm lowers the knock limit.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-7"><span class="lab">Previous</span>7. Your first table</a><a class="next" href="#fejezet-9"><span class="lab">Next</span>9. Overlap and internal EGR</a></nav>
+</section>
+
+<!-- ============ CHAPTER 9 ============ -->
+<section data-view="fejezet-9" hidden>
+  <div class="eyebrow">Chapter 9 · new: valve overlap, internal EGR, combustion stability</div>
+  <h1>Overlap and internal EGR</h1>
+  <div class="prose">
+    <p class="lede">Around top dead center both valves are open for a short time. At part load there is vacuum in the intake manifold, while the exhaust is at roughly atmospheric pressure. So during overlap some burned gas <b>flows back</b> into the cylinder and the intake, and is trapped for the next cycle. This is <b>internal exhaust gas recirculation</b> (internal EGR).</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Backflow during overlap</h3><div class="bar"><button class="btn" id="x-idle">Idle</button><button class="btn" id="x-cru">Cruise</button><button class="btn" id="x-wot">WOT</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="x-ci">Intake cam</label><span class="val" id="x-civ"></span></div><input type="range" id="x-ci" min="0" max="50" step="1" value="0" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="x-ce">Exhaust cam</label><span class="val" id="x-cev"></span></div><input type="range" id="x-ce" min="0" max="40" step="1" value="0" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="x-rpm">Engine speed</label><span class="val" id="x-rpmv"></span></div><input type="range" id="x-rpm" min="800" max="5000" step="50" value="2500"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="x-map">Load (MAP)</label><span class="val" id="x-mapv"></span></div><input type="range" id="x-map" min="25" max="100" step="1" value="50" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="split">
+      <canvas class="cv" id="cBack" height="250" aria-label="Exhaust gas backflow"></canvas>
+      <div><canvas class="cv" id="cCOV" height="250" aria-label="Cycle-to-cycle combustion variation"></canvas>
+        <div class="legend"><span>Each bar is the work of one combustion cycle. An even row: a smooth engine. Scattered, missing bars: a shaking, misfiring engine.</span></div></div>
+    </div>
+    <div class="tiles" id="x-tiles"></div>
+    <div><div class="lab" style="margin-bottom:4px" id="x-maplab">Fuel use vs. both cam settings</div><canvas class="cv" id="cBM" height="270"></canvas>
+      <div class="legend"><span>lighter: better</span><span>○ your setting</span><span>✕ best stable point</span><span style="color:var(--warn)">yellow veil: unstable combustion (COV &gt; 5%)</span></div></div>
+    <p class="note" style="margin:0">In this experiment the model always sets spark to the optimum for each cam setting, and the mixture is on target. So you only see the effect of cam timing.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Why is internal EGR good at part load?</h2>
+    <ul>
+      <li><b>Less pumping loss.</b> Burned gas fills part of the cylinder. For the same torque the throttle has to open further, vacuum is lower, and the piston has less to pull against (chapter 3).</li>
+      <li><b>Cooler combustion.</b> The burned gas doesn't burn again, it just dilutes. Less heat is lost to the walls and less nitrogen oxide (NOx) forms.</li>
+      <li><b>It also helps against knock.</b> A diluted charge is harder to autoignite.</li>
+    </ul>
+    <h2>So why not everywhere?</h2>
+    <p>A diluted charge <b>burns slower</b>, so it needs more advance (MBT rises). Past a certain point combustion becomes uneven from cycle to cycle and sometimes misfires. <b>COV</b> measures this (cycle-to-cycle variation in percent): below 3% the engine is smooth, above 5% it noticeably shakes.</p>
+    <p><b>At idle</b> vacuum is deepest and the fresh charge smallest, so even a little overlap means a lot of backflow. Keep cam timing close to base in the idle cells. <b>At full throttle</b> intake and exhaust pressures are nearly equal and there is hardly any backflow. There, cams are tuned for filling (chapter 8).</p>
+    <div class="callout why"><span class="lab">Why this matters for tuning</span><p>The cam tables serve two different goals: torque at full throttle, and economy at part load, within a stability limit. The transition between the two is gradual. If you add overlap, adjust ignition too, because internal EGR pushes MBT up.</p></div>
+  </div>
+  <div class="quiz" data-quiz="9"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>During overlap at part load, burned gas flows back: that's internal EGR.</li>
+    <li>Moderate internal EGR cuts pumping loss, fuel use and NOx, but raises MBT.</li>
+    <li>Too much internal EGR, especially at idle, makes combustion unstable (high COV).</li></ul></div>
+  <nav class="pager"><a href="#fejezet-8"><span class="lab">Previous</span>8. Camshafts and VVT</a><a class="next" href="#fejezet-10"><span class="lab">Next</span>10. The complete ECU</a></nav>
+</section>
+
+<!-- ============ CHAPTER 10 ============ -->
+<section data-view="fejezet-10" hidden>
+  <div class="eyebrow">Chapter 10 · new: all four tables together</div>
+  <h1>The complete ECU</h1>
+  <div class="prose">
+    <p class="lede">You know four tables: <b>mixture</b>, <b>intake cam</b>, <b>exhaust cam</b> and <b>ignition</b>. Each is arranged by rpm × MAP, and the ECU reads all of them at the same moment. The hard part is that they aren't independent: change one and the others' optimum moves.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>What affects what?</h3><span class="note">click any box</span></div>
+    <div class="tw" style="overflow-x:auto"><svg id="dep" viewBox="0 0 860 380" style="width:100%;min-width:640px;display:block" role="img" aria-label="Diagram of how the tables and engine properties connect"></svg></div>
+    <p class="note" id="dep-txt" style="margin:0;min-height:3em"></p>
+  </div>
+
+  <div class="prose">
+    <h2>Interaction lab</h2>
+    <p>Pick a cell, save a baseline, then change something. The cards show what moved, while the spark stays where it is. That is exactly what happens in real life when you change one table and leave the ignition table alone.</p>
+  </div>
+  <div class="bench">
+    <div class="bench-h"><h3>One cell, four tables</h3><div class="bar"><button class="btn" id="i-c1" aria-pressed="true">Low-rpm WOT 2000/100</button><button class="btn" id="i-c2" aria-pressed="false">Cruise 2500/50</button><button class="btn" id="i-c3" aria-pressed="false">High-rpm WOT 6000/100</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="i-afr">Mixture</label><span class="val" id="i-afrv"></span></div><input type="range" id="i-afr" min="11.5" max="15.5" step="0.1" value="12.8" style="accent-color:var(--exh)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="i-ci">Intake cam</label><span class="val" id="i-civ"></span></div><input type="range" id="i-ci" min="0" max="50" step="1" value="0" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="i-ce">Exhaust cam</label><span class="val" id="i-cev"></span></div><input type="range" id="i-ce" min="0" max="40" step="1" value="0" style="accent-color:var(--cam)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="i-adv">Ignition</label><span class="val" id="i-advv"></span></div><input type="range" id="i-adv" min="0" max="50" step="0.5" value="15"></div>
+    </div>
+    <div class="bar"><button class="btn primary" id="i-snap">Save baseline</button><button class="btn" id="i-fix">Set spark to new optimum</button><span class="note" id="i-snapinfo"></span></div>
+    <div class="tiles" id="i-tiles"></div>
+  </div>
+
+  <div class="prose">
+    <h2>Tuning order</h2>
+    <p>Because the tables interact, order matters. Tune ignition first and you start over after changing cam timing.</p>
+    <ol>
+      <li><b>Mixture.</b> Set the target AFR table: 14.7 at part load, 12.6–13.0 at full throttle. Mixture moves the knock limit, so it is the foundation.</li>
+      <li><b>Cam timing at full throttle.</b> Find maximum torque cell by cell, keeping spark safely a bit retarded meanwhile.</li>
+      <li><b>Cam timing at part load.</b> Find the best economy while keeping combustion stable, with little overlap at idle.</li>
+      <li><b>Ignition.</b> Move toward MBT cell by cell until it knocks. In knock-limited cells stop 2° below the limit.</li>
+      <li><b>Verification.</b> Go through the knock log, smooth outlier cells, and test on the road too, especially low-rpm, high-load points where lugging easily causes knock.</li>
+    </ol>
+    <h2>Data logging and the knock log</h2>
+    <p>Real tuning is built on measurements. The ECU or an external logger records which cell the engine was in, what lambda was, and whether the knock sensor fired. The <b>knock log</b> marks the cells where knock occurred. Fix those first. On the Tuning Bench a red mark in the table corner shows this.</p>
+    <div class="callout why"><span class="lab">Now for practice</span><p>The next chapter is the full Tuning Bench: 15 × 10 tables, a load dyno, dyno pulls and road driving. The base map is deliberately bad. You know everything you need to fix it.</p></div>
+  </div>
+  <div class="quiz" data-quiz="10"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The four tables interact: mixture and cam timing move MBT and the knock limit.</li>
+    <li>Order: mixture, cam timing, ignition, then verification with the log and on the road.</li>
+    <li>Whenever you change a table, recheck ignition.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-9"><span class="lab">Previous</span>9. Overlap and internal EGR</a><a class="next" href="#fejezet-11"><span class="lab">Next</span>11. Dyno and road: Tuning Bench</a></nav>
+</section>
+
+<!-- ============ CHAPTER 11 ============ -->
+<section data-view="fejezet-11" hidden>
+  <div class="eyebrow">Chapter 11 · practice: load dyno, dyno pulls and road</div>
+  <h1>Dyno and road: Tuning Bench</h1>
+  <div class="prose">
+    <p class="lede">Everything comes together here: four 15 × 10 tables, a load dyno, dyno pulls and a car to try your map on the road. The base map is deliberately bad. It knocks, the cams sit at base timing, and the mixture is off target.</p>
+    <h2>Suggested run</h2>
+    <ol>
+      <li><b>Mixture:</b> on the Mixture tab set the part-load rows to 14.7 and the 95–100 kPa rows to 12.6–13.0 (chapter 4).</li>
+      <li><b>Cams at full throttle:</b> on the Intake and Exhaust VVT tabs, at the "High WOT" and "Low WOT" points, the cam map shows where torque rises (chapter 8).</li>
+      <li><b>Cams at part load:</b> add overlap in cruise cells for better economy, keep COV under 3% at idle (chapter 9).</li>
+      <li><b>Ignition:</b> sweep toward MBT cell by cell; in knock-limited cells stop 2° below the limit (chapters 5–6). Turn on the Error map only at the end, to check.</li>
+      <li><b>Road:</b> switch to Road mode and floor it in 6th from 50 km/h. If the knock log shows red corners, fix the low-rpm, high-load cells (chapter 10).</li>
+    </ol>
+    <p class="note">The chapter is marked done once you complete at least 3 tasks in the Tuning status panel.</p>
+  </div>
+  <div id="pad">
+<div class="wrap">
+
+<section class="panel controls" aria-label="Operating point">
+  <div class="ctl">
+    <span class="lab">Mode</span>
+    <div class="bar" style="margin:0"><button class="btn" id="mBench" aria-pressed="true">Load dyno</button><button class="btn" id="mRoad" aria-pressed="false">Road</button></div>
+  </div>
+  <div class="ctl">
+    <div class="row"><label class="lab" for="rpm" id="rpmlab">Engine speed</label><span class="val" id="rpmv">3000 <small>1/min</small></span></div>
+    <input type="range" id="rpm" min="800" max="7500" step="50" value="3000">
+  </div>
+  <div class="ctl">
+    <div class="row"><label class="lab" for="pedal">Pedal / throttle</label><span class="val" id="pedalv">25 <small>%</small></span></div>
+    <input type="range" id="pedal" min="0" max="100" step="1" value="25">
+  </div>
+  <div class="ctl">
+    <div class="row"><label class="lab" for="iat">Intake air temp.</label><span class="val" id="iatv">30 <small>°C</small></span></div>
+    <input type="range" id="iat" min="0" max="60" step="1" value="30">
+  </div>
+  <div class="ctl">
+    <label class="lab" for="oct">Fuel</label>
+    <select id="oct"><option value="95">95 RON</option><option value="98">98 RON</option><option value="100">100 RON</option></select>
+  </div>
+  <div class="ctl" id="benchOps">
+    <span class="lab">Quick operating points</span>
+    <div class="bar" style="margin:0">
+      <button class="btn" data-op="800,0">Idle</button>
+      <button class="btn" data-op="2500,15">Cruise</button>
+      <button class="btn" data-op="2000,100">Low WOT</button>
+      <button class="btn" data-op="6500,100">High WOT</button>
+    </div>
+  </div>
+  <div class="ctl" id="roadGear" hidden>
+    <span class="lab">Gear</span>
+    <div class="bar" style="margin:0" id="gears"></div>
+  </div>
+  <div class="ctl" id="roadGrade" hidden>
+    <div class="row"><label class="lab" for="grade">Grade</label><span class="val" id="gradev">0 <small>%</small></span></div>
+    <input type="range" id="grade" min="-6" max="10" step="1" value="0">
+  </div>
+  <div class="ctl" id="roadAct" hidden>
+    <span class="lab">Driving</span>
+    <div class="bar" style="margin:0"><button class="btn" id="brake">Brake (hold)</button><button class="btn" id="stop">Stop</button></div>
+    <span class="muted" style="font-size:12px" id="roadmsg"><span class="kbd">W</span>/<span class="kbd">S</span> throttle · <span class="kbd">Q</span>/<span class="kbd">E</span> shift · <span class="kbd">Space</span> brake</span>
+  </div>
+</section>
+
+<section class="readouts" id="readouts" aria-label="Live values"></section>
+
+<section class="panel" id="roadPanel" hidden>
+  <div class="chead"><h2>Drive log</h2><span class="muted mono" style="font-size:12px" id="roadinfo"></span></div>
+  <canvas class="chart" id="cRoad" height="190"></canvas>
+  <div class="legend"><span><i style="background:var(--ign)"></i>engine speed (rpm)</span><span><i style="background:var(--afr)"></i>speed (km/h, right axis)</span><span><i style="background:var(--muted)"></i>band: pedal</span><span style="color:var(--bad)">● knock</span><span>The black trace on the table is the path of the last 8 seconds.</span></div>
+</section>
+
+<div class="main">
+  <div class="col">
+    <section class="panel" aria-label="ECU tables">
+      <div class="chead"><h2>ECU tables</h2><span class="muted" style="font-size:12px" id="tblhint">Row: MAP (kPa) · Column: engine speed (rpm)</span></div>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="bar">
+        <button class="btn" id="bminus" title="Decrease (−)">− step</button>
+        <button class="btn" id="bplus" title="Increase (+)">+ step</button>
+        <span class="muted mono" id="stepinfo" style="font-size:12px"></span>
+        <span class="sep"></span>
+        <input type="number" id="cellval" step="any" aria-label="Value for the selected cells">
+        <button class="btn primary" id="bset">Set</button>
+        <button class="btn" id="bsmooth">Smooth</button>
+        <button class="btn" id="bundo">Undo</button>
+        <span class="sep"></span>
+        <button class="btn" id="bhint" aria-pressed="false">Error map</button>
+        <button class="btn" id="bideal">Fill selection with optimum</button>
+        <button class="btn danger" id="breset">Base map</button>
+      </div>
+      <div class="tblwrap" id="tblwrap" tabindex="0" aria-label="Editable table"><div class="cursor" id="cursor"></div><canvas class="trail" id="trail"></canvas><table class="map" id="map"></table></div>
+      <div class="axisnote">
+        <span>Click or drag to select · <span class="kbd">+</span>/<span class="kbd">−</span> step (Shift ×5) · arrows · number + <span class="kbd">Enter</span> · <span class="kbd">⌘/Ctrl Z</span> · double-click: move operating point here</span>
+        <span id="legendtxt"></span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Progress">
+      <div class="chead"><h2>Tuning status</h2><span class="muted" style="font-size:12px">measured against the model's hidden optimum</span></div>
+      <div class="scores" id="scores"></div>
+      <div class="lab" style="margin-bottom:6px">Tasks</div>
+      <ul class="missions" id="missions"></ul>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="panel">
+      <div class="chead"><h2>What's happening now?</h2></div>
+      <ul class="insights" id="insights"></ul>
+    </section>
+    <section class="panel">
+      <div class="chead"><h2>Spark sweep</h2><span class="muted mono" style="font-size:12px" id="sweepinfo"></span></div>
+      <canvas class="chart" id="cSweep" height="260"></canvas>
+      <div class="legend"><span><i style="background:var(--ign)"></i>torque</span><span><i style="background:var(--muted)"></i>EGT (right axis)</span><span><i style="background:var(--bad)"></i>knock zone</span><span>● table value</span></div>
+    </section>
+    <section class="panel">
+      <div class="chead"><h2>Cam map</h2><span class="muted mono" style="font-size:12px" id="caminfo"></span></div>
+      <canvas class="chart" id="cCam" height="270"></canvas>
+      <div class="legend"><span>○ table setting</span><span>✕ best at this point</span><span>hatching: knocks with the table's spark</span></div>
+    </section>
+    <section class="panel">
+      <div class="chead"><h2>Pedal → load</h2><span class="muted mono" style="font-size:12px">MAP vs. pedal</span></div>
+      <canvas class="chart" id="cPedal" height="200"></canvas>
+      <div class="legend" id="pedalLegend"></div>
+    </section>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="chead"><h2>Dyno pull</h2><div class="bar" style="margin:0"><button class="btn" id="dwot" aria-pressed="true">WOT</button><button class="btn" id="dcur" aria-pressed="false">Current pedal</button></div></div>
+  <div class="muted mono" style="font-size:12px;margin:-2px 0 8px" id="dynoinfo"></div>
+  <canvas class="chart" id="cDyno" height="300"></canvas>
+  <div class="legend"><span><i style="background:var(--ign)"></i>torque (Nm) – your map</span><span><i style="background:var(--afr)"></i>power (kW) – your map</span><span><i style="background:var(--muted)"></i>dashed: optimal map</span><span style="color:var(--bad)">● knock</span></div>
+</section>
+
+<footer>A simplified physical model for practice: the curve shapes and the direction of every effect are realistic, but the numbers describe a made-up 2.0-litre engine and must not be used to tune a real one. Tables are stored in your browser.</footer>
+</div>
+  </div>
+  <nav class="pager"><a href="#fejezet-10"><span class="lab">Previous</span>10. The complete ECU</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+</section>
+
+</main>
+</div>
+<script src="../js/i18n.js"></script>
+<script src="../js/i18n/en.js"></script>
+<script src="../js/engine.js"></script>
+<script src="../js/course.js"></script>
+<script src="../js/pad.js"></script>
+</body>
+</html>
