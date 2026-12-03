@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: chapter 1</a><span class="note">Builds on the basics course. Your progress is kept in this browser.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first three parts, twelve chapters, are ready: measurement and feedback, transients and controllers, edge cases and hardware. The next part covers four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first three parts and the first two engines of part IV are ready. Part IV covers four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">The engine we work with</span><p>Parts I–III use the same 2.0-litre four-cylinder engine as the basics. The new model gives exactly the same results at steady state, but it also simulates over time: the manifold fills, fuel sticks to the port walls, the lambda sensor lags and the controllers react.</p></div>
 </section>
 
@@ -187,7 +187,7 @@
     <p>At 2000 m the air pressure is about 80 kPa, and the engine gets less air. The MAP sensor sees this, and the MAF measures it. Alpha-N only knows throttle angle and rpm, so it assumes sea-level air and runs rich. That is why alpha-N engines always get barometric and temperature corrections.</p>
     <h2>Pulsation</h2>
     <p>At low rpm and full throttle, strong pressure waves run through the intake, and some air even flows back past the sensor. The MAF counts that as well and over-reads. That is why MAF cars have a separate correction for this region.</p>
-    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Load measurement decides what you tune. With speed density it is the VE table, with a MAF it is the sensor curve, with alpha-N it is an rpm × throttle angle table. Many factory ECUs blend them. In part IV you will see all three: the K20 is speed density, the MX-5 NB is MAF from the factory, the S54 is alpha-N, and the LS3 uses a MAF and a VE table together.</p></div>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Load measurement decides what you tune. With speed density it is the VE table, with a MAF it is the sensor curve, with alpha-N it is an rpm × throttle angle table. Many factory ECUs blend them. In part IV you will see all three: the K20 is speed density, the MX-5 NB is MAF from the factory, the S54 has individual throttle bodies, where the factory DME uses throttle angle together with an air-mass meter, and the LS3 uses a MAF and a VE table together.</p></div>
   </div>
   <div class="quiz" data-quiz="3"></div>
   <div class="learned"><span class="lab">What you learned</span><ul>
@@ -594,7 +594,7 @@
     <h2>Variable intake</h2>
     <p>One runner length only helps in one rpm range. So many engines use two lengths: a long runner at low rpm, and a flap that switches to a shorter path higher up. BMW's DISA, Mazda's VICS and Honda's IAB all do this. The right switch point is where the two torque curves cross. Pick it wrong, and the curve is left with a hole.</p>
     <h2>The exhaust</h2>
-    <p>The same thing happens in reverse in the exhaust primaries: the pressure wave that starts when the exhaust valve opens reflects at the collector and comes back as a rarefaction. If it reaches the valve during overlap, it pulls out the remaining burnt gas and the fresh charge comes in more easily. That is why 4-2-1 headers (such as on the MX-5 ND) are so long and winding.</p>
+    <p>The same thing happens in reverse in the exhaust primaries: the pressure wave that starts when the exhaust valve opens reflects at the collector and comes back as a rarefaction. If it reaches the valve during overlap, it pulls out the remaining burnt gas and the fresh charge comes in more easily. That is why tuned 4-2-1 headers are so long and winding.</p>
     <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Swap the intake manifold, the headers or the airbox, and the shape of the VE curve changes: the old VE table, and even the cam optimum, shift. Resonance explains why a VE table is not a smooth hill, and why after a hardware change you need to go round the chapter 4 loop again.</p></div>
   </div>
   <div class="quiz" data-quiz="12"></div>
@@ -603,7 +603,86 @@
     <li>A longer runner helps at lower rpm, a shorter one at higher rpm.</li>
     <li>A variable intake switches between two lengths; the right switch point is where the curves cross.</li>
     <li>After a pipe change, the VE table and the cam timing need retuning.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-11"><span class="lab">Previous</span>11. Injectors</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+  <nav class="pager"><a href="#fejezet-11"><span class="lab">Previous</span>11. Injectors</a><a class="next" href="#fejezet-13"><span class="lab">Next</span>13. Honda K20</a></nav>
+</section>
+
+<!-- ============ CHAPTER 13 ============ -->
+<section data-view="fejezet-13" hidden>
+  <div class="eyebrow">Chapter 13 · part IV, first engine: Honda K20A2</div>
+  <h1>Honda K20: VTEC and VTC</h1>
+  <div class="prose">
+    <p class="lede">The K20A2 powers the Acura RSX Type-S and the European Civic Type R: 2.0 litres, 86 × 86 mm, 11.0:1 compression, 200 hp at 7400 rpm and 193 Nm at 6000, with a 7900 rpm redline. What makes it special is i-VTEC: the intake camshaft carries <b>two cam profiles</b>, and intake-side <b>VTC</b> keeps adjusting the cam timing as it runs.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like a bicycle with two chainrings. One pulls well at low speed, the other spins well at high speed, and the right moment to change is where both give the same push. Change too early and there is a hole in the acceleration; too late and you lose the top end.</p></div>
+    <h2>Two profiles, two sets of tables</h2>
+    <p>The low cam fills well at low rpm, the high cam (longer opening, more lift) up top. VTEC uses an oil-pressure-driven pin to lock the rocker arms together and switch to the high profile. Because the engine breathes differently on each profile, Honda's ECU, and the Hondata or KTuner software too, keeps <b>separate VE, spark and mixture tables</b> for each. The tuner has to set up both, and choose the rpm at which to switch.</p>
+    <p>The engine runs on speed density (chapter 3), so both VE tables can be tuned with the method from chapter 4: one from the low-cam log rows and one from the high-cam rows.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>VTEC switchover at full throttle</h3>
+      <div class="bar"><button class="btn" id="l13-copy" aria-pressed="true">High-cam VE table: copy of the low one</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l13-sw">VTEC switchover</label><span class="val" id="l13-swv"></span></div><input type="range" id="l13-sw" min="3500" max="7600" step="100" value="4200" style="accent-color:var(--exh)"></div>
+    </div>
+    <div class="tiles" id="l13-tiles"></div>
+    <canvas class="cv" id="l13-cv" height="420" aria-label="Torque and lambda at full throttle with VTEC switchover"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>dashed: low cam</span><span><i style="background:var(--exh)"></i>dashed: high cam</span><span><i style="background:var(--good)"></i>the engine, with your switch point</span><span><i style="background:var(--ign)"></i>lambda at full throttle</span></div>
+    <p class="note">The switch point is deliberately too early, and the high-cam VE table is a copy of the low-cam one. This is a common starting point when someone has only tuned one of the tables. Find the right switch point, then see what happens to the mixture once the high-cam table is right as well.</p>
+  </div>
+
+  <div class="prose">
+    <h2>VTC: the third dimension</h2>
+    <p>VTC rotates the intake camshaft between 0 and about 50°. This is what you saw in chapter 8 of the basics: close the intake valve early at low rpm and full throttle, later up top. On the K20 this applies separately to each cam profile, so in Hondata-style software the spark table also comes in several copies, one per cam angle.</p>
+    <h2>High rpm</h2>
+    <p>The K20 still breathes well around 8000. Up there spark has little time, so the knock limit is usually not the problem at the top, but friction and the limits of the valvetrain are. The rev limit (8250) is set by the valve springs and the con-rods, not by the calibration: raise it only with hardware changes.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>The famous "VTEC kick" is largely a tuning fault: if the two curves do not meet where the switch is, torque jumps. A well-tuned K20 has a smooth torque curve across the switch. In the log, rows from each profile must always be analysed separately, or the errors of the two VE tables get mixed together.</p></div>
+  </div>
+  <div class="quiz" data-quiz="13"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The K20 runs two cam profiles, each with its own VE, spark and mixture tables.</li>
+    <li>The right place for the VTEC switch is where the two torque curves cross.</li>
+    <li>If the high-cam VE table is wrong, the mixture drifts after the switch.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-12"><span class="lab">Previous</span>12. Intake and exhaust resonance</a><a class="next" href="#fejezet-14"><span class="lab">Next</span>14. Mazda MX-5 (NB)</a></nav>
+</section>
+
+<!-- ============ CHAPTER 14 ============ -->
+<section data-view="fejezet-14" hidden>
+  <div class="eyebrow">Chapter 14 · part IV, second engine: Mazda BP-Z3</div>
+  <h1>Mazda MX-5 (NB): from MAF to speed density</h1>
+  <div class="prose">
+    <p class="lede">The NB2 MX-5's 1.8-litre BP-Z3 has an 83 × 85 mm bore and stroke, 10.0:1 compression, 146 hp at 7000 rpm and 168 Nm at 5000, with variable intake cam timing (S-VT). The factory ECU uses a mass air flow sensor (MAF). These cars are often moved onto a standalone ECU (such as MegaSquirt or Speeduino), which, unlike the factory ECU, works on speed density.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like baking with a measuring cup instead of scales. The recipe is in grams, the cup measures volume. You have to convert, and for that you need to know how much a cup of flour weighs. The VE table is exactly that conversion.</p></div>
+    <h2>Why can't you just swap it over?</h2>
+    <p>The factory MAF ECU has no VE table: it measures the air rather than estimating it. A standalone ECU, though, needs a VE table. Start from an empty or guessed table and the engine runs badly, and it takes many laps to put right with the chapter 4 method. There is a smarter way: <b>log with the factory car</b>. The log contains the measured air, MAP and rpm, and from those you can calculate the VE for each cell:</p>
+    <div class="eq">VE = measured air / (air density · displacement · rpm/120 · MAP/100)</div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Moving to a standalone ECU</h3>
+      <div class="bar"><button class="btn primary" id="l14-maf">1. Log with the factory ECU</button><button class="btn" id="l14-flat">or: start from a guessed table</button><button class="btn" id="l14-drive">2. Lap on the standalone ECU</button><button class="btn" id="l14-apply">Apply suggestion</button><button class="btn danger" id="l14-reset">Start over</button></div></div>
+    <div class="tiles" id="l14-tiles"></div>
+    <div class="tw"><table class="vegrid" id="l14-grid"></table></div>
+    <div class="legend" id="l14-legend"></div>
+    <p class="note" id="l14-hist"></p>
+  </div>
+
+  <div class="prose">
+    <h2>What the MAF log cannot tell you</h2>
+    <ul>
+      <li><b>Uncovered cells.</b> Where you never drove with the factory car, there is no data. These have to be filled in from their neighbours and then checked with lambda.</li>
+      <li><b>The MAF's own errors.</b> At low rpm and full throttle the MAF over-reads because of pulsation (chapter 3), and that goes into the VE table too. That is why lambda refinement is needed after the first standalone lap.</li>
+      <li><b>Different hardware.</b> If the intake or air filter changes along with the ECU swap, the factory log no longer describes the engine you have now.</li>
+    </ul>
+    <h2>The missing pieces</h2>
+    <p>On a standalone ECU you also have to set up idle control, cold-start enrichment, wall-film compensation and injector data. The factory ECU knew all of these. They are covered in chapters 2–3, 5, 8–9 and 11, and every one of them comes up in a swap.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>A good starting table saves hours on the dyno or on the road. The factory log is the best source you can get before a swap: it is free, and it measures how the engine really breathes. After that, lambda refinement only has to correct the last few percent.</p></div>
+  </div>
+  <div class="quiz" data-quiz="14"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The factory NB measures with a MAF; most standalone ECUs use speed density, which needs a VE table.</li>
+    <li>From a log made with the factory ECU you can calculate the VE for each cell.</li>
+    <li>Uncovered cells have to be filled in, then refined with lambda.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-13"><span class="lab">Previous</span>13. Honda K20</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
 </section>
 
 </main>

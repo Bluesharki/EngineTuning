@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első három rész, tizenkét fejezet már kész: mérés és visszacsatolás, tranziensek és szabályzók, peremhelyzetek és hardver. A következő rész négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első három rész és a IV. rész első két motorja már kész. A IV. rész négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">A motor, amivel dolgozunk</span><p>Az I–III. részben ugyanaz a 2,0 literes négyhengeres szívómotor jár, mint az alapokban. Az új modell állandósult állapotban pontosan ugyanazt adja, de már időben is szimulál: töltődik a szívócső, a benzin a falra tapad, a lambdaszonda késik, a szabályzók reagálnak.</p></div>
 </section>
 
@@ -187,7 +187,7 @@
     <p>2000 méteren a levegő nyomása kb. 80 kPa, a motor kevesebb levegőt kap. A MAP-szenzor ezt látja, a MAF is méri. Az alfa-N viszont csak a szelepszöget és a fordulatot ismeri, ezért a tengerszinti levegőmennyiséggel számol, és dús keveréket ad. Az alfa-N motorok ezért mindig kapnak légköri nyomás- és hőmérsékletkorrekciót.</p>
     <h2>Pulzálás</h2>
     <p>Alacsony fordulaton, teljes gázon a szívócsőben erős nyomáshullámok járnak, a levegő egy része vissza is áramlik a szenzoron. A MAF ezt is beszámolja, és túlmér. Ezért van MAF-os autókban külön korrekció erre a tartományra.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A terhelésmérés határozza meg, mit hangolsz. Speed densitynél a VE-táblát, MAF-nál a szenzor görbéjét, alfa-N-nél egy fordulat × szelepszög táblát. Sok gyári ECU keveri is őket. A IV. részben mind a hármat látni fogod: a K20 speed density, az MX-5 NB gyárilag MAF-os, az S54 alfa-N, az LS3 pedig MAF-ot és VE-táblát használ együtt.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A terhelésmérés határozza meg, mit hangolsz. Speed densitynél a VE-táblát, MAF-nál a szenzor görbéjét, alfa-N-nél egy fordulat × szelepszög táblát. Sok gyári ECU keveri is őket. A IV. részben mind a hármat látni fogod: a K20 speed density, az MX-5 NB gyárilag MAF-os, az S54 egyedi pillangós, ahol a gyári DME a szelepszöget a légtömegmérővel együtt használja, az LS3 pedig MAF-ot és VE-táblát használ együtt.</p></div>
   </div>
   <div class="quiz" data-quiz="3"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
@@ -594,7 +594,7 @@
     <h2>Változó szívócső</h2>
     <p>Egy csőhossz csak egy fordulattartományban segít. Sok motor ezért két hosszt használ: alul egy hosszú csövet, felül egy csapóval átkapcsol egy rövidebb útra. A BMW DISA, a Mazda VICS vagy a Honda IAB mind ezt csinálja. A jó átkapcsolási pont ott van, ahol a két nyomatékgörbe keresztezi egymást. Ha rosszul választod meg, a görbén lyuk marad.</p>
     <h2>A kipufogó</h2>
-    <p>A kipufogó-leömlőben ugyanez fordítva történik: a kipufogószelep nyitásakor kiinduló túlnyomás-hullám a gyűjtőnél visszaverődik, és ritkulásként jön vissza. Ha az átfedés idejére ér a szelephez, kiszívja a maradék égett gázt, és a friss töltet könnyebben jön be. A 4-2-1 leömlők (például az MX-5 ND-n) ezért olyan hosszúak és kanyargósak.</p>
+    <p>A kipufogó-leömlőben ugyanez fordítva történik: a kipufogószelep nyitásakor kiinduló túlnyomás-hullám a gyűjtőnél visszaverődik, és ritkulásként jön vissza. Ha az átfedés idejére ér a szelephez, kiszívja a maradék égett gázt, és a friss töltet könnyebben jön be. A hangolt 4-2-1 leömlők ezért olyan hosszúak és kanyargósak.</p>
     <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ha szívócsövet, leömlőt vagy légszűrőházat cserélnek, a VE-görbe alakja megváltozik, és a régi VE-tábla, sőt a vezérlés optimuma is elmozdul. A rezonancia megmagyarázza, miért nem egy sima domb a VE-tábla, és miért kell egy hardvercsere után újra végigmenni a 4. fejezet körén.</p></div>
   </div>
   <div class="quiz" data-quiz="12"></div>
@@ -603,7 +603,86 @@
     <li>Hosszabb cső alacsonyabb, rövidebb magasabb fordulaton segít.</li>
     <li>A változó szívócső két hossz között vált; az átkapcsolás a görbék metszéspontjában jó.</li>
     <li>Csőcsere után a VE-tábla és a vezérlés is újrahangolást kér.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-11"><span class="lab">Előző</span>11. Injektorok</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+  <nav class="pager"><a href="#fejezet-11"><span class="lab">Előző</span>11. Injektorok</a><a class="next" href="#fejezet-13"><span class="lab">Következő</span>13. Honda K20</a></nav>
+</section>
+
+<!-- ============ 13. FEJEZET ============ -->
+<section data-view="fejezet-13" hidden>
+  <div class="eyebrow">13. fejezet · IV. rész, első motor: Honda K20A2</div>
+  <h1>Honda K20: VTEC és VTC</h1>
+  <div class="prose">
+    <p class="lede">A K20A2 az Acura RSX Type-S és az európai Civic Type R motorja: 2,0 liter, 86 × 86 mm, 11,0:1 kompresszió, 200 hp 7400/min-en és 193 Nm 6000-en, 7900-as piros mezővel. A különlegessége az i-VTEC: a szívó vezérműtengelyen <b>két bütyökprofil</b> van, és a szívóoldali <b>VTC</b> közben folyamatosan állítja a vezérlést.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy kerékpár két lánckerékkel. Az egyik alul húz jól, a másik felül pörög jól, és a jó váltási pont ott van, ahol a kettő ugyanannyit ad. Korán váltva lyuk lesz a gyorsulásban, későn váltva elvész a felső tartomány.</p></div>
+    <h2>Két profil, két táblakészlet</h2>
+    <p>A kis bütyök alacsony fordulaton tölt jól, a nagy (hosszabb nyitású, nagyobb emelésű) bütyök felül. A VTEC egy olajnyomással mozgatott csappal köti össze a himbákat, és átvált a nagy profilra. Mivel a két profillal a motor másképp lélegzik, a Honda ECU-ja, és a Hondata vagy a KTuner szoftvere is, <b>külön VE-, gyújtás- és keveréktáblát</b> tart mindkét profilhoz. A hangoló dolga mindkettőt beállítani, és megválasztani az átkapcsolás fordulatát.</p>
+    <p>A motor speed densityvel dolgozik (3. fejezet), ezért mindkét VE-táblát a 4. fejezet módszerével lehet hangolni: külön a kis bütyökös és külön a nagy bütyökös naplósorokból.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>VTEC-átkapcsolás teljes gázon</h3>
+      <div class="bar"><button class="btn" id="l13-copy" aria-pressed="true">Nagy bütyök VE-táblája: a kicsi másolata</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l13-sw">VTEC-átkapcsolás</label><span class="val" id="l13-swv"></span></div><input type="range" id="l13-sw" min="3500" max="7600" step="100" value="4200" style="accent-color:var(--exh)"></div>
+    </div>
+    <div class="tiles" id="l13-tiles"></div>
+    <canvas class="cv" id="l13-cv" height="420" aria-label="Nyomaték és lambda teljes gázon, VTEC-átkapcsolással"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>szaggatott: kis bütyök</span><span><i style="background:var(--exh)"></i>szaggatott: nagy bütyök</span><span><i style="background:var(--good)"></i>a motor, a te átkapcsolásoddal</span><span><i style="background:var(--ign)"></i>lambda teljes gázon</span></div>
+    <p class="note">Az átkapcsolás szándékosan túl korán van, és a nagy bütyök VE-táblája a kicsi másolata. Ez gyakori kiindulás, ha valaki csak az egyik táblát hangolta. Keresd meg a jó átkapcsolási pontot, aztán nézd meg, mit tesz a keverékkel, ha a nagy bütyök táblája is rendben van.</p>
+  </div>
+
+  <div class="prose">
+    <h2>VTC: a harmadik dimenzió</h2>
+    <p>A VTC 0 és kb. 50° között forgatja a szívó vezérműtengelyt. Ez ugyanaz, amit az alapok 8. fejezetében láttál: alul és teljes gázon korán zárjon a szívószelep, felül később. A K20-nál ez mindkét bütyökprofilra külön érvényes, ezért a Hondata-féle szoftverekben a gyújtástábla is több, vezérlésszög szerinti példányban van meg.</p>
+    <h2>Magas fordulat</h2>
+    <p>A K20 8000 körül is jól tölt. Ott a gyújtásnak kevés idő jut, a kopogási határ felül általában nem gond, de a súrlódás és a szelepvezérlés határai igen. A fordulatkorlát (8250) a szeleprugók és a hajtókarok határa, nem a hangolásé: ezt csak hardvercserével érdemes emelni.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A „VTEC beránt” élmény jó részben hangolási hiba: ha a két görbe nem ott találkozik, ahol a váltás van, a nyomaték ugrik. A jól hangolt K20 nyomatékgörbéje a váltásnál sima. A naplóban a két profil sorait mindig külön kell elemezni, különben a két VE-tábla hibái összemosódnak.</p></div>
+  </div>
+  <div class="quiz" data-quiz="13"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A K20 két bütyökprofillal dolgozik; mindkettőhöz külön VE-, gyújtás- és keveréktábla tartozik.</li>
+    <li>A VTEC-átkapcsolás jó helye a két nyomatékgörbe metszéspontja.</li>
+    <li>Ha a nagy bütyök VE-táblája rossz, a keverék a váltás után elcsúszik.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-12"><span class="lab">Előző</span>12. Szívó- és kipufogó-rezonancia</a><a class="next" href="#fejezet-14"><span class="lab">Következő</span>14. Mazda MX-5 (NB)</a></nav>
+</section>
+
+<!-- ============ 14. FEJEZET ============ -->
+<section data-view="fejezet-14" hidden>
+  <div class="eyebrow">14. fejezet · IV. rész, második motor: Mazda BP-Z3</div>
+  <h1>Mazda MX-5 (NB): MAF-ról speed densityre</h1>
+  <div class="prose">
+    <p class="lede">Az NB2-es MX-5 1,8 literes BP-Z3 motorja 83 × 85 mm-es, 10,0:1 kompressziójú, 146 hp 7000-en és 168 Nm 5000-en, szívóoldali változó vezérléssel (S-VT). A gyári ECU légtömegmérővel (MAF) dolgozik. Ezeket az autókat gyakran standalone ECU-ra (például MegaSquirt vagy Speeduino) teszik át, és az a gyári ECU-val ellentétben speed densityvel számol.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint amikor a régi mérleg helyett mérőpoharat használsz a sütéshez. A recept grammban van, a pohár térfogatot mér. Át kell számolnod, és ehhez tudnod kell, mennyit nyom egy pohár liszt. A VE-tábla pontosan ez az átváltás.</p></div>
+    <h2>Miért nem lehet egyszerűen átrakni?</h2>
+    <p>A gyári MAF-os ECU-nak nincs VE-táblája: a levegőt méri, nem becsüli. A standalone ECU-nak viszont VE-tábla kell. Ha üres vagy becsült táblával indulsz, a motor rosszul jár, és sok kör kell, mire a 4. fejezet módszerével rendbe jön. Van egy okosabb út: <b>a gyári autóval naplózni</b>. A napló a mért levegőt, a MAP-ot és a fordulatot is tartalmazza, és ebből cellánként kiszámolható a VE:</p>
+    <div class="eq">VE = mért levegő / (levegősűrűség · lökettérfogat · fordulat/120 · MAP/100)</div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Átállás standalone ECU-ra</h3>
+      <div class="bar"><button class="btn primary" id="l14-maf">1. Napló a gyári ECU-val</button><button class="btn" id="l14-flat">vagy: becsült táblával kezdek</button><button class="btn" id="l14-drive">2. Kör a standalone ECU-val</button><button class="btn" id="l14-apply">Javaslat beírása</button><button class="btn danger" id="l14-reset">Újra</button></div></div>
+    <div class="tiles" id="l14-tiles"></div>
+    <div class="tw"><table class="vegrid" id="l14-grid"></table></div>
+    <div class="legend" id="l14-legend"></div>
+    <p class="note" id="l14-hist"></p>
+  </div>
+
+  <div class="prose">
+    <h2>Amit a MAF-os napló nem tud</h2>
+    <ul>
+      <li><b>Le nem fedett cellák.</b> Ahol a gyári autóval nem jártál, ott nincs adat. Ezeket a szomszédokból kell kitölteni, és utána lambdával ellenőrizni.</li>
+      <li><b>A MAF saját hibái.</b> Alacsony fordulaton, teljes gázon a pulzálás miatt a MAF túlmér (3. fejezet), és ez a VE-táblába is bekerül. Ezért kell az első standalone kör után a lambdás finomítás.</li>
+      <li><b>Más hardver.</b> Ha az átállással együtt szívócső vagy légszűrő is változik, a gyári napló már nem a mostani motorról szól.</li>
+    </ul>
+    <h2>A hiányzó dolgok</h2>
+    <p>Egy standalone ECU-ban az alapjárat-szabályzást, a hidegindítási dúsítást, a falfilm-kompenzációt és az injektoradatokat is be kell állítani. A gyári ECU ezeket mind tudta. Ez a 2–3., 5., 8–9. és 11. fejezet anyaga, egy átállásnál mind előkerül.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy jó kiinduló tábla órákat spórol a fékpadon vagy az úton. A gyári napló a legjobb forrás, amit egy átállás előtt szerezhetsz: ingyen van, és a motor valódi légzését méri. Utána a lambdás finomítás már csak a maradék néhány százalékot igazítja.</p></div>
+  </div>
+  <div class="quiz" data-quiz="14"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A gyári NB MAF-fal mér; a standalone ECU-k többsége speed densityvel számol, ehhez VE-tábla kell.</li>
+    <li>A gyári ECU-val készült naplóból cellánként kiszámolható a VE.</li>
+    <li>A le nem fedett cellákat ki kell tölteni, utána lambdával finomítani.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-13"><span class="lab">Előző</span>13. Honda K20</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
 </section>
 
 </main>

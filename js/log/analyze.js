@@ -71,6 +71,43 @@
     return { cells: out, used, total: rows.length, rms: sumW ? Math.sqrt(sumE2 / sumW) : null, opt };
   }
 
+  /*
+   * VE-tábla MAF-naplóból (MAF → speed density átálláshoz) / VE table from a MAF log
+   * VE = mért levegő / (levegősűrűség · lökettérfogat · n/120 · MAP/100). Ugyanazokkal a szűrőkkel, mint az analyze().
+   * o: { disp (l), iat (°C) }
+   */
+  function veFromMaf(log, axes, o) {
+    const X = log.idx, rows = log.rows, R = axes.rax, M = axes.max;
+    const opt = Object.assign({ settle: 0.5, dmap: 25, drpm: 600, ectMin: 70, iat: 30 }, o);
+    const dens = 1.204 * 293 / (opt.iat + 273);
+    const cells = M.map(() => R.map(() => ({ sw: 0, sv: 0 })));
+    for (let i = 1; i < rows.length - 1; i++) {
+      const r = rows[i], t = r[X.time_s], N = r[X.rpm], MAP = r[X.map_kpa];
+      if (N < 600 || (X.fuel_cut != null && r[X.fuel_cut]) || (X.ect_c != null && r[X.ect_c] < opt.ectMin)) continue;
+      let lo = Infinity, hi = -Infinity;
+      for (let k = i; k >= 0 && rows[k][X.time_s] >= t - opt.settle; k--) { lo = Math.min(lo, rows[k][X.map_kpa]); hi = Math.max(hi, rows[k][X.map_kpa]); }
+      if (hi - lo > opt.dmap * opt.settle) continue;
+      const ve = r[X.maf_gs] / (dens * opt.disp * N / 120 * MAP / 100);
+      const [r0, r1, fr] = axPos(R, N), [m0, m1, fm] = axPos(M, MAP);
+      for (const [mi, ri, w] of [[m0, r0, (1 - fr) * (1 - fm)], [m0, r1, fr * (1 - fm)], [m1, r0, (1 - fr) * fm], [m1, r1, fr * fm]]) {
+        if (w < 1e-6) continue; cells[mi][ri].sw += w; cells[mi][ri].sv += w * ve;
+      }
+    }
+    return cells.map(row => row.map(c => ({ w: c.sw, ve: c.sw > 0 ? c.sv / c.sw : null })));
+  }
+  // Hiányzó cellák kitöltése a legközelebbi ismert értékekből / fill empty cells from the nearest known ones
+  function fillTable(cells, minW, fallback) {
+    const H = cells.length, W = cells[0].length;
+    const known = []; cells.forEach((row, mi) => row.forEach((c, ri) => { if (c.w >= minW) known.push([mi, ri, c.ve]); }));
+    return cells.map((row, mi) => row.map((c, ri) => {
+      if (c.w >= minW) return c.ve;
+      if (!known.length) return fallback;
+      let s = 0, n = 0;
+      for (const [a, b, v] of known) { const d2 = (a - mi) ** 2 + (b - ri) ** 2, w = 1 / (d2 * d2); s += w * v; n += w; }
+      return s / n;
+    }));
+  }
+
   // Korrekciók alkalmazása / apply corrections to a VE table (only cells with enough weight)
   function applyCorrections(ve, res, minW = 2, strength = 1) {
     return ve.map((row, mi) => row.map((v, ri) => {
@@ -106,7 +143,7 @@
     return { head, rows };
   }
 
-  const API = { analyze, applyCorrections, smooth, parseCSV, at };
+  const API = { analyze, applyCorrections, smooth, parseCSV, at, veFromMaf, fillTable };
   root.LogAnalyze = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);

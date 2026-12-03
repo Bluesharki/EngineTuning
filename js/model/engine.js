@@ -22,7 +22,7 @@
 
     function egrOf(N, m, ci, ce) {
       const E = S.egr;
-      return clamp(E.k0 + E.k * (ci + ce) * Math.max(0.05, 1.04 - m) * Math.sqrt(2000 / Math.max(N, 600)), 0, E.max);
+      return clamp(E.k0 + E.k * (ci + ce + (E.ov || 0)) * Math.max(0.05, 1.04 - m) * Math.sqrt(2000 / Math.max(N, 600)), 0, E.max);
     }
     function veFresh(N, m, ci, ce, egr, lobe = 0) {
       const dI = ci - optI(N), dE = ce - optE(N);
@@ -80,21 +80,21 @@
       const m = MAP / 100, lam = afr / 14.7, egr = egrOf(N, m, ci, ce);
       return Math.round(Math.min(mbtOf(N, m, egr, lam), klOf(N, m, egr, lam, ci) - 2) * 2) / 2;
     }
-    function camObj(N, MAP, ci, ce, afr, adv) {
+    function camObj(N, MAP, ci, ce, afr, adv, lobe = 0) {
       if (adv == null) adv = idealAdv(N, MAP, afr, ci, ce);
-      const r = evalPt(N, MAP, adv, afr, ci, ce);
+      const r = evalPt(N, MAP, adv, afr, ci, ce, lobe);
       const w = clamp((MAP - 75) / 20, 0, 1);
       const eff = r.bmep / (r.vf * MAP / 100 / r.lam);
       let o = w * r.bmep + (1 - w) * eff * 0.6;
       if (r.cov > 5) o -= 0.5 * (r.cov - 5);
       return { o, r };
     }
-    function bestCam(N, MAP) {
+    function bestCam(N, MAP, lobe = 0) {
       const afr = idealAfr(MAP), I = S.cam.in, E = S.cam.ex;
       let best = null;
       for (let ci = I.min; ci <= I.max; ci += 2.5)
         for (let ce = E.min; ce <= E.max; ce += 2.5) {
-          const { o } = camObj(N, MAP, ci, ce, afr);
+          const { o } = camObj(N, MAP, ci, ce, afr, null, lobe);
           if (!best || o > best.o) best = { o, ci, ce };
         }
       return best;
@@ -117,8 +117,8 @@
     }
 
     // Hengerbe jutó levegő, g/s / cylinder air mass flow
-    function airFlow(N, MAP, ci, ce) {
-      const m = MAP / 100, egr = egrOf(N, m, ci, ce), vf = veFresh(N, m, ci, ce, egr);
+    function airFlow(N, MAP, ci, ce, lobe = 0) {
+      const m = MAP / 100, egr = egrOf(N, m, ci, ce), vf = veFresh(N, m, ci, ce, egr, lobe);
       return 1.204 * (293 / (env.iat + 273)) * S.disp * N / 120 * vf * m;
     }
     // normalizált átfolyás → g/s / normalised flow units to g/s
@@ -147,9 +147,9 @@
   function makeTable(rax, max, f) { return max.map(M => rax.map(N => f(N, M))); }
 
   // Az optimumhoz közeli táblakészlet (gyújtás, keverék, vezérlés) / near-optimal table set
-  function idealTables(eng, rax = RPM_AX, max = MAP_AX) {
+  function idealTables(eng, rax = eng.spec.rax || RPM_AX, max = MAP_AX, lobe = 0) {
     const cin = [], cex = [];
-    max.forEach(M => { const ri = [], re = []; rax.forEach(N => { const b = eng.bestCam(N, M); ri.push(b.ci); re.push(b.ce); }); cin.push(ri); cex.push(re); });
+    max.forEach(M => { const ri = [], re = []; rax.forEach(N => { const b = eng.bestCam(N, M, lobe); ri.push(b.ci); re.push(b.ce); }); cin.push(ri); cex.push(re); });
     const afr = makeTable(rax, max, (N, M) => eng.idealAfr(M));
     const ign = max.map((M, mi) => rax.map((N, ri) => eng.idealAdv(N, M, afr[mi][ri], cin[mi][ri], cex[mi][ri])));
     return { rax, max, ign, afr, cin, cex };

@@ -108,7 +108,8 @@
       st.ce += clamp(clamp(c.ce, S.cam.ex.min, S.cam.ex.max) - st.ce, -slew, slew);
 
       // 3. Szívócső / manifold: dMAP/dt = k · (befolyás − hengerek elszívása)
-      const m = st.MAP / 100, egr = eng.egrOf(st.N, m, st.ci, st.ce), vf = eng.veFresh(st.N, m, st.ci, st.ce, egr);
+      st.lobe = c.lobe || 0; // bütyökprofil (VTEC) / cam lobe
+      const m = st.MAP / 100, egr = eng.egrOf(st.N, m, st.ci, st.ce), vf = eng.veFresh(st.N, m, st.ci, st.ce, egr, st.lobe);
       const qIn = eng.thrFlow(eng.thrA(st.thr), st.MAP), qOut = eng.cylFlow(st.N, st.MAP, vf);
       // implicit lépés a merev esetekre (nagy fordulat, kis szívócső) / semi-implicit for stiffness
       const B = eng.env.baro;
@@ -119,7 +120,7 @@
       st.mapSens += (st.MAP - st.mapSens) * Math.min(1, dt / S.mapSensor.tau);
 
       // 4. Levegő és üzemanyag / air and fuel (g/s), X-tau falfilm
-      st.airTrue = airAt(st.N, st.MAP, st.ci, st.ce);
+      st.airTrue = airAt(st.N, st.MAP, st.ci, st.ce, st.lobe);
       st.fuelCut = !!c.fuelCut || (st.N >= S.revLimit);
       st.fuelInj = st.fuelCut ? 0 : Math.max(0, ecu.fuel(st, c));
       const { X, tau } = filmParams();
@@ -146,7 +147,7 @@
       } else {
         // hidegen a hatásos keverék szegényebb, mint amit a szonda lát / effective mixture is leaner when cold
         st.lamEff = st.lam * (1 + (S.coldVap || 0) * coldness());
-        const r = eng.evalPt(st.N, st.MAP, st.adv, st.lamEff * 14.7, st.ci, st.ce);
+        const r = eng.evalPt(st.N, st.MAP, st.adv, st.lamEff * 14.7, st.ci, st.ce, st.lobe);
         st.r = r; st.kn = r.kn;
         T = r.T - r.fmep * S.fmep.cold * coldness() * S.disp * 100 / (4 * Math.PI);
       }

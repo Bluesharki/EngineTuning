@@ -13,7 +13,7 @@
   // Csatornák / channels: [név, kiolvasó, tizedesjegyek]
   const CHANNELS = [
     ['time_s', s => s.t, 3], ['rpm', s => s.N, 0], ['pedal_pct', s => s.pedal * 100, 1], ['tps_pct', s => s.thr * 100, 1],
-    ['map_kpa', s => s.mapSens, 1], ['lambda', s => s.lamSens, 3], ['lambda_target', s => s.lamT == null ? s.afrCmd / 14.7 : s.lamT, 3],
+    ['map_kpa', s => s.mapSens, 1], ['maf_gs', s => s.mafSens == null ? s.airTrue : s.mafSens, 2], ['lambda', s => s.lamSens, 3], ['lambda_target', s => s.lamT == null ? s.afrCmd / 14.7 : s.lamT, 3],
     ['stft_pct', s => (s.stft || 0) * 100, 1], ['ltft_pct', s => (s.ltft || 0) * 100, 1], ['closed_loop', s => s.cl || 0, 0],
     ['fuel_cut', s => s.fuelCut ? 1 : 0, 0], ['ign_deg', s => s.adv, 1], ['cam_in_deg', s => s.ci, 1], ['cam_ex_deg', s => s.ce, 1],
     ['ect_c', s => s.ect, 1], ['knock_count', s => s.knockCount, 0], ['speed_kmh', s => s.v * 3.6, 1], ['gear', s => s.gear + 1, 0],
@@ -90,7 +90,7 @@
     let next = 0;
     const sample = () => { if (st.t + 1e-9 >= next) { next += 1 / hz; rows.push(chans.map(c => c[1](st))); } };
     let iErr = 0;
-    const tick = () => { sim.step(dt); sample(); if (o.onStep) o.onStep(st); };
+    const tick = () => { sim.step(dt); if (o.onStep) o.onStep(st); sample(); };
     const holdSpeed = (vT, grade) => {
       // egyszerű PI-sebességtartó / simple PI cruise control
       const e = vT / 3.6 - st.v;
@@ -106,7 +106,7 @@
         st.grade = ph.grade / 100; iErr = 0;
         while (st.t - t0 < ph.dur + 3) { st.gear = pickGear(sim, st.v, 1300, 3000); holdSpeed(ph.v, ph.grade); tick(); }
       } else if (ph.k === 'accel') {
-        st.grade = 0; const shiftN = 2400 + ph.pedal * 3800;
+        st.grade = 0; const shiftN = Math.min(o.eng.spec.revLimit - 300, 2400 + ph.pedal * 3800);
         while (st.v * 3.6 < ph.to && st.t - t0 < 40) {
           if (st.N > shiftN && st.gear < SIM.VEH.g.length - 1) st.gear++;
           if (st.v < 1) st.gear = 0;

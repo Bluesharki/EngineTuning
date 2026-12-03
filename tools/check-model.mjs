@@ -256,5 +256,28 @@ console.log('6. Hidegindítás, környezeti korrekciók, injektorok, rezonancia'
   ok(same && p3 > p5 + 1500, `400 mm-es szívócsővel az alapmotor; rövid (300 mm) csőnél a csúcs ${p3}, hosszúnál (550 mm) ${p5}/min-en`);
 }
 
+console.log('7. Valódi motorok (IV. rész)');
+{
+  const TGT = { k20: [193, 149], nb: [168, 109], s54: [365, 252], ls3: [575, 321], nd: [205, 135] };
+  for (const id of Object.keys(TGT)) {
+    const sp = SPECS[id], e = EM.makeEngine(sp), lob = sp.vtec ? N => (N >= sp.vtec.on ? 1 : 0) : () => 0;
+    let Tm = 0, Pm = 0;
+    for (let N = 1600; N <= sp.revLimit; N += 200) {
+      const lobe = lob(N), M = 99.5, b = e.bestCam(N, M, lobe), afr = e.idealAfr(M);
+      const r = e.evalPt(N, M, e.idealAdv(N, M, afr, b.ci, b.ce), afr, b.ci, b.ce, lobe); Tm = Math.max(Tm, r.T); Pm = Math.max(Pm, r.P);
+    }
+    const tb7 = EM.idealTables(e), cams = (N, M) => [EM.interp2(tb7.cin, tb7.rax, tb7.max, N, M), EM.interp2(tb7.cex, tb7.rax, tb7.max, N, M)];
+    const sim = SIM.makeSim(e, { ecu: SIM.tableEcu(e, tb7), N: 3000, pedal: 0.3, mode: 'dyno' }); sim.run(3);
+    const dM = Math.abs(sim.st.MAP - e.steadyMap(3000, 0.3, cams, 60));
+    ok(Math.abs(Tm / TGT[id][0] - 1) < 0.05 && Math.abs(Pm / TGT[id][1] - 1) < 0.05 && dM < 0.1,
+      `${sp.name}: ${Tm.toFixed(0)} Nm (forrás ${TGT[id][0]}), ${Pm.toFixed(0)} kW (forrás ${TGT[id][1]}), szimuláció = stacionárius`);
+  }
+  const sp = SPECS.nb, e = EM.makeEngine(sp), tbn = EM.idealTables(e), ven = ECU.trueVe(e, tbn);
+  const log = GEN.generate({ eng: e, ecu: SIM.tableEcu(e, tbn), cycle: 'mixed', seed: 3 });
+  const cells = AN.veFromMaf(log, tbn, { disp: sp.disp, iat: 30 }); let s2 = 0, n = 0;
+  cells.forEach((row, mi) => row.forEach((c, ri) => { if (c.w >= 2) { s2 += (c.ve / ven[mi][ri] - 1) ** 2; n++; } }));
+  ok(Math.sqrt(s2 / n) < 0.025, `MX-5: a gyári MAF-naplóból számolt VE ${n} cellában ${(Math.sqrt(s2 / n) * 100).toFixed(1)}%-on belül`);
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);

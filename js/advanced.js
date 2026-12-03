@@ -89,9 +89,9 @@ const CH = [
   { n: 10, t: T("Környezeti korrekciók"), d: T("Magasság, szívott levegő, oktántanulás."), add: T("korrekciók"), ready: true },
   { n: 11, t: T("Injektorok"), d: T("Holtidő, átfolyás, rövid impulzusok."), add: T("injektor"), ready: true },
   { n: 12, t: T("Szívó- és kipufogó-rezonancia"), d: T("Csőhossz és hangolt nyomatéksáv."), add: T("rezonancia"), ready: true },
-  { n: 13, t: 'Honda K20', d: T("Két bütyökprofil (VTEC) és szívóoldali VTC."), add: 'VTEC · VTC' },
-  { n: 14, t: 'Mazda MX-5 (NB)', d: T("MAF-ról speed densityre, standalone ECU."), add: T("standalone ECU") },
-  { n: 15, t: 'BMW S54', d: T("Egyedi pillangók, alfa-N, dupla VANOS."), add: T("alfa-N · VANOS") },
+  { n: 13, t: 'Honda K20', d: T("Két bütyökprofil (VTEC) és szívóoldali VTC."), add: 'VTEC · VTC', ready: true },
+  { n: 14, t: 'Mazda MX-5 (NB)', d: T("MAF-ról speed densityre, standalone ECU."), add: T("standalone ECU"), ready: true },
+  { n: 15, t: 'BMW S54', d: T("Egyedi pillangók, szelepszög és légtömegmérő, dupla VANOS."), add: T("egyedi pillangók · VANOS") },
   { n: 16, t: 'GM LS3 V8', d: T("Tolórudas motor, bütyökcsere, két hengersor."), add: T("bütyökcsere") },
   { n: 'B', t: T("Bónusz: Mazda MX-5 ND"), d: T("Közvetlen befecskendezés."), add: T("közvetlen befecskendezés") },
   { n: 17, t: T("Hangolópad Pro"), d: T("Minden együtt, bármelyik motorral."), add: T("gyakorlótér") },
@@ -182,6 +182,16 @@ const QUIZ = {
     { q: T("Mikor segít a visszavert nyomáshullám?"), o: [T("Ha a szívószelep zárása előtt ér vissza a szelephez"), T("Ha a szelep zárása után ér vissza"), T("Mindig")], a: 0, why: T("Zárás előtt még plusz levegőt nyom a hengerbe. Zárás után már a zárt szelepnek ütközik.") },
     { q: T("Hol érdemes átkapcsolni a változó szívócsövet?"), o: [T("Ahol a hosszú és a rövid cső nyomatékgörbéje keresztezi egymást"), T("Mindig 3000/min-en"), T("A fordulatkorlátnál")], a: 0, why: T("Ott mindkét cső ugyanannyit ad, így az átkapcsolás nem hagy lyukat a görbén.") },
   ],
+  13: [
+    { q: T("Miért van a K20-as ECU-ban két VE-tábla?"), o: [T("Mert a két bütyökprofillal a motor másképp tölt, ezért mindkettőhöz külön tábla kell"), T("Mert két hengersora van"), T("Biztonsági másolatnak")], a: 0, why: T("A nagy bütyök felül több, alul kevesebb levegőt enged be. Egy közös tábla legalább az egyik profilnál téved.") },
+    { q: T("Hol a legjobb a VTEC-átkapcsolás?"), o: [T("Ahol a kis és a nagy bütyök nyomatékgörbéje metszi egymást"), T("A lehető legkorábban"), T("Mindig 5800/min-en")], a: 0, why: T("Ott mindkét profil ugyanannyit ad, így a váltás nem hagy lyukat, és nem rándul a motor.") },
+    { q: T("A nagy bütyök VE-táblája a kicsi másolata. Mi történik teljes gázon a váltás fölött?"), o: [T("Elszegényedik, mert a nagy bütyök több levegőt enged be, mint amennyivel az ECU számol"), T("Semmi"), T("Bedúsul a váltás alatt")], a: 0, why: T("A váltás fölött a nagy profil a jobb, több levegővel. A kis bütyök táblájával számolva ehhez kevés a benzin.") },
+  ],
+  14: [
+    { q: T("Miért kell VE-tábla a standalone ECU-hoz, ha a gyári ECU-ban nem volt?"), o: [T("Mert a gyári ECU MAF-fal mérte a levegőt, a standalone speed densityvel becsüli"), T("Mert a standalone ECU gyorsabb"), T("Nem kell")], a: 0, why: T("Speed densitynél a VE-tábla mondja meg, mennyi levegő megy be egy adott MAP-nál és fordulaton.") },
+    { q: T("Mit lehet kiszámolni a gyári ECU-val felvett MAF-os naplóból?"), o: [T("Cellánként a VE-t, a mért levegőből, a MAP-ból és a fordulatból"), T("Az injektor holtidejét"), T("A gyújtástáblát")], a: 0, why: T("VE = mért levegő / (sűrűség · lökettérfogat · n/120 · MAP/100). Ez jó kiinduló tábla.") },
+    { q: T("Miért kell a MAF-os naplóból számolt tábla után még lambdával finomítani?"), o: [T("Mert vannak le nem fedett cellák, és a MAF saját hibái (például pulzáláskor) is bekerültek"), T("Nem kell"), T("Mert a lambda pontosabb a MAF-nál mindenhol")], a: 0, why: T("A kitöltött cellák csak becslések, és a MAF túlmérése is a táblába került. Egy-két lambdás kör ezt rendbe teszi.") },
+  ],
 };
 function renderQuiz(n) {
   const el = document.querySelector(`[data-quiz="${n}"]`), qs = QUIZ[n], ans = P.ans[n] || {};
@@ -203,7 +213,7 @@ function renderQuiz(n) {
 }
 
 // ---- útválasztó / router
-const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8', 'fejezet-9', 'fejezet-10', 'fejezet-11', 'fejezet-12'];
+const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8', 'fejezet-9', 'fejezet-10', 'fejezet-11', 'fejezet-12', 'fejezet-13', 'fejezet-14'];
 let cur = null;
 const INIT = {}, DRAW = {}, LEAVE = {};
 function route() {
@@ -1020,6 +1030,120 @@ function liveLoop(view, stepFn) {
   };
   DRAW['fejezet-12'] = () => { draw(); if (!RM) loop.start(); };
 }
+// =========================== 13. FEJEZET: Honda K20, VTEC
+{
+  const S = { copy: true, d: null };
+  const sp = SPECS.k20;
+  function data() {
+    if (S.d) return S.d;
+    const e = EngineModel.makeEngine(sp);
+    const t0 = EngineModel.idealTables(e, sp.rax, EngineModel.MAP_AX, 0), t1 = EngineModel.idealTables(e, sp.rax, EngineModel.MAP_AX, 1);
+    const ve0 = EngineEcu.trueVe(e, t0), ve1 = sp.rax.map((N, ri) => { const M = 99.5, c = t => EngineModel.interp2(t, t1.rax, t1.max, N, M); const ci = c(t1.cin), ce = c(t1.cex), egr = e.egrOf(N, M / 100, ci, ce); return e.veFresh(N, M / 100, ci, ce, egr, 1); });
+    const veLo = sp.rax.map((N, ri) => EngineModel.interp2(ve0, t0.rax, t0.max, N, 99.5));
+    const N = []; for (let n = 2000; n <= sp.revLimit; n += 50) N.push(n);
+    const tq = (tb, lobe, n) => { const M = 99.5, c = t => EngineModel.interp2(t, tb.rax, tb.max, n, M); return e.evalPt(n, M, c(tb.ign), c(tb.afr), c(tb.cin), c(tb.cex), lobe).T; };
+    const veAt = (arr, n) => { const [a, b, f] = EngineModel.axPos(sp.rax, n); return arr[a] * (1 - f) + arr[b] * f; };
+    S.d = { N, lo: N.map(n => tq(t0, 0, n)), hi: N.map(n => tq(t1, 1, n)), vlo: N.map(n => veAt(veLo, n)), vhi: N.map(n => veAt(ve1, n)), afr: N.map(n => EngineModel.interp2(t0.afr, t0.rax, t0.max, n, 99.5)) };
+    let x = null; S.d.N.forEach((n, i) => { if (x == null && S.d.hi[i] > S.d.lo[i]) x = n; }); S.d.cross = x;
+    return S.d;
+  }
+  function draw() {
+    const d = data(), sw = +$('l13-sw').value;
+    const act = d.N.map((n, i) => n >= sw ? d.hi[i] : d.lo[i]);
+    // lambda: a nagy bütyöknél az ECU a kis bütyök VE-jével számol, ha másolt / with a copied table the ECU uses low-cam VE
+    const lam = d.N.map((n, i) => { const tg = d.afr[i] / 14.7; if (n < sw) return tg; return S.copy ? tg * d.vhi[i] / d.vlo[i] : tg; });
+    const { ctx, w, h } = prep($('l13-cv'));
+    const pad = { l: 44, r: 44, t: 22, b: 28 }, X = n => pad.l + (n - 2000) / (sp.revLimit - 2000) * (w - pad.l - pad.r);
+    const hTop = (h - pad.t - pad.b) * 0.64, yT0 = pad.t, yT1 = pad.t + hTop, yL0 = yT1 + 26, yL1 = h - pad.b;
+    const tlo = 100, thi = 210, YT = v => yT1 - (v - tlo) / (thi - tlo) * (yT1 - yT0), YL = v => yL1 - (v - 0.7) / 0.35 * (yL1 - yL0);
+    ctx.font = '11px "IBM Plex Mono",monospace'; ctx.lineWidth = 1;
+    for (const v of [120, 140, 160, 180, 200]) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(pad.l, YT(v)); ctx.lineTo(w - pad.r, YT(v)); ctx.stroke(); ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(v, pad.l - 6, YT(v)); }
+    for (const v of [0.8, 0.9, 1.0]) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(pad.l, YL(v)); ctx.lineTo(w - pad.r, YL(v)); ctx.stroke(); ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(v.toFixed(1).replace('.', DEC), pad.l - 6, YL(v)); }
+    for (let n = 2000; n <= 8000; n += 1000) { ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(n, X(n), h - pad.b + 6); }
+    ctx.font = '600 11px "Barlow Condensed",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(T("NYOMATÉK TELJES GÁZON, NM"), pad.l, 4); ctx.fillText(T("LAMBDA"), pad.l, yL0 - 16);
+    const ln = (arr, Y, col, wd, dash) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash || []); ctx.beginPath(); arr.forEach((v, i) => i ? ctx.lineTo(X(d.N[i]), Y(v)) : ctx.moveTo(X(d.N[i]), Y(v))); ctx.stroke(); ctx.setLineDash([]); };
+    ln(d.lo, YT, C.afr, 1.5, [5, 4]); ln(d.hi, YT, C.exh, 1.5, [5, 4]); ln(act, YT, C.good, 2.5);
+    ln(d.afr.map(a => a / 14.7), YL, C.good, 1.2); ln(lam.map(v => clamp(v, 0.7, 1.05)), YL, C.ign, 2);
+    ctx.strokeStyle = C.exh; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(sw), yT0); ctx.lineTo(X(sw), yL1); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.exh; ctx.font = '600 12px "Barlow Condensed",sans-serif'; ctx.textAlign = 'left'; ctx.fillText('VTEC', X(sw) + 4, yT0 + 2);
+    // mérőszámok / metrics
+    let sum = 0, best = 0, n3 = 0, gap = 0, lamMax = 0;
+    d.N.forEach((n, i) => { if (n >= 3000) { sum += act[i]; best += Math.max(d.lo[i], d.hi[i]); n3++; } gap = Math.max(gap, Math.max(d.lo[i], d.hi[i]) - act[i]); lamMax = Math.max(lamMax, Math.abs(lam[i] / (d.afr[i] / 14.7) - 1)); });
+    const loss = (1 - sum / best) * 100;
+    $('l13-tiles').innerHTML = tile(T("Elvesztett nyomaték"), fmt(loss, 1), '%', T("3000/min fölött, a két görbe felső burkolójához képest"), loss < 0.3 ? 'state-good' : loss > 2 ? 'state-bad' : '') +
+      tile(T("Legnagyobb lyuk"), fmt(gap, 0), 'Nm', T("a jobbik profilhoz képest")) +
+      tile(T("Keverékhiba a váltás fölött"), fmt(lamMax * 100, 1), '%', S.copy ? T("a nagy bütyök táblája másolt") : T("a nagy bütyök táblája hangolt"), lamMax < 0.02 ? 'state-good' : 'state-bad') +
+      tile(T("A görbék metszéspontja"), d.cross, '1/min');
+    $('l13-swv').innerHTML = `${sw} <small>1/min</small>`;
+  }
+  INIT['fejezet-13'] = () => {
+    $('l13-sw').oninput = draw;
+    $('l13-copy').onclick = () => { S.copy = !S.copy; press($('l13-copy'), S.copy); $('l13-copy').textContent = S.copy ? T("Nagy bütyök VE-táblája: a kicsi másolata") : T("Nagy bütyök VE-táblája: külön hangolt"); draw(); };
+  };
+  DRAW['fejezet-13'] = draw;
+}
+
+// =========================== 14. FEJEZET: MX-5 NB, MAF → speed density
+{
+  const sp = SPECS.nb;
+  let E = null, TBN = null, VEN = null;
+  const S = { ve: null, step: 0, from: null, res: null, cover: null, hist: [], applied: true, round: 0 };
+  function init() { if (E) return; E = EngineModel.makeEngine(sp); TBN = EngineModel.idealTables(E); VEN = EngineEcu.trueVe(E, TBN); }
+  function fromMaf() {
+    init();
+    // a gyári MAF pulzáláskor túlmér (3. fejezet); ez a naplóba és a táblába is bekerül / MAF over-reads with pulsation
+    const onStep = st => { st.mafSens = st.airTrue * (1 + 0.12 * clamp((st.MAP / E.env.baro - 0.9) / 0.1, 0, 1) * clamp((3000 - st.N) / 2000, 0, 1)); };
+    const log = LogGen.generate({ eng: E, ecu: EngineSim.tableEcu(E, TBN), cycle: 'mixed', seed: 3, onStep });
+    const cells = LogAnalyze.veFromMaf(log, TBN, { disp: sp.disp, iat: E.env.iat });
+    S.cover = cells.map(r => r.map(c => c.w >= 2)); S.ve = LogAnalyze.fillTable(cells, 2, 0.8);
+    S.step = 1; S.from = 'maf'; S.res = null; S.hist = []; S.round = 0; S.applied = true; render();
+  }
+  function flat() { init(); S.ve = TBN.max.map(() => TBN.rax.map(() => 0.8)); S.cover = null; S.step = 1; S.from = 'flat'; S.res = null; S.hist = []; S.round = 0; S.applied = true; render(); }
+  function drive() {
+    if (!S.ve) return;
+    const ecu = EngineEcu.sdEcu(E, Object.assign({}, TBN, { ve: S.ve }), { dfco: true, cl: { learn: 0 } });
+    const log = LogGen.generate({ eng: E, ecu, cycle: 'mixed', seed: 30 + S.round });
+    S.res = LogAnalyze.analyze(log, TBN, { delay: 0.15 }); S.hist.push(S.res.rms); S.round++; S.step = 2; S.applied = false; render();
+  }
+  function render() {
+    init();
+    const res = S.res && !S.applied ? S.res : null;
+    let h = `<thead><tr><th class="ax">kPa</th>${TBN.rax.map(N => `<th>${N}</th>`).join('')}</tr></thead><tbody>`;
+    let err2 = 0, n = 0;
+    for (let mi = TBN.max.length - 1; mi >= 0; mi--) {
+      h += `<tr><th class="ax">${TBN.max[mi]}</th>`;
+      TBN.rax.forEach((N, ri) => {
+        if (!S.ve) { h += '<td class="empty"></td>'; return; }
+        const v = S.ve[mi][ri], e = (VEN[mi][ri] / v - 1) * 100; err2 += e * e; n++;
+        let bg = '', txt = fmt(v * 100, 0);
+        if (res) { const c = res.cells[mi][ri]; if (c.corr != null && c.w >= 2) { const k = (c.corr - 1) * 100, a = Math.min(1, Math.abs(k) / 12); bg = `background:${rgba(k > 0 ? C.ign : C.afr, 0.12 + 0.55 * a)}`; txt = sgn(k, Math.abs(k) < 10 ? 1 : 0); } }
+        else if (S.cover && S.cover[mi][ri]) bg = `background:${rgba(C.cam, 0.28)}`;
+        h += `<td style="${bg}" title="${N}/min, ${TBN.max[mi]} kPa">${txt}</td>`;
+      });
+      h += '</tr>';
+    }
+    $('l14-grid').innerHTML = h + '</tbody>';
+    $('l14-legend').innerHTML = res ? T("<span><i style=\"background:var(--ign)\"></i>javaslat: több VE kell</span><span><i style=\"background:var(--afr)\"></i>kevesebb VE kell</span><span>a cellában a javasolt változás %-ban</span>")
+      : S.cover ? T("<span><i style=\"background:var(--cam)\"></i>a gyári naplóból számolt cella</span><span>a többi a szomszédokból kitöltve; a cellában a VE %-ban</span>")
+      : T("<span>a cellában a VE %-ban</span>");
+    const tErr = n ? Math.sqrt(err2 / n) : null, last = S.hist.length ? S.hist[S.hist.length - 1] : null;
+    $('l14-tiles').innerHTML =
+      tile(T("Kiindulás"), S.from === 'maf' ? T("gyári napló") : S.from === 'flat' ? T("becsült tábla") : '–', '', S.from === 'maf' ? T("{0} cella mérve", S.cover.flat().filter(Boolean).length) : '') +
+      tile(T("Standalone körök"), S.round, '') +
+      tile(T("Keverékhiba a naplóban"), last == null ? '–' : fmt(last * 100, 1), '%', T("az utolsó standalone körben"), last != null && last < 0.02 ? 'state-good' : last != null && last > 0.06 ? 'state-bad' : '') +
+      tile(T("Valódi VE-hiba"), tErr == null ? '–' : fmt(tErr, 1), '%', T("csak a szimulátor tudja, a teljes táblára"));
+    $('l14-hist').textContent = S.hist.length ? T("Keverékhiba körönként: {0}", S.hist.map((x, i) => T("{0}. kör {1}%", i + 1, fmt(x * 100, 1))).join(' → ')) : T("Kezdd a gyári napló felvételével, vagy próbáld ki, milyen becsült táblával indulni.");
+    $('l14-drive').disabled = !S.ve; $('l14-apply').disabled = !res;
+  }
+  INIT['fejezet-14'] = () => {
+    $('l14-maf').onclick = fromMaf; $('l14-flat').onclick = flat; $('l14-drive').onclick = drive;
+    $('l14-apply').onclick = () => { if (!S.res) return; S.ve = LogAnalyze.applyCorrections(S.ve, S.res, 2); S.applied = true; S.cover = null; render(); };
+    $('l14-reset').onclick = () => { S.ve = null; S.cover = null; S.from = null; S.res = null; S.hist = []; S.round = 0; S.applied = true; render(); };
+  };
+  DEMO_ACT['fejezet-14'] = () => {};
+  DRAW['fejezet-14'] = render;
+}
 function rgba(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 
 // ---- indítás / start
@@ -1030,5 +1154,6 @@ let rz = 0; window.addEventListener('resize', () => { cancelAnimationFrame(rz); 
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => DRAW[cur] && DRAW[cur]());
 route();
 // ?demo: képernyőképekhez a 4. fejezetben két kört lefuttat / for screenshots: runs two laps in chapter 4
+if (DEMO && cur === 'fejezet-14') { $('l14-maf').click(); $('l14-drive').click(); }
 if (DEMO && cur === 'fejezet-4') { $('l4-drive').click(); $('l4-apply').click(); $('l4-drive').click(); }
 })();

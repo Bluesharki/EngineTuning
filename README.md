@@ -17,7 +17,7 @@ js/engine.js        motormodell (1–10. fejezet)
 js/course.js        navigáció, kvízek, 1–10. fejezet animációi és grafikonjai
 js/pad.js           Hangolópad (11. fejezet), saját motormodell-példánnyal egy IIFE-ben
 tools/check-i18n.mjs  fordítás-ellenőrző
-halado/hu/, halado/en/ haladó tanfolyam (1–12. fejezet kész)
+halado/hu/, halado/en/ haladó tanfolyam (1–14. fejezet kész)
 js/advanced.js        haladó tanfolyam: navigáció, kvízek, fejezetek
 js/model/spec.js      haladó tanfolyam: motorleírások (EngineSpec)
 js/model/engine.js    haladó tanfolyam: stacionárius modell a leírásból
