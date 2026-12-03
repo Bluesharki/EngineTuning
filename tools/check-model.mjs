@@ -304,5 +304,24 @@ for (const id of PM.PRO_ENGINES) {
   ok(s0.rms > s1.rms && s0.k > s1.k, `${b.spec.name}: a rossz alaptérkép ${(s0.rms * 100).toFixed(1)}% keverékhiba, ${s0.k} kopogás; a jó térkép ${(s1.rms * 100).toFixed(1)}%, ${s1.k}`);
 }
 
+console.log('9. Hangolópad Pro feladatai: végigjátszható-e');
+for (const id of PM.PRO_ENGINES) {
+  const B = PM.build(SPECS, id, 1), I = B.ideal, cl = t => t.map(r => r.slice());
+  const startGoals = PM.goals(B, B.start, null).filter(g => g.ok).length;
+  // a javasolt menet: keverékcél, gyújtás, vezérlés, VTEC a jó értékre; a VE logból / the suggested run
+  const tb9 = { rax: I.rax, max: I.max, ve: cl(B.start.ve), ign: cl(I.ign), afr: cl(I.afr), cin: cl(I.cin), cex: cl(I.cex) };
+  if (I.ve1) { tb9.ve1 = cl(B.start.ve); tb9.ign1 = cl(I.ign1); tb9.vtec = Object.assign({}, I.vtec); }
+  let last = null;
+  for (let i = 0; i < 4; i++) {
+    const L = PM.lapKnock(B, tb9, 40 + i), X = L.log.idx;
+    const res = AN.analyze(L.log, tb9, { delay: 0.15, filter: tb9.ve1 ? r => r[X.cam_lobe] === 0 : null });
+    const res1 = tb9.ve1 ? AN.analyze(L.log, tb9, { delay: 0.15, filter: r => r[X.cam_lobe] === 1 }) : null;
+    last = { rms: res.rms, rms1: res1 && res1.used > 30 ? res1.rms : null, k: L.k, maxRet: L.maxRet };
+    if (i < 3) { tb9.ve = AN.applyCorrections(tb9.ve, res, 2); if (res1) tb9.ve1 = AN.applyCorrections(tb9.ve1, res1, 2); }
+  }
+  const g = PM.goals(B, tb9, last), okN = g.filter(x => x.ok).length;
+  ok(okN === g.length && startGoals === 0, `${B.spec.name}: a rossz alaptérkép 0 feladatot teljesít (${startGoals}), a javasolt menettel ${okN}/${g.length}` + (okN < g.length ? ' – nem teljesül: ' + g.filter(x => !x.ok).map(x => x.id).join(', ') : ''));
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);

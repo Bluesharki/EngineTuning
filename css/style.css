@@ -324,3 +324,8 @@ main>section[data-view] .eq{font-family:var(--f-mono);font-size:14px;line-height
 .vegrid td.cur.knock{box-shadow:inset 0 0 0 2px var(--good),0 0 0 2px var(--bad)}
 #pp-val{width:90px;font:inherit;font-family:var(--f-mono);padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
 #pp-map select{font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);max-width:100%}
+.goals{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.goals li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;font-family:var(--f-body);font-size:14.5px;line-height:1.4;margin:0}
+.goals .ck{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
+.goals li.done .ck{background:var(--good);border-color:var(--good);color:#fff}
+.goals .t small{display:block;color:var(--muted);font-size:12.5px;font-family:var(--f-mono)}

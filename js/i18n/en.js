@@ -1008,5 +1008,22 @@ window.I18N={
  "{0} sorból {1} használható. {2}{3}A javaslatok a VE-fülön látszanak.": "{1} of {0} rows are usable. {2}{3}The suggestions are shown on the VE tab.",
  "A lambda oszlop AFR-nek tűnt, átszámoltam. ": "The lambda column looked like AFR, so I converted it. ",
  "Az idő ezredmásodpercnek tűnt. ": "Time looked like milliseconds. ",
- "hangolopad-{0}-{1}-kor.csv": "tuning-bench-{0}-lap-{1}.csv"
+ "hangolopad-{0}-{1}-kor.csv": "tuning-bench-{0}-lap-{1}.csv",
+ "Keverék: egy kör keverékhibája {0}% alatt": "Mixture: lap mixture error below {0}%",
+ ", a nagy bütyökre 3% alatt": ", below 3% on the high cam",
+ "Kopogás: egy körben legfeljebb {0} kopogási esemény és 3° visszavétel": "Knock: at most {0} knock events and 3° of retard in one lap",
+ "Teljes gázos keverék: 95–100 kPa-on 12,5–13,1 AFR": "Full-throttle mixture: 12.5–13.1 AFR at 95–100 kPa",
+ "Teljes gáz: a nyomaték a lehetséges 97%-a fölött, kopogó pont nélkül": "Full throttle: torque above 97% of what is possible, with no knocking points",
+ "Utazás: a fogyasztás négy utazó munkapontban legfeljebb 2%-kal rosszabb a legjobbnál": "Cruise: fuel use at four cruise points at most 2% worse than the best",
+ "VTEC: az átkapcsolás a két görbe metszéspontjától ±300/min-en belül": "VTEC: switchover within ±300 rpm of where the two curves cross",
+ "vezess egy kört": "drive a lap",
+ "most: {0}%": "now: {0}%",
+ ", nagy bütyök {0}%": ", high cam {0}%",
+ "most: {0} esemény, legnagyobb visszavétel {1}°": "now: {0} events, max retard {1}°",
+ "rendben": "fine",
+ "nézd meg a 95 és 100 kPa-os sorokat": "check the 95 and 100 kPa rows",
+ ", {0} kopogó pont": ", {0} knocking points",
+ "most: {0}/min": "now: {0} rpm",
+ "korábban teljesítve": "completed earlier",
+ "{0} / {1} feladat ennél a motornál. Motoronként: {2}": "{0} / {1} tasks on this engine. Per engine: {2}"
 };

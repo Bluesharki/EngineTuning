@@ -1362,7 +1362,8 @@ function liveLoop(view, stepFn) {
 function rgba(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 
 // ---- bővítmények (pl. Hangolópad Pro) / extensions such as Tuning Bench Pro
-(window.ADV_EXT || []).forEach(f => f({ $, fmt, sgn, tile, press, rgba, C, tchart, prep, niceTicks, INIT, DRAW, DEMO_ACT, liveLoop, clamp }));
+const markDone = n => { if (!P.done[n]) { P.done[n] = true; saveP(); renderNav(cur); } };
+(window.ADV_EXT || []).forEach(f => f({ $, fmt, sgn, tile, press, rgba, C, tchart, prep, niceTicks, INIT, DRAW, DEMO_ACT, liveLoop, clamp, markDone }));
 
 // ---- indítás / start
 readTokens();

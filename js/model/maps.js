@@ -31,7 +31,7 @@
     const ign = ideal.ign.map((r, mi) => r.map((v, ri) => {
       const N = ideal.rax[ri], M = ideal.max[mi];
       const knocky = M >= 70 && N <= 3500; // alul, nagy terhelésen túl előre / too advanced low down at high load
-      return Math.round((v + (knocky ? 4 : -3)) * 2) / 2;
+      return Math.round((v + (knocky ? 4 : -5)) * 2) / 2;
     }));
     const afr = ideal.afr.map((r, mi) => r.map(() => ideal.max[mi] >= 95 ? 13.8 : 14.7));
     const camZero = (axis, cfg) => ideal[axis].map(r => r.map(() => cfg.min));
@@ -44,7 +44,70 @@
     return out;
   }
 
-  const API = { build, PRO_ENGINES, clone };
+  // ---- feladatok / goals ----
+  const SIMm = () => root.EngineSim || req('./sim.js');
+  const KNm = () => root.EngineKnock || req('./knock.js');
+  const ANm = () => root.LogAnalyze || req('../log/analyze.js');
+  const I2 = (t, tb, N, M) => EM.interp2(t, tb.rax, tb.max, N, M);
+
+  // Teljes gázos pont a táblákból (VTEC-tel) / full-throttle point from the tables
+  function wotPoint(B, tb, N) {
+    const M = 99.5, lobe = tb.ve1 && tb.vtec && N >= tb.vtec.on ? 1 : 0;
+    const adv = I2(lobe && tb.ign1 ? tb.ign1 : tb.ign, tb, N, M), afr = I2(tb.afr, tb, N, M);
+    return B.eng.evalPt(N, M, adv, afr, I2(tb.cin, tb, N, M), I2(tb.cex, tb, N, M), lobe);
+  }
+  function wotCurve(B, tb) { return tb.rax.filter(N => N >= 1500).map(N => wotPoint(B, tb, N)); }
+  const CRUISE = [[2000, 40], [2500, 50], [3000, 60], [3500, 45]];
+  function cruiseBsfc(B, tb) {
+    return CRUISE.map(([N, M]) => B.eng.evalPt(N, M, I2(tb.ign, tb, N, M), I2(tb.afr, tb, N, M), I2(tb.cin, tb, N, M), I2(tb.cex, tb, N, M)).bsfc || 999);
+  }
+  // A görbék metszéspontja a jó táblákkal (K20) / crossover of the two lobes with ideal tables
+  function crossover(B) {
+    if (B.cross != null || !B.ideal.ve1) return B.cross;
+    const t = B.ideal, e = B.eng, ideal1 = EM.idealTables(e, t.rax, t.max, 1);
+    const tq = (tb, lobe, N) => e.evalPt(N, 99.5, I2(tb.ign, tb, N, 99.5), I2(tb.afr, tb, N, 99.5), I2(tb.cin, tb, N, 99.5), I2(tb.cex, tb, N, 99.5), lobe).T;
+    for (let N = 3000; N <= B.spec.revLimit; N += 50) if (tq(ideal1, 1, N) > tq(t, 0, N)) { B.cross = N; break; }
+    return B.cross;
+  }
+  // Egy kör kopogása a jó térképpel, viszonyítási alapnak / reference knock count for one lap with ideal maps
+  function lapKnock(B, tb, seed) {
+    const KN = KNm(), kn = KN.makeKnock(B.eng, { seed: 3 });
+    const ecu = KN.withKnock(ECU.sdEcu(B.eng, tb, { dfco: true, cl: { learn: 0 } }), kn);
+    const log = GEN.generate({ eng: B.eng, ecu, cycle: 'mixed', seed, onStep: st => { if (st.r) kn.update(st, 0.004, st.advBase, st.r.kl); st.knockRet = kn.meanRetard(); } });
+    return { log, ...countKnock(log) };
+  }
+  function countKnock(log) {
+    const X = log.idx; let k = 0, prev = 0, maxRet = 0;
+    for (const r of log.rows) { const v = r[X.knock_ret]; if (v > prev + 0.2) k++; prev = v; maxRet = Math.max(maxRet, v); }
+    return { k, maxRet };
+  }
+  function refKnock(B) { if (B.refK == null) B.refK = lapKnock(B, B.ideal, 40).k; return B.refK; }
+
+  /*
+   * goals(B, tb, lap) → [{ id, ok, val }]
+   * lap: { rms, rms1, k, maxRet } az utolsó körből (vagy null) / from the last lap
+   */
+  function goals(B, tb, lap) {
+    const out = [];
+    // a nagyon hajlott VE-görbéjű motoroknál a tábla rácsa miatt nem érhető el 2% / grid limits on strongly curved VE
+    const mixGoal = { s54: 0.025, ls3: 0.03 }[B.id] || 0.02;
+    out.push({ id: 'mix', ok: !!lap && lap.rms < mixGoal && (lap.rms1 == null || lap.rms1 < 0.03), val: lap ? lap.rms : null, val1: lap ? lap.rms1 : null, goal: mixGoal });
+    const ref = lap ? refKnock(B) : null;
+    out.push({ id: 'knock', ok: !!lap && lap.k <= ref * 1.25 + 3 && lap.maxRet <= 3, val: lap ? lap.k : null, ref, maxRet: lap ? lap.maxRet : null });
+    let afrOk = true; tb.max.forEach((M, mi) => { if (M >= 95) tb.afr[mi].forEach(v => { if (v < 12.5 || v > 13.1) afrOk = false; }); });
+    out.push({ id: 'afr', ok: afrOk });
+    const cur = wotCurve(B, tb), best = wotCurve(B, B.ideal);
+    const knocking = cur.filter(r => r.kn > 0).length;
+    const ratio = cur.reduce((a, r) => a + r.T, 0) / best.reduce((a, r) => a + r.T, 0);
+    out.push({ id: 'wot', ok: ratio >= 0.97 && knocking === 0, val: ratio, knocking });
+    const bc = cruiseBsfc(B, tb), bb = cruiseBsfc(B, B.ideal);
+    const worst = Math.max(...bc.map((v, i) => v / bb[i]));
+    out.push({ id: 'cruise', ok: worst <= 1.02, val: worst });
+    if (tb.vtec && B.ideal.ve1) { const x = crossover(B); out.push({ id: 'vtec', ok: Math.abs(tb.vtec.on - x) <= 300, val: tb.vtec.on, ref: x }); }
+    return out;
+  }
+
+  const API = { build, PRO_ENGINES, clone, goals, lapKnock, countKnock, refKnock, wotCurve, crossover };
   root.ProMaps = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);
