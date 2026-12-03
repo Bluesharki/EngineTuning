@@ -9,6 +9,7 @@
   const S = {
     id: 'k20', B: {}, tb: null, tab: 've', sel: { a: [0, 0], b: [0, 0] }, undo: [],
     sim: null, kn: null, ecu: null, lap: null, csv: null, overlay: true, laps: [], won: {}, lastLap: {}, parts: {},
+    shop: false, dm: { T: 0, bias: 0, lam: 1, seed: 1 },
   };
   // motorpéldányok: gyári (az alaptérképhez) és a választott alkatrészekkel / stock build for the base map, current build with parts
   function stockB(id) { const k = id + '|stock'; return S.B[k] || (S.B[k] = ProMaps.build(SPECS, id, 1)); }
@@ -73,13 +74,40 @@
     const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
     st.pedal = +$('pp-ped').value / 100; st.Ntarget = +$('pp-rpm').value;
     for (let i = 0; i < n; i++) { S.sim.step(0.002); if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl); }
+    measure(n * 0.002);
     renderLive();
+  }
+  // ---- műhely mód: mérési bizonytalanság / workshop mode: measurement uncertainty
+  // A fékpad cellája zajos (±1,5%, 0,3 s-os simítással), és lassan vándorol (±0,8%, kb. 20 s alatt).
+  // A szélessávú szonda jele késik (ezt a szimulátor már tudja), és kicsit zajos.
+  const gauss = () => { const d = S.dm; let x = 0; for (let i = 0; i < 4; i++) { d.seed = (d.seed * 16807) % 2147483647; x += d.seed / 2147483647; } return (x - 2) * 1.73; };
+  function measure(dt) {
+    const st = S.sim.st, d = S.dm;
+    d.bias += -d.bias * dt / 20 + 0.008 * Math.sqrt(2 * dt / 20) * gauss();
+    const raw = st.T * (1 + d.bias + 0.015 * gauss());
+    d.T += (raw - d.T) * Math.min(1, dt / 0.3);
+    d.lam += (st.lamSens * (1 + 0.004 * gauss()) - d.lam) * Math.min(1, dt / 0.05);
+  }
+  function setShop(on) {
+    S.shop = !!on; press($('pp-shop'), S.shop);
+    $('pp-shopn').textContent = S.shop ? T("Műhely mód: csak azt látod, amit egy valódi hangolószoftver és fékpad mutat.") : T("Tanuló mód: a szimulátor súg (MBT, kopogási határ, elérhető nyomaték).");
+    try { const all = loadSaved(); all._shop = S.shop; localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { }
+    liveT = 0; renderLive(); renderGoals();
   }
   let liveT = 0;
   function renderLive() {
     const st = S.sim.st, r = st.r;
     const now = performance.now(); if (now - liveT < 120) { markCursor(); return; } liveT = now;
-    $('pp-tiles').innerHTML =
+    if (S.shop) {
+      const d = S.dm, lamT = S.ecu.lamT;
+      $('pp-tiles').innerHTML =
+        tile(T("Fékpad: nyomaték"), fmt(d.T, 0), 'Nm', T("{0} kW", fmt(d.T * st.N / 9549, 0))) +
+        tile('MAP', fmt(st.mapSens, 0), 'kPa', st.lobe ? 'VTEC' : '') +
+        tile(T("Lambda (szonda)"), fmt(d.lam, 3), '', T("cél {0} · STFT {1}%", fmt(lamT, 2), sgn(S.ecu.stft * 100, 1)), Math.abs(d.lam / lamT - 1) > 0.05 ? 'state-bad' : '') +
+        tile(T("Gyújtás"), fmt(st.adv, 1), '°', T("táblából {0}°", fmt(st.advBase != null ? st.advBase : st.adv, 1))) +
+        tile(T("Kopogás-visszavétel"), fmt(S.kn.meanRetard(), 1), '°', '', S.kn.meanRetard() > 0.5 ? 'state-bad' : '') +
+        tile(T("Hűtőfolyadék"), fmt(st.ect, 0), '°C');
+    } else $('pp-tiles').innerHTML =
       tile(T("Nyomaték"), fmt(st.T, 0), 'Nm', T("{0} kW", fmt(st.P, 0))) +
       tile('MAP', fmt(st.MAP, 0), 'kPa', st.lobe ? 'VTEC' : '') +
       tile(T("Lambda"), fmt(st.lam, 3), '', T("cél {0} · STFT {1}%", fmt(S.ecu.lamT, 2), sgn(S.ecu.stft * 100, 1)), Math.abs(st.lam / S.ecu.lamT - 1) > 0.05 ? 'state-bad' : '') +
@@ -276,14 +304,18 @@
     cruise: g => T("most: {0}%", sgn((g.val - 1) * 100, 1)),
     vtec: g => T("most: {0}/min", g.val),
   };
+  const SHOP_HIDDEN = ['wot', 'cruise', 'vtec'];
   let goalT = 0;
   function renderGoalsSoon() { clearTimeout(goalT); goalT = setTimeout(renderGoals, 250); }
   function renderGoals() {
     const B = curB(); if (!B) return;
     const gs = ProMaps.goals(B, S.tb, S.lastLap[S.id] || null);
     const won = S.won[S.id] = S.won[S.id] || {};
-    for (const g of gs) if (g.ok) won[g.id] = true;
-    $('pp-goals').innerHTML = gs.map(g => `<li class="${won[g.id] ? 'done' : ''}"><span class="ck">${won[g.id] ? '✓' : ''}</span><span class="t">${GOAL_TXT[g.id](g)}<small>${GOAL_NOW[g.id](g)}${won[g.id] && !g.ok ? ' · ' + T("korábban teljesítve") : ''}</small></span></li>`).join('');
+    // műhely módban a rejtett igazsághoz mért feladatok nem súgnak / in workshop mode the oracle goals stay silent
+    const blind = g => S.shop && SHOP_HIDDEN.includes(g.id) && !won[g.id];
+    for (const g of gs) if (g.ok && !blind(g)) won[g.id] = true;
+    $('pp-goals').innerHTML = gs.map(g => blind(g)
+      ? `<li class="blind"><span class="ck">?</span><span class="t">${GOAL_TXT[g.id](g)}<small>${T("műhely mód: itt nincs mihez mérni, a saját méréseidre hagyatkozol")}</small></span></li>` : `<li class="${won[g.id] ? 'done' : ''}"><span class="ck">${won[g.id] ? '✓' : ''}</span><span class="t">${GOAL_TXT[g.id](g)}<small>${GOAL_NOW[g.id](g)}${won[g.id] && !g.ok ? ' · ' + T("korábban teljesítve") : ''}</small></span></li>`).join('');
     const n = Object.keys(won).length, all = gs.length;
     const per = ProMaps.PRO_ENGINES.map(e => `${NAMES[e]} ${Object.keys(S.won[e] || (loadSaved()[e] || {}).won || {}).length}`).join(' · ');
     $('pp-gsum').textContent = T("{0} / {1} feladat ennél a motornál. Motoronként: {2}", n, all, per);
@@ -341,6 +373,7 @@
     $('pp-set').onclick = setVal; $('pp-val').onkeydown = e => { if (e.key === 'Enter') setVal(); };
     $('pp-smooth').onclick = smooth; $('pp-undo').onclick = undo;
     $('pp-vtec').oninput = e => { S.tb.vtec.on = +e.target.value; S.tb.vtec.off = S.tb.vtec.on - 200; $('pp-vtecv').innerHTML = `${S.tb.vtec.on} <small>1/min</small>`; save(); renderGoalsSoon(); };
+    $('pp-shop').onclick = () => setShop(!S.shop);
     $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
     $('pp-inj').oninput = e => { S.tb.injEcu = +e.target.value / 100; $('pp-injv').innerHTML = `${e.target.value} <small>%</small>`; save(); };
     $('pp-ov').onclick = () => { S.overlay = !S.overlay; press($('pp-ov'), S.overlay); renderGrid(); };
@@ -349,10 +382,12 @@
     $('pp-rpm').oninput = () => renderLive(); $('pp-ped').oninput = () => renderLive();
     bindGrid();
     useEngine('k20');
+    setShop(!!loadSaved()._shop);
     $('pp-vtecv').innerHTML = `${S.tb.vtec ? S.tb.vtec.on : ''} <small>1/min</small>`;
   };
   DEMO_ACT['fejezet-17'] = () => {
     $('pp-ped').value = 100; $('pp-rpm').value = 2500;
+    if (/demo=shop/.test(location.search)) setShop(true);
     if (/demo=build/.test(location.search)) { S.parts[S.id] = { cam: 'race', intake: 'short', exhaust: 'header', cr: 'high', inj: 'big', fuel: '98' }; rebuild(); }
     driveLap();
     // ?demo=csv: a kör naplóját a CSV-betöltőn át visszatölti és elemzi / round-trips the lap log through the CSV loader

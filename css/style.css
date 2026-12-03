@@ -328,4 +328,5 @@ main>section[data-view] .eq{font-family:var(--f-mono);font-size:14px;line-height
 .goals li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;font-family:var(--f-body);font-size:14.5px;line-height:1.4;margin:0}
 .goals .ck{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px}
 .goals li.done .ck{background:var(--good);border-color:var(--good);color:#fff}
+.goals li.blind .ck{border-style:dashed;color:var(--muted)}
 .goals .t small{display:block;color:var(--muted);font-size:12.5px;font-family:var(--f-mono)}

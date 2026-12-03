@@ -1039,5 +1039,12 @@ window.I18N={
  "Benzin": "Fuel",
  "Módosítva: {0}. A táblák nem változtak, a motor igen: tegyél egy mérőutat, és nézd meg, mi romlott el.": "Changed: {0}. The tables have not changed, the engine has: drive a lap and see what broke.",
  "Gyári motor.": "Stock engine.",
- "Nyomásalapú": "Speed density"
+ "Nyomásalapú": "Speed density",
+ "Műhely mód: csak azt látod, amit egy valódi hangolószoftver és fékpad mutat.": "Workshop mode: you only see what real tuning software and a dyno would show.",
+ "Tanuló mód: a szimulátor súg (MBT, kopogási határ, elérhető nyomaték).": "Learning mode: the simulator gives hints (MBT, knock limit, achievable torque).",
+ "Fékpad: nyomaték": "Dyno: torque",
+ "Lambda (szonda)": "Lambda (sensor)",
+ "táblából {0}°": "from table {0}°",
+ "Hűtőfolyadék": "Coolant",
+ "műhely mód: itt nincs mihez mérni, a saját méréseidre hagyatkozol": "workshop mode: nothing to compare against here, you rely on your own measurements"
 };
