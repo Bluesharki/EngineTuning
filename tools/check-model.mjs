@@ -279,5 +279,18 @@ console.log('7. Valódi motorok (IV. rész)');
   ok(Math.sqrt(s2 / n) < 0.025, `MX-5: a gyári MAF-naplóból számolt VE ${n} cellában ${(Math.sqrt(s2 / n) * 100).toFixed(1)}%-on belül`);
 }
 
+{
+  const big = JSON.parse(JSON.stringify(SPECS.ls3)); big.egr.ov = 45; big.ve.lobes = [{ base: 0.5, amp: 0.56, peak: 5600, width: 2700 }];
+  const idleCov = (sp, target) => { const e = EM.makeEngine(sp), t = EM.idealTables(e); const ie = CT.idleEcu(e, t, { target, reserve: 10, thr0: 0.015 });
+    const s = SIM.makeSim(e, { ecu: ie, N: target, pedal: 0, mode: 'free', combNoise: true, seed: 5 }); s.st.loadT = 10; let c = 0, n = 0, lo = 1e9, hi = 0;
+    s.run(8, 0.002, st => { if (st.t > 3) { c += st.r ? st.r.cov : 0; n++; lo = Math.min(lo, st.N); hi = Math.max(hi, st.N); } }); return { cov: c / n, swing: hi - lo }; };
+  const a = idleCov(SPECS.ls3, 650), b = idleCov(big, 650), c = idleCov(big, 900);
+  ok(b.cov > a.cov + 3 && b.swing > a.swing * 1.5 && c.cov < b.cov, `LS3 nagy bütyökkel 650-en COV ${b.cov.toFixed(1)}% (gyári ${a.cov.toFixed(1)}%), 900-on ${c.cov.toFixed(1)}%`);
+  const es = EM.makeEngine(SPECS.s54), ts = EM.idealTables(es), cs = (N, M) => [EM.interp2(ts.cin, ts.rax, ts.max, N, M), EM.interp2(ts.cex, ts.rax, ts.max, N, M)];
+  const eb = EM.makeEngine(SPECS.base), tbb = EM.idealTables(eb), cb = (N, M) => [EM.interp2(tbb.cin, tbb.rax, tbb.max, N, M), EM.interp2(tbb.cex, tbb.rax, tbb.max, N, M)];
+  const m1 = es.steadyMap(3000, 0.2, cs, 40), m2 = eb.steadyMap(3000, 0.2, cb, 40);
+  ok(m1 > 85 && m2 < 75, `20%-os szelepnél 3000/min-en az S54 MAP-ja ${m1.toFixed(0)} kPa, a közös szívócsöves alapmotoré ${m2.toFixed(0)} kPa`);
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);

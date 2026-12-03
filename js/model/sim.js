@@ -151,6 +151,12 @@
         st.r = r; st.kn = r.kn;
         T = r.T - r.fmep * S.fmep.cold * coldness() * S.disp * 100 / (4 * Math.PI);
       }
+      // égésenkénti szórás (kapcsolható): rossz égésnél a nyomaték ingadozik / optional cycle-to-cycle torque scatter
+      if (opts.combNoise && st.r) {
+        const sd = st.r.cov / 100 * 1.4;
+        let u = 0, v = 0; while (!u) u = rand(); v = rand();
+        T *= 1 + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+      }
       st.T = T; st.P = T * st.N / 9549;
 
       // 7. Kopogási események / knock events: égésenként valószínűség a kopogási határ túllépéséből

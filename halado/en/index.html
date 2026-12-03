@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: chapter 1</a><span class="note">Builds on the basics course. Your progress is kept in this browser.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first three parts and the first two engines of part IV are ready. Part IV covers four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>All four parts are ready, including the four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection. Only the closing Tuning Bench Pro is still to come.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">The engine we work with</span><p>Parts I–III use the same 2.0-litre four-cylinder engine as the basics. The new model gives exactly the same results at steady state, but it also simulates over time: the manifold fills, fuel sticks to the port walls, the lambda sensor lags and the controllers react.</p></div>
 </section>
 
@@ -682,7 +682,137 @@
     <li>The factory NB measures with a MAF; most standalone ECUs use speed density, which needs a VE table.</li>
     <li>From a log made with the factory ECU you can calculate the VE for each cell.</li>
     <li>Uncovered cells have to be filled in, then refined with lambda.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-13"><span class="lab">Previous</span>13. Honda K20</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+  <nav class="pager"><a href="#fejezet-13"><span class="lab">Previous</span>13. Honda K20</a><a class="next" href="#fejezet-15"><span class="lab">Next</span>15. BMW S54</a></nav>
+</section>
+
+<!-- ============ CHAPTER 15 ============ -->
+<section data-view="fejezet-15" hidden>
+  <div class="eyebrow">Chapter 15 · part IV, third engine: BMW S54B32</div>
+  <h1>BMW S54: individual throttle bodies and double VANOS</h1>
+  <div class="prose">
+    <p class="lede">The E46 M3's S54 is a 3.2-litre inline six: 87 × 91 mm, 11.5:1 compression, 343 PS at 7900 rpm and 365 Nm at 4900, with an 8000 rpm limit. Each cylinder has its own throttle, six butterflies opened by a single electric actuator, and both camshafts are adjustable (double VANOS).</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like six people each drinking through their own straw instead of from one shared cup. There is no common space where the suction "collects" and can be measured. If you want to know how much they drink, you would rather watch how hard they squeeze their straws, and how fast the jug empties.</p></div>
+    <h2>Why is the MAP signal weak here?</h2>
+    <p>With individual throttles the butterfly sits right in front of the cylinder, and the volume behind it is small. Pressure there swings with every intake stroke, and at small throttle openings it is already close to atmospheric. In this model at 3000 rpm and 20% throttle, MAP is already 91 kPa, against only 66 on the base engine with a shared manifold. Above that MAP barely changes, and below it pulses. So it is a weak load signal.</p>
+    <p>That is why the factory DME (Siemens MSS54) uses <b>throttle angle</b> together with a <b>hot-film air-mass meter</b>: throttle angle is fast and smooth, while the air-mass meter tells it over time how much air is really going in, for example at altitude or with worn throttles.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Load signals on an individual-throttle engine</h3>
+      <div class="bar"><span class="lab">Altitude</span><button class="btn" id="l15-h0" aria-pressed="true">0 m</button><button class="btn" id="l15-h2" aria-pressed="false">2000 m</button><button class="btn" id="l15-tip">Tip-in</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l15-ped">Pedal</label><span class="val" id="l15-pedv"></span></div><input type="range" id="l15-ped" min="2" max="100" step="1" value="12" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l15-rpm">Engine speed</label><span class="val" id="l15-rpmv"></span></div><input type="range" id="l15-rpm" min="1500" max="7500" step="100" value="3000"></div>
+    </div>
+    <div class="tiles" id="l15-tiles"></div>
+    <canvas class="cv" id="l15-cv" height="360" aria-label="True and estimated air on an individual-throttle engine"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>true air</span><span><i style="background:var(--afr)"></i>speed density, from the pulsing MAP</span><span><i style="background:var(--exh)"></i>throttle angle only (alpha-N)</span><span><i style="background:var(--good)"></i>throttle angle + air-mass meter, like the DME</span><span>lower lane: error in %</span></div>
+    <canvas class="cv" id="l15-vanos" height="240" aria-label="Best cam angles against engine speed"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>intake cam</span><span><i style="background:var(--exh)"></i>exhaust cam</span><span>solid: full throttle · dashed: part load (40 kPa)</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>Double VANOS</h2>
+    <p>Both of the S54's camshafts are turned by high-pressure oil. Intake and exhaust timing together set the overlap, and so the internal EGR (chapter 9 of the basics), and both also shape the filling. The lower chart above shows the best angles according to the model: at full throttle and low rpm an early-closing intake valve, at part load more overlap for economy. Tuning here means two tables, and spark must be checked for both cam settings.</p>
+    <h2>High rpm, six cylinders</h2>
+    <p>The inline six is well balanced, and its firing order (1-5-3-6-2-4) is even. At 8000 rpm each combustion has little time, and in the model too the VE curve stays high up top. So peak power sits near the limit. This engine is meant to be revved.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>The same question comes up with individual-throttle conversions (on a four-cylinder, for example): the MAP signal is not enough. Most standalone ECUs then switch to alpha-N, or a blend of alpha-N and MAP. Pure alpha-N, though, needs barometric and air-temperature corrections (chapter 10), or altitude and weather will knock the mixture out.</p></div>
+  </div>
+  <div class="quiz" data-quiz="15"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>With individual throttles MAP pulses, and is nearly atmospheric at small openings: a weak load signal.</li>
+    <li>The factory S54 uses throttle angle and an air-mass meter together.</li>
+    <li>Double VANOS means two cam tables, and spark must be checked for both.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-14"><span class="lab">Previous</span>14. Mazda MX-5 (NB)</a><a class="next" href="#fejezet-16"><span class="lab">Next</span>16. GM LS3 V8</a></nav>
+</section>
+
+<!-- ============ CHAPTER 16 ============ -->
+<section data-view="fejezet-16" hidden>
+  <div class="eyebrow">Chapter 16 · part IV, fourth engine: GM LS3</div>
+  <h1>GM LS3 V8: cam swap</h1>
+  <div class="prose">
+    <p class="lede">The LS3 is a 6.2-litre V8: 103.25 × 92 mm, 10.7:1 compression, 430 hp at 5900 rpm and 575 Nm at 4600, with two valves per cylinder, a single camshaft in the block and pushrods. There is no variable cam timing: the cam is a compromise the factory decided once. That is why the most popular modification on LS engines is a <b>cam swap</b>.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like shoes bought for racing. You are faster in them on race day, but they are uncomfortable for walking. A big cam lets more air in up top, but low down and at idle it is "uncomfortable" for the engine.</p></div>
+    <h2>What does a big cam do?</h2>
+    <p>Longer opening, more lift and much more overlap. At high rpm the moving air gets more time, and VE rises. At low rpm and idle, though, a lot of burnt gas flows back during overlap (internal EGR, chapter 9 of the basics), the charge is diluted and combustion scatters. The engine "lopes", MAP at idle is higher and jumps around, and the idle is unsteady.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Cam swap: torque and idle</h3>
+      <div class="bar"><span class="lab">Cam</span><button class="btn" id="l16-stock" aria-pressed="true">Stock</button><button class="btn" id="l16-big" aria-pressed="false">Big</button><button class="btn danger" id="l16-restart" hidden>Restart</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l16-idle">Target idle</label><span class="val" id="l16-idlev"></span></div><input type="range" id="l16-idle" min="600" max="1100" step="25" value="650" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l16-res">Spark reserve</label><span class="val" id="l16-resv"></span></div><input type="range" id="l16-res" min="0" max="20" step="1" value="10" style="accent-color:var(--ign)"></div>
+    </div>
+    <div class="tiles" id="l16-tiles"></div>
+    <div class="split">
+      <canvas class="cv" id="l16-tq" height="320" aria-label="Torque curve with both cams"></canvas>
+      <canvas class="cv" id="l16-idlecv" height="320" aria-label="Idle speed and MAP"></canvas>
+    </div>
+    <div class="legend"><span><i style="background:var(--muted)"></i>dashed: stock cam</span><span><i style="background:var(--good)"></i>the chosen cam</span><span><i style="background:var(--ink)"></i>idle speed</span><span><i style="background:var(--afr)"></i>manifold pressure at idle</span></div>
+    <p class="note">Fit the big cam and watch the idle at 650 rpm. Then raise the target idle and the spark reserve until the engine settles (combustion scatter drops below 6%).</p>
+  </div>
+
+  <div class="prose">
+    <h2>What does a big cam need?</h2>
+    <ul>
+      <li><b>A higher idle and more idle air</b> (chapter 8), because combustion scatters at low rpm.</li>
+      <li><b>A new VE table</b>, especially low down and at part load, where backflowing burnt gas changes the most (chapter 4).</li>
+      <li><b>Often speed density instead of the MAF.</b> With big overlap, air is pushed back through the mass air flow sensor, and the jumpy signal cannot be tuned well. In LS tuning it is common to switch off the MAF and run purely on the VE table.</li>
+      <li><b>Spark low down</b>: a diluted charge burns more slowly, so it needs more advance at idle and part load.</li>
+    </ul>
+    <h2>Two banks</h2>
+    <p>A V8 has two banks and two exhaust sides, each with its own lambda sensor. The two banks breathe slightly differently, so the factory ECU trims each bank separately. If the trims of the two banks stay apart, that points to a leak or an injector on one side rather than the VE table.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>A cam swap shows how many tables one hardware change touches at once: VE, idle, spark, and often even the way load is measured. Order matters: first idle and VE, so the engine runs steadily and you can measure, then spark and full throttle.</p></div>
+  </div>
+  <div class="quiz" data-quiz="16"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>The LS3 has no variable cam timing; the cam is a fixed compromise.</li>
+    <li>A big cam adds torque up top, but is unstable low down and at idle because of the big overlap.</li>
+    <li>It then needs idle, VE and spark work, often with speed density instead of the MAF.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-15"><span class="lab">Previous</span>15. BMW S54</a><a class="next" href="#fejezet-B"><span class="lab">Next</span>Bonus: Mazda MX-5 ND</a></nav>
+</section>
+
+<!-- ============ BONUS ============ -->
+<section data-view="fejezet-B" hidden>
+  <div class="eyebrow">Bonus chapter · Mazda Skyactiv-G 2.0 (MX-5 ND2)</div>
+  <h1>Mazda MX-5 ND: direct injection</h1>
+  <div class="prose">
+    <p class="lede">The post-2019 MX-5's 2.0-litre engine has an 83.5 × 91.2 mm bore and stroke and 13.0:1 compression, which is a lot for a naturally aspirated engine. It makes 184 PS and revs to 7500. The Skyactiv-G family is direct injected: fuel goes not into the port but straight into the cylinder, at high pressure.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like spraying a little water on your face on a hot day. As it evaporates, it cools you. Fuel injected into the cylinder cools the charge in the same way, and a cooler charge knocks later.</p></div>
+    <h2>What changes with direct injection?</h2>
+    <ul>
+      <li><b>No wall film</b> in the port (chapter 5), so the transient mixture error is much smaller.</li>
+      <li><b>Evaporation cools the charge</b> when injection happens during the intake stroke. That raises the knock limit, which is how the engine copes with 13:1 compression.</li>
+      <li><b>A new tuning dimension: injection timing.</b> Unlike port injection, it matters when the ECU injects, and in how many pulses.</li>
+    </ul>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Injection timing</h3></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="lB-soi">Start of injection</label><span class="val" id="lB-soiv"></span></div><input type="range" id="lB-soi" min="40" max="400" step="5" value="90" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="lB-rpm">Engine speed, full throttle</label><span class="val" id="lB-rpmv"></span></div><input type="range" id="lB-rpm" min="1500" max="7000" step="100" value="2000"></div>
+    </div>
+    <div class="tiles" id="lB-tiles"></div>
+    <canvas class="cv" id="lB-cv" height="380" aria-label="Torque and soot formation against injection timing"></canvas>
+    <div class="legend"><span><i style="background:var(--good)"></i>full-throttle torque</span><span><i style="background:var(--bad)"></i>soot formation (particle index)</span><span>background: exhaust · intake · compression</span></div>
+    <p class="note">Timing is in crank degrees before top dead centre: 360° to 180° is the intake stroke, 180° to 0° is compression. Find the range where torque is high and soot is low. Look at both low and high rpm.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Too early, too late</h2>
+    <p><b>Too early</b>, at the start of the intake stroke, the piston is still high and the spray hits the piston crown. The fuel stays there unburnt, forms soot, and can dilute the oil. <b>Too late</b>, during compression, there is no time left to mix: rich and lean pockets remain, combustion scatters, and soot forms here too. The good range is the middle of the intake stroke, where the cooling also helps most.</p>
+    <h2>Split injection</h2>
+    <p>Modern direct-injection ECUs can inject in several pulses per cycle. At a cold start, a small late pulse puts a richer cloud around the spark plug, so spark can be set very late without misfiring. That gives the catalyst hot exhaust gas (chapter 9). At full throttle and low rpm, a second pulse can also help against knock.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Direct injection takes away some old problems (wall film) and brings new ones: injection timing, the high-pressure pump, soot emissions, fouled intake valves. With 13:1 compression the ND is strongly knock-limited low down. Here spark and injection timing together decide the torque.</p></div>
+  </div>
+  <div class="quiz" data-quiz="B"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>With direct injection there is no wall film, and evaporation cools the charge.</li>
+    <li>The cooling raises the knock limit: that is how the engine copes with 13:1 compression.</li>
+    <li>Injection timing is a new tuning dimension: too early and too late both make soot.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-16"><span class="lab">Previous</span>16. GM LS3 V8</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
 </section>
 
 </main>

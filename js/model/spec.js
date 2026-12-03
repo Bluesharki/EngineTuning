@@ -81,7 +81,7 @@
     idle: 850, redline: 8000, revLimit: 8000, rax: RAX(8000), inertia: 0.22,
     ve: { lobes: [{ base: 0.75, amp: 0.266, peak: 5200, width: 3997 }] },
     cam: { in: { min: 0, max: 60, o0: 50, o1: -6, q: 0.0001 }, ex: { min: 0, max: 45, o0: 6, o1: 2.6, q: 0.00008 } },
-    throttle: { K: 120, leak: 0.0008, tau: 0.03, mapMin: 20 }, manifold: { k: 30 }, mapNoise: 6,
+    throttle: { K: 120, leak: 0.0002, tau: 0.03, mapMin: 12 }, manifold: { k: 30 }, mapNoise: 6,
     imepK: 16.70, fmep: { c: 0.0144 }, knock: { base: 55 },
     itb: true, load: 'itb',
   });
@@ -94,7 +94,7 @@
     egr: { ov: 12 }, // fix átfedés (gyári bütyök) / fixed overlap, stock cam
     imepK: 15.10, fmep: { a: 0.78, b: 0.13, c: 0.0186, cold: 0.6 },
     knock: { base: 52, rpm: 3.0 },
-    throttle: { K: 150, leak: 0.0012, tau: 0.03, mapMin: 20 }, manifold: { k: 4 },
+    throttle: { K: 150, leak: 0.0004, tau: 0.03, mapMin: 12 }, manifold: { k: 4 },
     load: 'maf+ve',
   });
   // Mazda MX-5 ND2 (2,0 Skyactiv-G, 2019–): 83,5 × 91,2 mm, 1998 cm³, 13,0:1, 184 LE / 7000, 205 Nm / 4000, korlát 7500, közvetlen befecskendezés

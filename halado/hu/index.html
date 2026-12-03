@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első három rész és a IV. rész első két motorja már kész. A IV. rész négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Mind a négy rész kész, benne a négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről. Már csak a záró Hangolópad Pro van hátra.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">A motor, amivel dolgozunk</span><p>Az I–III. részben ugyanaz a 2,0 literes négyhengeres szívómotor jár, mint az alapokban. Az új modell állandósult állapotban pontosan ugyanazt adja, de már időben is szimulál: töltődik a szívócső, a benzin a falra tapad, a lambdaszonda késik, a szabályzók reagálnak.</p></div>
 </section>
 
@@ -682,7 +682,137 @@
     <li>A gyári NB MAF-fal mér; a standalone ECU-k többsége speed densityvel számol, ehhez VE-tábla kell.</li>
     <li>A gyári ECU-val készült naplóból cellánként kiszámolható a VE.</li>
     <li>A le nem fedett cellákat ki kell tölteni, utána lambdával finomítani.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-13"><span class="lab">Előző</span>13. Honda K20</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+  <nav class="pager"><a href="#fejezet-13"><span class="lab">Előző</span>13. Honda K20</a><a class="next" href="#fejezet-15"><span class="lab">Következő</span>15. BMW S54</a></nav>
+</section>
+
+<!-- ============ 15. FEJEZET ============ -->
+<section data-view="fejezet-15" hidden>
+  <div class="eyebrow">15. fejezet · IV. rész, harmadik motor: BMW S54B32</div>
+  <h1>BMW S54: egyedi pillangók és dupla VANOS</h1>
+  <div class="prose">
+    <p class="lede">Az E46 M3 S54-es motorja 3,2 literes soros hathengeres: 87 × 91 mm, 11,5:1 kompresszió, 343 LE 7900-on és 365 Nm 4900-on, 8000-es korláttal. Hengerenként saját fojtószelepe van, hat pillangó, amelyeket egyetlen elektromos mozgató nyit, és mindkét vezérműtengelye állítható (dupla VANOS).</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint hat ember, aki mind a saját szívószálán iszik egy közös pohár helyett. Nincs közös tér, ahol a szívás „összegyűlne”, és mérni lehetne. Ha tudni akarod, mennyit isznak, inkább azt nézed, mennyire szorítják össze a szívószálat, és azt, mennyi fogy a pohárból.</p></div>
+    <h2>Miért gyenge itt a MAP-jel?</h2>
+    <p>Egyedi pillangóknál a szelep közvetlenül a henger előtt ül, a mögötte lévő térfogat kicsi. A nyomás ott minden szívóütemmel nagyot leng, és a fojtószelep kis nyitásánál már majdnem légköri. Ebben a modellben 3000/min-en 20%-os szelepállásnál a MAP már 91 kPa, a közös szívócsöves alapmotornál csak 66. Fölötte a MAP alig változik, alatta pedig pulzál. Ezért terhelésjelnek gyenge.</p>
+    <p>A gyári DME (Siemens MSS54) ezért a <b>szelepszöget</b> és egy <b>hőfilmes légtömegmérőt</b> használ együtt: a szelepszög gyors és sima, a légtömegmérő pedig hosszú távon megmondja, mennyi levegő megy be valójában, például magasan vagy kopott szelepeknél.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Terhelésjelek egy egyedi pillangós motoron</h3>
+      <div class="bar"><span class="lab">Magasság</span><button class="btn" id="l15-h0" aria-pressed="true">0 m</button><button class="btn" id="l15-h2" aria-pressed="false">2000 m</button><button class="btn" id="l15-tip">Gázrúgás</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l15-ped">Pedál</label><span class="val" id="l15-pedv"></span></div><input type="range" id="l15-ped" min="2" max="100" step="1" value="12" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l15-rpm">Fordulatszám</label><span class="val" id="l15-rpmv"></span></div><input type="range" id="l15-rpm" min="1500" max="7500" step="100" value="3000"></div>
+    </div>
+    <div class="tiles" id="l15-tiles"></div>
+    <canvas class="cv" id="l15-cv" height="360" aria-label="Valódi és becsült levegő egyedi pillangós motoron"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>valódi levegő</span><span><i style="background:var(--afr)"></i>speed density, a pulzáló MAP-ból</span><span><i style="background:var(--exh)"></i>csak szelepszög (alfa-N)</span><span><i style="background:var(--good)"></i>szelepszög + légtömegmérő, a DME-hez hasonlóan</span><span>alsó sáv: hiba %-ban</span></div>
+    <canvas class="cv" id="l15-vanos" height="240" aria-label="A legjobb vezérlésszögek a fordulat függvényében"></canvas>
+    <div class="legend"><span><i style="background:var(--afr)"></i>szívó vezérlés</span><span><i style="background:var(--exh)"></i>kipufogó vezérlés</span><span>folytonos: teljes gáz · szaggatott: részterhelés (40 kPa)</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>Dupla VANOS</h2>
+    <p>Az S54 mindkét vezérműtengelyét nagy nyomású olaj forgatja. A szívó és a kipufogó vezérlés együtt adja az átfedést, vagyis a belső EGR-t (az alapok 9. fejezete), és mindkettő a töltést is formálja. A fenti alsó ábrán a modell szerinti legjobb szögek láthatók: teljes gázon az alacsony fordulaton korán záró szívószelep, részterhelésen több átfedés a fogyasztásért. A hangolás itt két táblát jelent, és a gyújtást mindkét vezérlésállításhoz ellenőrizni kell.</p>
+    <h2>Magas fordulat, hat henger</h2>
+    <p>A soros hathengeres kiegyensúlyozott, a gyújtási sorrend (1-5-3-6-2-4) egyenletes. 8000-en egy égésre kevés idő jut, és a VE-görbe a modellben is magasan marad. A teljesítménycsúcs ezért a korlát közelében van. Ezt a motort fent kell járatni.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egyedi pillangós átépítéseknél (például egy négyhengeres motoron) ugyanez a kérdés jön elő: a MAP-jel kevés. A legtöbb standalone ECU ilyenkor alfa-N-re vagy alfa-N és MAP keverékére áll. A tiszta alfa-N-hez viszont légköri és levegő-hőmérséklet-korrekció kell (10. fejezet), különben a magasság és az időjárás elállítja a keveréket.</p></div>
+  </div>
+  <div class="quiz" data-quiz="15"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Egyedi pillangóknál a MAP pulzál, és kis szelepállásnál már majdnem légköri: gyenge terhelésjel.</li>
+    <li>A gyári S54 a szelepszöget és a légtömegmérőt együtt használja.</li>
+    <li>A dupla VANOS két vezérléstáblát jelent, és a gyújtást mindkettőhöz ellenőrizni kell.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-14"><span class="lab">Előző</span>14. Mazda MX-5 (NB)</a><a class="next" href="#fejezet-16"><span class="lab">Következő</span>16. GM LS3 V8</a></nav>
+</section>
+
+<!-- ============ 16. FEJEZET ============ -->
+<section data-view="fejezet-16" hidden>
+  <div class="eyebrow">16. fejezet · IV. rész, negyedik motor: GM LS3</div>
+  <h1>GM LS3 V8: bütyökcsere</h1>
+  <div class="prose">
+    <p class="lede">Az LS3 6,2 literes V8: 103,25 × 92 mm, 10,7:1 kompresszió, 430 hp 5900-on és 575 Nm 4600-on, hengerenként két szeleppel, egyetlen, a blokkban ülő vezérműtengellyel és tolórudakkal. Nincs változó vezérlés: a bütyök egy kompromisszum, amit a gyár egyszer eldöntött. Ezért az LS-motorok legnépszerűbb módosítása a <b>bütyökcsere</b>.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy cipő, amit futóversenyre vettél. Versenyen gyorsabb vagy benne, de sétálni kényelmetlen. A nagy bütyök felül több levegőt enged be, alul és alapjáraton viszont „kényelmetlen” a motornak.</p></div>
+    <h2>Mit csinál a nagy bütyök?</h2>
+    <p>Hosszabb nyitás, nagyobb emelés és sokkal több átfedés. Magas fordulaton a lendületben lévő levegőnek több idő jut, a VE nő. Alacsony fordulaton és alapjáraton viszont az átfedés alatt sok égett gáz áramlik vissza (belső EGR, az alapok 9. fejezete), a töltet hígul, az égés szór. A motor „bugyog”, a MAP alapjáraton magasabb és ugrál, az alapjárat bizonytalan.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Bütyökcsere: nyomaték és alapjárat</h3>
+      <div class="bar"><span class="lab">Bütyök</span><button class="btn" id="l16-stock" aria-pressed="true">Gyári</button><button class="btn" id="l16-big" aria-pressed="false">Nagy</button><button class="btn danger" id="l16-restart" hidden>Újraindítás</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l16-idle">Cél-alapjárat</label><span class="val" id="l16-idlev"></span></div><input type="range" id="l16-idle" min="600" max="1100" step="25" value="650" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l16-res">Gyújtástartalék</label><span class="val" id="l16-resv"></span></div><input type="range" id="l16-res" min="0" max="20" step="1" value="10" style="accent-color:var(--ign)"></div>
+    </div>
+    <div class="tiles" id="l16-tiles"></div>
+    <div class="split">
+      <canvas class="cv" id="l16-tq" height="320" aria-label="Nyomatékgörbe a két bütyökkel"></canvas>
+      <canvas class="cv" id="l16-idlecv" height="320" aria-label="Alapjárati fordulat és MAP"></canvas>
+    </div>
+    <div class="legend"><span><i style="background:var(--muted)"></i>szaggatott: gyári bütyök</span><span><i style="background:var(--good)"></i>a választott bütyök</span><span><i style="background:var(--ink)"></i>alapjárati fordulat</span><span><i style="background:var(--afr)"></i>szívócsőnyomás alapjáraton</span></div>
+    <p class="note">Tedd be a nagy bütyköt, és nézd meg az alapjáratot 650/min-en. Utána emeld a cél-alapjáratot és a gyújtástartalékot, amíg a motor meg nem nyugszik (az égésszórás 6% alá megy).</p>
+  </div>
+
+  <div class="prose">
+    <h2>Mi kell a nagy bütyök után?</h2>
+    <ul>
+      <li><b>Magasabb alapjárat, több alapjárati levegő</b> (8. fejezet), mert alacsony fordulaton az égés szór.</li>
+      <li><b>Új VE-tábla</b>, főleg alul és részterhelésen, ahol a visszaáramló égett gáz a legtöbbet változtat (4. fejezet).</li>
+      <li><b>Gyakran speed density MAF helyett.</b> A nagy átfedés alatt a levegő visszalökődik a légtömegmérőn, és az ugráló jelet nem lehet jól hangolni. Az LS-tuningban ezért elterjedt a MAF kikapcsolása és a tiszta VE-táblás működés.</li>
+      <li><b>Gyújtás alul</b>: a hígabb töltet lassabban ég, több előgyújtás kell alapjáraton és részterhelésen.</li>
+    </ul>
+    <h2>Két hengersor</h2>
+    <p>A V8-nak két hengersora és két kipufogó-ága van, mindegyikben külön lambdaszondával. A két sor kicsit eltérően lélegzik, ezért a gyári ECU soronként külön korrigál. Ha a két sor korrekciója tartósan eltér, az inkább szivárgásra vagy injektorra utal az egyik oldalon, nem a VE-táblára.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A bütyökcsere jól mutatja, hogy egy hardvermódosítás hány táblát érint egyszerre: VE, alapjárat, gyújtás, sokszor még a terhelésmérés módja is. A sorrend számít: előbb az alapjárat és a VE, hogy a motor stabilan járjon, és mérni lehessen, utána a gyújtás és a teljes gáz.</p></div>
+  </div>
+  <div class="quiz" data-quiz="16"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Az LS3-nak nincs változó vezérlése; a bütyök egy rögzített kompromisszum.</li>
+    <li>A nagy bütyök felül nyomatékot ad, alul és alapjáraton a nagy átfedés miatt instabil.</li>
+    <li>Utána alapjárat, VE-tábla és gyújtás kell, gyakran speed density MAF helyett.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-15"><span class="lab">Előző</span>15. BMW S54</a><a class="next" href="#fejezet-B"><span class="lab">Következő</span>Bónusz: Mazda MX-5 ND</a></nav>
+</section>
+
+<!-- ============ BÓNUSZ ============ -->
+<section data-view="fejezet-B" hidden>
+  <div class="eyebrow">Bónuszfejezet · Mazda Skyactiv-G 2.0 (MX-5 ND2)</div>
+  <h1>Mazda MX-5 ND: közvetlen befecskendezés</h1>
+  <div class="prose">
+    <p class="lede">A 2019 utáni MX-5 2,0 literes motorja 83,5 × 91,2 mm-es, és a kompressziója 13,0:1. Ez egy szívómotortól nagyon sok. 184 LE-t ad, és 7500-ig pörög. A Skyactiv-G motorcsalád közvetlen befecskendezésű: a benzint nem a szívócsőbe, hanem egyenesen a hengerbe fecskendezi, nagy nyomással.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint amikor meleg napon arcodba fújsz egy kis vizet. Ahogy elpárolog, lehűt. A hengerbe fecskendezett benzin ugyanígy hűti a töltetet, és a hűvösebb töltet később kopog.</p></div>
+    <h2>Mi változik közvetlen befecskendezéssel?</h2>
+    <ul>
+      <li><b>Nincs falfilm</b> a szívócsőben (5. fejezet), a tranziens keverékhiba sokkal kisebb.</li>
+      <li><b>A párolgás hűti a töltetet</b>, ha a befecskendezés a szívóütemben történik. Ez feljebb tolja a kopogási határt, ezért bírja a motor a 13:1-es kompressziót.</li>
+      <li><b>Új hangolási dimenzió: a befecskendezés időpontja.</b> A porttal szemben itt számít, mikor fecskendez az ECU, és hány részletben.</li>
+    </ul>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>A befecskendezés időpontja</h3></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="lB-soi">Befecskendezés kezdete</label><span class="val" id="lB-soiv"></span></div><input type="range" id="lB-soi" min="40" max="400" step="5" value="90" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="lB-rpm">Fordulatszám, teljes gázon</label><span class="val" id="lB-rpmv"></span></div><input type="range" id="lB-rpm" min="1500" max="7000" step="100" value="2000"></div>
+    </div>
+    <div class="tiles" id="lB-tiles"></div>
+    <canvas class="cv" id="lB-cv" height="380" aria-label="Nyomaték és koromképződés a befecskendezés időpontja szerint"></canvas>
+    <div class="legend"><span><i style="background:var(--good)"></i>nyomaték teljes gázon</span><span><i style="background:var(--bad)"></i>koromképződés (részecske-index)</span><span>háttér: kipufogás · szívás · sűrítés</span></div>
+    <p class="note">Az időpont a felső holtpont előtti főtengelyfokban van: 360° és 180° között a szívóütem, 180° és 0° között a sűrítés. Keresd meg azt a tartományt, ahol a nyomaték nagy, és a korom kevés. Nézd meg alacsony és magas fordulaton is.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Túl korán, túl későn</h2>
+    <p><b>Túl korán</b>, a szívóütem elején a dugattyú még fent van, a benzinsugár a dugattyú tetejére csapódik. Ott elégetlenül megmarad, kormot képez, és az olajat is hígíthatja. <b>Túl későn</b>, a sűrítésben már nincs idő elkeveredni: dús és szegény foltok maradnak, az égés szór, és szintén korom keletkezik. A jó tartomány a szívóütem közepe, ahol a hűtés is a legtöbbet segít.</p>
+    <h2>Osztott befecskendezés</h2>
+    <p>A modern közvetlen befecskendezésű ECU-k egy ciklusban több részletben is fecskendeznek. Hidegindításkor egy kis, késői adag a gyertya köré dúsabb felhőt tesz, így a gyújtás nagyon későre állítható anélkül, hogy kihagyna. Ez forró kipufogógázt ad a katalizátornak (9. fejezet). Teljes gázon, alacsony fordulaton egy második adag a kopogás ellen is segíthet.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A közvetlen befecskendezés elvesz néhány régi problémát (falfilm), és hoz újakat: befecskendezési időpont, nagynyomású szivattyú, koromkibocsátás, szennyeződő szívószelepek. A 13:1-es kompresszió miatt az ND alul erősen kopogáskorlátos. Itt a gyújtás és a befecskendezés időpontja együtt határozza meg a nyomatékot.</p></div>
+  </div>
+  <div class="quiz" data-quiz="B"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Közvetlen befecskendezésnél nincs falfilm, és a párolgás hűti a töltetet.</li>
+    <li>A hűtés feljebb tolja a kopogási határt: ezért bírja a motor a 13:1-es kompressziót.</li>
+    <li>A befecskendezés időpontja új hangolási dimenzió: túl korán és túl későn is korom keletkezik.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-16"><span class="lab">Előző</span>16. GM LS3 V8</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
 </section>
 
 </main>
