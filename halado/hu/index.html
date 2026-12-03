@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első két rész, nyolc fejezet már kész: mérés és visszacsatolás, tranziensek és szabályzók. A következő rész a peremhelyzeteket (hidegindítás, magasság, injektorok, rezonancia) veszi sorra. A végén négy valódi motor jön: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Az első három rész, tizenkét fejezet már kész: mérés és visszacsatolás, tranziensek és szabályzók, peremhelyzetek és hardver. A következő rész négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">A motor, amivel dolgozunk</span><p>Az I–III. részben ugyanaz a 2,0 literes négyhengeres szívómotor jár, mint az alapokban. Az új modell állandósult állapotban pontosan ugyanazt adja, de már időben is szimulál: töltődik a szívócső, a benzin a falra tapad, a lambdaszonda késik, a szabályzók reagálnak.</p></div>
 </section>
 
@@ -422,7 +422,188 @@
     <li>Alapjáraton a levegő a fő, lassú eszköz, a gyújtás a gyors.</li>
     <li>A gyújtástartalék miatt a gyújtás mindkét irányba tud segíteni, de benzinbe kerül.</li>
     <li>Az előrecsatolás a várható terhelésre előre reagál, nem várja meg a fordulatesést.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-7"><span class="lab">Előző</span>7. Nyomatékalapú ECU és e-gáz</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+  <nav class="pager"><a href="#fejezet-7"><span class="lab">Előző</span>7. Nyomatékalapú ECU és e-gáz</a><a class="next" href="#fejezet-9"><span class="lab">Következő</span>9. Hidegindítás és bemelegedés</a></nav>
+</section>
+
+<!-- ============ 9. FEJEZET ============ -->
+<section data-view="fejezet-9" hidden>
+  <div class="eyebrow">9. fejezet · új: bemelegedési dúsítás, indítás utáni dúsítás, katalizátorfűtés</div>
+  <h1>Hidegindítás és bemelegedés</h1>
+  <div class="prose">
+    <p class="lede">Egy autó kibocsátásának nagy része az első percben keletkezik, amíg a motor és a katalizátor hideg. Ilyenkor a benzin rosszul párolog, a motor könnyen lefullad, a katalizátor pedig még nem dolgozik. A hidegindítás hangolása három dolgot egyensúlyoz: járjon a motor, legyen tiszta, és fogyasszon keveset.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint a tűzrakás nyirkos fával. Több gyújtós kell, mint száraz fánál, de ha túl sokat raksz rá, csak füstöl. És amíg a kályha nem forró, a füst egyenesen a kéménybe megy.</p></div>
+    <h2>Miért kell hidegen több benzin?</h2>
+    <p>Hideg falon és hideg levegőben a benzin egy része cseppként marad, nem párolog el időben, így nem is ég el rendesen. A hengerben ezért szegényebb a hatásos keverék, mint amennyit a befecskendezett mennyiség alapján várnánk. Ezt a <b>bemelegedési dúsítás</b> pótolja: a hűtővíz-hőmérséklet szerint több benzint ad, ami a motor melegedésével fokozatosan nullára csökken.</p>
+    <p>Az indítás utáni első másodpercekben még rosszabb a helyzet: a szívócső fala száraz, a falfilm (5. fejezet) még nem töltődött fel, és elnyeli a benzin egy részét. Ezt az <b>indítás utáni dúsítás</b> fedezi, amely néhány másodperc alatt lecseng.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Hidegindítás, négyszeres sebességgel</h3>
+      <div class="bar"><span class="lab">Környezet</span><button class="btn" id="l9-a20" aria-pressed="true">20 °C</button><button class="btn" id="l9-a5" aria-pressed="false">5 °C</button><button class="btn" id="l9-am10" aria-pressed="false">−10 °C</button><button class="btn primary" id="l9-start">Indítás</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l9-k">Bemelegedési dúsítás</label><span class="val" id="l9-kv"></span></div><input type="range" id="l9-k" min="0" max="0.8" step="0.05" value="0.15" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l9-after">Indítás utáni dúsítás</label><span class="val" id="l9-afterv"></span></div><input type="range" id="l9-after" min="0" max="0.8" step="0.05" value="0"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l9-idle">Katalizátorfűtés: alapjárat</label><span class="val" id="l9-idlev"></span></div><input type="range" id="l9-idle" min="850" max="1400" step="50" value="850" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l9-ret">Katalizátorfűtés: gyújtás-visszavétel</label><span class="val" id="l9-retv"></span></div><input type="range" id="l9-ret" min="0" max="25" step="1" value="10" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="tiles" id="l9-tiles"></div>
+    <canvas class="cv" id="l9-cv" height="440" aria-label="Fordulat, hatásos keverék, katalizátor-hőmérséklet és HC-kibocsátás hidegindításkor"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>fordulat</span><span><i style="background:var(--ign)"></i>hatásos lambda a hengerben</span><span><i style="background:var(--afr)"></i>katalizátor (°C)</span><span><i style="background:var(--cam)"></i>hűtővíz (°C)</span><span><i style="background:var(--bad)"></i>HC a kipufogóból (mg, összesen)</span></div>
+    <p class="note">Az első 40 másodpercben a katalizátorfűtés beállításai élnek, utána a motor 850/min-es alapjáratra és 10°-os tartalékra vált. Cél: ne fulladjon le, ne legyen égéskimaradás, és a katalizátor 40 s-on belül induljon be. Próbáld −10 °C-on is.</p>
+  </div>
+
+  <div class="prose">
+    <h2>A katalizátornak hő kell</h2>
+    <p>A háromutas katalizátor kb. 250 °C alatt szinte semmit nem alakít át. Amíg be nem gyullad, a motor nyers kibocsátása egyenesen a szabadba megy. Ezért a gyári hangolás az első fél percben szándékosan rontja a motor hatásfokát: <b>hátrébb állítja a gyújtást</b>, hogy a hő ne a dugattyúra, hanem a kipufogóba menjen, és <b>megemeli az alapjáratot</b>, hogy több forró gáz áramoljon a katalizátoron át. Ez benzinbe kerül, de a katalizátor feleannyi idő alatt dolgozni kezd.</p>
+    <h2>A túl sok dúsítás is baj</h2>
+    <p>Dús keveréknél a motor biztosan jár, de a fölösleges benzin elégetlenül távozik, és a hideg katalizátor nem tudja átalakítani. A jó hidegindítás tehát éppen annyit dúsít, amennyi a stabil égéshez kell. Hogy mennyit, azt hidegkamrában, különböző hőmérsékleteken mérik ki: ez a hangolás egyik legidőigényesebb része.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Hidegen a zárt hurok nem dolgozik, a szonda még nem meleg, minden a táblákon múlik. Ha egy módosítás után a motor hidegen rosszul indul vagy rángat, az ritkán a VE-tábla hibája: a bemelegedési és indítás utáni dúsítást, valamint a hideg falfilm-kompenzációt kell megnézni.</p></div>
+  </div>
+  <div class="quiz" data-quiz="9"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Hidegen a benzin egy része nem párolog el, a hatásos keverék szegényebb: bemelegedési dúsítás kell.</li>
+    <li>Az indítás utáni dúsítás a száraz szívócsőfalat tölti fel az első másodpercekben.</li>
+    <li>Késői gyújtás és emelt alapjárat fűti a katalizátort; ez benzinbe kerül, de csökkenti a kibocsátást.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-8"><span class="lab">Előző</span>8. Alapjárat-szabályozás</a><a class="next" href="#fejezet-10"><span class="lab">Következő</span>10. Környezeti korrekciók</a></nav>
+</section>
+
+<!-- ============ 10. FEJEZET ============ -->
+<section data-view="fejezet-10" hidden>
+  <div class="eyebrow">10. fejezet · új: levegő-hőmérséklet szerinti korrekciók, oktántanulás</div>
+  <h1>Környezeti korrekciók</h1>
+  <div class="prose">
+    <p class="lede">Ugyanaz a motor télen és nyáron, tengerparton és hegyen, 95-ös és 98-as benzinnel más körülmények között dolgozik. A táblákat egy referencia-állapotra hangolják, a többit korrekciók intézik. Ha ezek rosszak, a jól hangolt motor is rosszul megy egy forró nyári napon.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy recept, amit tengerszintre írtak. A hegyen tovább kell főzni a tésztát, nyáron hamarabb kel a kovász. A recept ugyanaz, de a szakács igazít rajta.</p></div>
+    <h2>A levegő hőmérséklete kétszer számít</h2>
+    <ul>
+      <li><b>Sűrűség.</b> A meleg levegő ritkább: 45 °C-on kb. 5%-kal kevesebb levegő fér a hengerbe, mint 30 °C-on. A speed density ECU ezt a szívott levegő hőmérsékletéből számolja. Ha nem tenné, a motor melegben dúsan járna.</li>
+      <li><b>Kopogás.</b> A melegebb töltet közelebb van az öngyulladáshoz, a kopogási határ lejjebb jön. Ezt egy gyújtáskorrekciós tábla kezeli: meleg levegőnél hátrébb veszi a gyújtást, még mielőtt a kopogásszabályzónak dolgoznia kellene.</li>
+    </ul>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Teljes gáz, változó időjárással</h3>
+      <div class="bar"><span class="lab">Benzin</span><button class="btn" id="l10-o95" aria-pressed="true">95</button><button class="btn" id="l10-o98" aria-pressed="false">98</button><button class="btn" id="l10-dens" aria-pressed="true">Sűrűségkorrekció: be</button><button class="btn" id="l10-learn" aria-pressed="false">Oktántanulás: ki</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l10-iat">Szívott levegő</label><span class="val" id="l10-iatv"></span></div><input type="range" id="l10-iat" min="0" max="55" step="1" value="30" style="accent-color:var(--bad)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l10-slope">Gyújtáskorrekció 30 °C fölött</label><span class="val" id="l10-slopev"></span></div><input type="range" id="l10-slope" min="0" max="3" step="0.25" value="0" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l10-rpm">Fordulatszám</label><span class="val" id="l10-rpmv"></span></div><input type="range" id="l10-rpm" min="1500" max="6000" step="100" value="2500"></div>
+    </div>
+    <div class="tiles" id="l10-tiles"></div>
+    <canvas class="cv" id="l10-cv" height="400" aria-label="Lambda, gyújtáskorrekciók és nyomaték"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>lambda</span><span><i style="background:var(--good)"></i>cél</span><span><i style="background:var(--bad)"></i>kopogás-visszavétel</span><span><i style="background:var(--cam)"></i>tanult oktáneltolás</span><span><i style="background:var(--exh)"></i>gyújtáskorrekció a levegő hőmérséklete miatt</span><span><i style="background:var(--good)"></i>nyomaték</span></div>
+    <p class="note">A motor teljes gázon, nyitott hurokban jár, a kopogásszabályzó be van kapcsolva. Tekerd fel a levegő hőmérsékletét 45 °C-ra, kapcsold ki a sűrűségkorrekciót, majd állítsd be a gyújtáskorrekciót úgy, hogy a kopogásszabályzónak ne kelljen dolgoznia. Utána tankolj 98-ast, és kapcsold be az oktántanulást.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Magasság</h2>
+    <p>A 3. fejezetben láttad: a speed density motor a MAP-ből magától tudja, hogy fent ritkább a levegő. A nyomaték mégis csökken, kb. 1%-kal minden 100 méteren, mert kevesebb levegő jut be. A kopogási határ ilyenkor feljebb megy, a gyári ECU-k ezt ki is használják. Alfa-N motoroknál viszont légköri nyomáskorrekció nélkül a keverék fent erősen bedúsul.</p>
+    <h2>Oktántanulás</h2>
+    <p>Az ECU nem tudja, milyen benzint tankoltál, de a kopogásszabályzóból kikövetkezteti. Ha sokáig nincs kopogás, óvatosan előrébb lép, amíg vagy kopogást nem észlel, vagy el nem éri az MBT-t. Ha gyakran kopog, hátrébb tanul. Így egy 95-ösre hangolt motor 98-assal lassan erősebb lesz, gyenge benzinnel pedig biztonságos marad.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A fékpadon mért teljesítmény egy adott levegő-hőmérsékletre szól. Ha nyáron gyengébb a motor, az lehet egészséges korrekció is, nem feltétlenül hiba. Hangolás után mindig nézd meg a naplót forró napon is: ha a kopogásszabályzó folyamatosan dolgozik, a levegő-hőmérséklet szerinti gyújtáskorrekció kevés.</p></div>
+  </div>
+  <div class="quiz" data-quiz="10"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A szívott levegő hőmérséklete a sűrűségen és a kopogási határon át is hat.</li>
+    <li>A gyújtáskorrekció meleg levegőnél előre visszavesz, mielőtt a kopogásszabályzónak kellene.</li>
+    <li>Az oktántanulás a kopogásból következtet a benzinre, és lassan igazít.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-9"><span class="lab">Előző</span>9. Hidegindítás és bemelegedés</a><a class="next" href="#fejezet-11"><span class="lab">Következő</span>11. Injektorok</a></nav>
+</section>
+
+<!-- ============ 11. FEJEZET ============ -->
+<section data-view="fejezet-11" hidden>
+  <div class="eyebrow">11. fejezet · új: nyitási idő, holtidő, átfolyás, rövid impulzusok</div>
+  <h1>Injektorok</h1>
+  <div class="prose">
+    <p class="lede">Az ECU benzintömeget számol, az injektor viszont időt kap: mennyi ideig legyen nyitva. A kettő közötti átváltáshoz az ECU-nak ismernie kell az injektor adatait. Ha ezek rosszak, a keverék úgy hibázik, ami VE-hibának látszik, pedig nem az.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy kerti csap, amit néhány tized másodpercre nyitsz meg. A víz nem indul meg azonnal, és a teljes sugár is csak egy pillanat múlva jön. Hogy mennyi víz folyik ki, az a csap méretén és a nyitás késésén is múlik, nem csak azon, meddig tartod nyitva.</p></div>
+    <h2>Három adat</h2>
+    <ul>
+      <li><b>Átfolyás</b> (cm³/perc, adott üzemanyagnyomáson): mennyi benzint ad teljesen nyitva. Ha ezt rosszul tudja az ECU, a hiba mindenhol ugyanannyi százalék.</li>
+      <li><b>Holtidő</b> (ms): a nyitási parancs után ennyi idő telik el, mire a tű elmozdul. Ezt az ECU hozzáadja a számolt időhöz. A holtidő az akkumulátor feszültségétől függ: 12 V-on hosszabb, mint 14 V-on.</li>
+      <li><b>Rövid impulzusok</b>: nagyon rövid nyitásnál a tű még teljesen sem nyílik ki, és kevesebb benzin jön, mint amit az egyenes összefüggés mondana.</li>
+    </ul>
+    <div class="eq">nyitási idő = benzintömeg / átfolyás + holtidő(feszültség)</div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Injektorcsere</h3>
+      <div class="bar"><span class="lab">Beépített injektor</span><button class="btn" id="l11-i240" aria-pressed="false">Gyári</button><button class="btn" id="l11-i440" aria-pressed="true">Nagy</button><button class="btn" id="l11-i750" aria-pressed="false">Nagyon nagy</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l11-flow">ECU: átfolyás</label><span class="val" id="l11-flowv"></span></div><input type="range" id="l11-flow" min="150" max="900" step="5" value="240" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l11-dead">ECU: holtidő 14 V-on</label><span class="val" id="l11-deadv"></span></div><input type="range" id="l11-dead" min="0.3" max="1.6" step="0.01" value="0.7" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l11-slope">ECU: holtidő-változás</label><span class="val" id="l11-slopev"></span></div><input type="range" id="l11-slope" min="-0.35" max="0" step="0.01" value="-0.15" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l11-v">Akkumulátor-feszültség</label><span class="val" id="l11-vv"></span></div><input type="range" id="l11-v" min="11.5" max="14.5" step="0.1" value="14" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="tiles" id="l11-tiles"></div>
+    <div class="tw"><table class="vegrid" id="l11-grid"></table></div>
+    <div class="legend"><span><i style="background:var(--ign)"></i>szegény: kevesebb benzin jön, mint kellene</span><span><i style="background:var(--afr)"></i>dús</span><span>* rövid impulzus: a tű nem nyílik ki teljesen</span><span>a cellában a keverékhiba %-ban</span></div>
+    <p class="note">Nagyobb injektort építettél be, az ECU-ban még a gyári adatok vannak. A hibatérkép mintázatából találd ki az új injektor adatait. Ellenőrizd 12 és 14 V-on is: a cél, hogy a rövid impulzusos cellákon kívül mindenhol 2%-on belül legyen a hiba.</p>
+  </div>
+
+  <div class="prose">
+    <h2>A mintázat elárulja az okot</h2>
+    <ul>
+      <li><b>Mindenhol ugyanannyi:</b> az átfolyás rossz (vagy az üzemanyagnyomás más, mint amire az adat szól).</li>
+      <li><b>Kis terhelésen nagy, teljes gázon kicsi:</b> a holtidő rossz. Rövid nyitásnál a holtidő az egész idő nagy része, ott számít a legjobban.</li>
+      <li><b>Feszültséggel változik:</b> a holtidő feszültségfüggése rossz. Ez alapjáraton, sok fogyasztóval vagy gyenge generátorral jön elő.</li>
+      <li><b>Csak a legkisebb adagoknál, és nem lehet eltüntetni:</b> rövid impulzusok. Erre az injektorgyártók külön korrekciós görbét adnak.</li>
+    </ul>
+    <h2>Miért nem jó mindig a nagyobb injektor?</h2>
+    <p>A nagy injektor alapjáraton és kis terhelésen nagyon rövid ideig nyit, és a rövid impulzusok tartományába kerül, ahol pontatlan. Egy szívómotorhoz ritkán kell sokkal nagyobb injektor, mint a gyári. Feltöltésnél viszont (ez a harmadik tanfolyam témája lesz) elkerülhetetlen.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A 4. fejezetben láttad: ha minden cella ugyanannyit akar változni, gyanakodj valami másra. Az injektoradatok rendbetétele mindig megelőzi a VE-tábla hangolását. Különben a VE-táblába írod bele az injektor hibáját, ami feszültséggel és hőmérséklettel máshogy viselkedik, és sosem lesz pontos.</p></div>
+  </div>
+  <div class="quiz" data-quiz="11"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Nyitási idő = tömeg / átfolyás + holtidő; a holtidő feszültségfüggő.</li>
+    <li>Rossz átfolyás egyenletes hibát ad, rossz holtidő kis terhelésen nagyot.</li>
+    <li>Nagyon rövid nyitásnál az injektor nem lineáris: ezért nem jó a túl nagy injektor.</li>
+    <li>Előbb az injektoradatok, aztán a VE-tábla.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-10"><span class="lab">Előző</span>10. Környezeti korrekciók</a><a class="next" href="#fejezet-12"><span class="lab">Következő</span>12. Szívó- és kipufogó-rezonancia</a></nav>
+</section>
+
+<!-- ============ 12. FEJEZET ============ -->
+<section data-view="fejezet-12" hidden>
+  <div class="eyebrow">12. fejezet · új: nyomáshullámok, csőhossz, változó szívócső</div>
+  <h1>Szívó- és kipufogó-rezonancia</h1>
+  <div class="prose">
+    <p class="lede">Az alapokban a VE-görbét adottnak vettük: 4800/min körül csúcsosodik, alul és felül kisebb. Ennek a görbének az alakját nagyrészt a csövek szabják meg. A szívócsőben és a kipufogóban nyomáshullámok járnak, és ha a megfelelő pillanatban érkeznek, plusz levegőt tömnek a hengerbe.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint a hinta lökése. Ha jókor löksz, egyre magasabbra megy, ha rosszkor, fékezed. A hullám akkor segít, ha a szelep zárása előtt érkezik vissza, és ez a csőhossztól meg a fordulattól függ.</p></div>
+    <h2>Hogyan működik?</h2>
+    <p>Amikor a szívószelep kinyit, a lefelé induló dugattyú szívóhatása egy ritkulási hullámot indít a szívócsőben a szívótér felé. A cső végén a hullám visszaverődik, és túlnyomásként jön vissza a szelephez. Ha ez épp a szelep zárása előtt ér oda, még egy kis levegőt nyom a hengerbe: nő a VE. Egy adott csőhossz egy adott fordulaton ad ráadást. <b>Hosszabb cső alacsonyabb, rövidebb cső magasabb fordulaton.</b></p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Csőhossz és nyomatékgörbe</h3>
+      <div class="bar"><button class="btn" id="l12-vis" aria-pressed="false">Változó szívócső: ki</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l12-in">Szívócső hossza</label><span class="val" id="l12-inv"></span></div><input type="range" id="l12-in" min="250" max="650" step="10" value="400" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l12-ex">Leömlő hossza</label><span class="val" id="l12-exv"></span></div><input type="range" id="l12-ex" min="450" max="1000" step="10" value="750" style="accent-color:var(--exh)"></div>
+      <div class="ctl" id="l12-swc" hidden><div class="row"><label class="lab" for="l12-sw">Átkapcsolás rövid csőre</label><span class="val" id="l12-swv"></span></div><input type="range" id="l12-sw" min="3000" max="6000" step="100" value="4300"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l12-rpm">Fordulat az animációhoz</label><span class="val" id="l12-rpmv"></span></div><input type="range" id="l12-rpm" min="1500" max="7500" step="100" value="4800"></div>
+    </div>
+    <div class="tiles" id="l12-tiles"></div>
+    <div class="split">
+      <canvas class="cv" id="l12-tq" height="320" aria-label="Nyomatékgörbe teljes gázon"></canvas>
+      <canvas class="cv" id="l12-anim" height="320" aria-label="Nyomáshullám a szívócsőben"></canvas>
+    </div>
+    <div class="legend"><span><i style="background:var(--good)"></i>nyomaték, a te csöveiddel</span><span><i style="background:var(--muted)"></i>szaggatott: alapmotor (400 / 750 mm)</span><span>jobb oldalt: a nyomáshullám útja a szívócsőben (piros: ritkulás, zöld: visszavert túlnyomás), alatta a szívóütem</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>Változó szívócső</h2>
+    <p>Egy csőhossz csak egy fordulattartományban segít. Sok motor ezért két hosszt használ: alul egy hosszú csövet, felül egy csapóval átkapcsol egy rövidebb útra. A BMW DISA, a Mazda VICS vagy a Honda IAB mind ezt csinálja. A jó átkapcsolási pont ott van, ahol a két nyomatékgörbe keresztezi egymást. Ha rosszul választod meg, a görbén lyuk marad.</p>
+    <h2>A kipufogó</h2>
+    <p>A kipufogó-leömlőben ugyanez fordítva történik: a kipufogószelep nyitásakor kiinduló túlnyomás-hullám a gyűjtőnél visszaverődik, és ritkulásként jön vissza. Ha az átfedés idejére ér a szelephez, kiszívja a maradék égett gázt, és a friss töltet könnyebben jön be. A 4-2-1 leömlők (például az MX-5 ND-n) ezért olyan hosszúak és kanyargósak.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ha szívócsövet, leömlőt vagy légszűrőházat cserélnek, a VE-görbe alakja megváltozik, és a régi VE-tábla, sőt a vezérlés optimuma is elmozdul. A rezonancia megmagyarázza, miért nem egy sima domb a VE-tábla, és miért kell egy hardvercsere után újra végigmenni a 4. fejezet körén.</p></div>
+  </div>
+  <div class="quiz" data-quiz="12"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>A szívócsőben visszaverődő nyomáshullám a szelepzárás előtt plusz levegőt tölt be.</li>
+    <li>Hosszabb cső alacsonyabb, rövidebb magasabb fordulaton segít.</li>
+    <li>A változó szívócső két hossz között vált; az átkapcsolás a görbék metszéspontjában jó.</li>
+    <li>Csőcsere után a VE-tábla és a vezérlés is újrahangolást kér.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-11"><span class="lab">Előző</span>11. Injektorok</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
 </section>
 
 </main>
@@ -434,6 +615,7 @@
 <script src="../../js/model/ecu.js"></script>
 <script src="../../js/model/knock.js"></script>
 <script src="../../js/model/ctrl.js"></script>
+<script src="../../js/model/hw.js"></script>
 <script src="../../js/log/gen.js"></script>
 <script src="../../js/log/analyze.js"></script>
 <script src="../../js/advanced.js"></script>

@@ -18,6 +18,7 @@ const GEN = require(join(root, 'js/log/gen.js'));
 const AN = require(join(root, 'js/log/analyze.js'));
 const KN = require(join(root, 'js/model/knock.js'));
 const CT = require(join(root, 'js/model/ctrl.js'));
+const HW = require(join(root, 'js/model/hw.js'));
 
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  HIBA ') + msg); if (!cond) fails++; };
@@ -213,6 +214,46 @@ console.log('5. Tranziens kompenzáció, kopogásszabályzó, nyomatékalapú EC
   const i0 = idle({ reserve: 0, ff: 0 }), i1 = idle({ reserve: 20 }), i2 = idle({});
   ok(Math.abs(i2.n0 - 850) < 30 && Math.abs(i2.end - 850) < 40, `alapjárat ${i2.n0.toFixed(0)}/min, klímával ${i2.end.toFixed(0)}/min-re áll vissza`);
   ok(i1.mn > i0.mn + 150, `klíma bekapcsolásakor a legmélyebb fordulat tartalék nélkül ${i0.mn.toFixed(0)}, tartalékkal és előrecsatolással ${i1.mn.toFixed(0)}/min`);
+}
+
+console.log('6. Hidegindítás, környezeti korrekciók, injektorok, rezonancia');
+{
+  const cold = (w, idle, ret) => {
+    const ie = CT.idleEcu(eng, tb, { target: idle, reserve: ret }); const ecu = CT.withWarmup(ie, w);
+    const s = SIM.makeSim(eng, { ecu, N: idle, pedal: 0, mode: 'free', ect: -10, amb: -10, coldStart: true }); s.st.loadT = 8;
+    let light = null, stall = false;
+    s.run(90, 0.004, st => { if (st.stalled) stall = true; if (light == null && st.catEff > 0.5) light = st.t; if (st.t > 40) { ie.p.target = 850; ie.p.reserve = 10; } });
+    return { light, stall, hc: s.st.hc };
+  };
+  const c0 = cold({ k: 0, after: 0, tau: 8 }, 850, 10), c1 = cold({ k: 0.3, after: 0.3, tau: 8 }, 850, 10), c2 = cold({ k: 0.3, after: 0.3, tau: 8 }, 1200, 18);
+  ok(c0.stall && !c1.stall && !c2.stall, '−10 °C-on dúsítás nélkül lefullad, bemelegedési és indítás utáni dúsítással jár');
+  ok(c2.light < c1.light * 0.7 && c2.hc < c1.hc, `katalizátorfűtéssel ${c2.light.toFixed(0)} s alatt gyullad be (nélküle ${c1.light.toFixed(0)} s), kevesebb HC (${c2.hc.toFixed(0)} vs ${c1.hc.toFixed(0)} mg)`);
+
+  const wot = (iat, iatComp, slope) => {
+    const e = EM.makeEngine(SPECS.base, { iat }); const kn = KN.makeKnock(e, {});
+    const tv = Object.assign({}, tb, { ve: ECU.trueVe(e, tb) });
+    const ecu = KN.withKnock(ECU.sdEcu(e, tv, { cl: { on: false }, iatComp }), kn, () => -slope * Math.max(0, iat - 30) / 10);
+    const s = SIM.makeSim(e, { ecu, N: 2500, pedal: 1, mode: 'dyno' }); let k0 = null;
+    s.run(8, 0.002, st => { if (st.r) kn.update(st, 0.002, st.advBase, st.r.kl); if (st.t > 3 && k0 == null) k0 = kn.real.reduce((a, b) => a + b, 0); });
+    return { lam: s.st.lam, knock: kn.real.reduce((a, b) => a + b, 0) - k0 };
+  };
+  const w0 = wot(45, false, 0), w1 = wot(45, true, 0), w2 = wot(45, true, 1.5);
+  ok(w0.lam < 0.83 && Math.abs(w1.lam - 0.87) < 0.01, `45 °C-on sűrűségkorrekció nélkül λ = ${w0.lam.toFixed(3)}, vele ${w1.lam.toFixed(3)}`);
+  ok(w2.knock < w1.knock / 2, `gyújtáskorrekció nélkül ${w1.knock}, vele ${w2.knock} kopogó égés 5 s alatt`);
+
+  const real = { flow: 440, dead: 0.95, slope: -0.17, linear: 1.0 };
+  const errAt = (mg, ecuInj, V) => HW.mixError(mg, ecuInj, real, V).err;
+  ok(Math.abs(errAt(25, real, 14)) < 1e-9 && Math.abs(errAt(25, real, 12)) < 1e-9, 'pontos injektoradatokkal nincs hiba, 12 V-on sem');
+  const fl = [8, 25].map(m => errAt(m, { ...real, flow: 400 }, 14)), dd = [8, 25].map(m => errAt(m, { ...real, dead: 0.7 }, 14));
+  ok(Math.abs(fl[0] - fl[1]) < 1e-9 && dd[0] > dd[1] * 2, `rossz átfolyás: mindenhol ${(fl[0] * 100).toFixed(1)}%; rossz holtidő: kis adagnál ${(dd[0] * 100).toFixed(0)}%, nagynál ${(dd[1] * 100).toFixed(0)}%`);
+  ok(HW.mixError(4, real, real, 14).short && HW.mixError(4, real, real, 14).err > 0.05, 'rövid impulzusnál a pontos adatokkal is szegény');
+
+  const tq = (mod, N) => { const sp = Object.assign({}, SPECS.base, mod ? { veMod: mod } : {}); const e = EM.makeEngine(sp); const M = 99.5;
+    const c = (t) => EM.interp2(t, tb.rax, tb.max, N, M); return e.evalPt(N, M, e.idealAdv(N, M, c(tb.afr), c(tb.cin), c(tb.cex)), c(tb.afr), c(tb.cin), c(tb.cex)).T; };
+  const same = Math.abs(tq(HW.veMod({ inL: 400, exL: 750 }), 3000) - tq(null, 3000)) < 1e-9;
+  const peak = L => { let b = [0, 0]; for (let N = 1500; N <= 7500; N += 100) { const t = tq(HW.veMod({ inL: L, exL: 750 }), N); if (t > b[1]) b = [N, t]; } return b[0]; };
+  const p3 = peak(300), p5 = peak(550);
+  ok(same && p3 > p5 + 1500, `400 mm-es szívócsővel az alapmotor; rövid (300 mm) csőnél a csúcs ${p3}, hosszúnál (550 mm) ${p5}/min-en`);
 }
 
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');

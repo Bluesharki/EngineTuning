@@ -14,7 +14,8 @@
 
     function veBase(N, lobe = 0) {
       const L = S.ve.lobes[lobe], n = N / 1000;
-      return L.base + L.amp * Math.exp(-Math.pow((n - L.peak / 1000) / (L.width / 1000), 2));
+      const v = L.base + L.amp * Math.exp(-Math.pow((n - L.peak / 1000) / (L.width / 1000), 2));
+      return S.veMod ? v * S.veMod(N) : v; // rezonancia-módosítás (12. fejezet) / resonance tweak
     }
     const optI = N => clamp(S.cam.in.o0 + S.cam.in.o1 * N / 1000, S.cam.in.min, S.cam.in.max);
     const optE = N => clamp(S.cam.ex.o0 + S.cam.ex.o1 * N / 1000, S.cam.ex.min, S.cam.ex.max);

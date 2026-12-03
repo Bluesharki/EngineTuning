@@ -72,7 +72,7 @@ function tchart(cv, o) {
     y = y1 + gap;
   }
   ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (const t of niceTicks(o.t0, o.t1, Math.max(3, Math.round(w / 90)))) ctx.fillText(t.toFixed(o.tdec || 0).replace('.', DEC) + ' s', X(t), h - bot + 6);
+  for (const t of niceTicks(o.t0, o.t1, Math.max(3, Math.round(w / 90)))) { const x = X(t); ctx.textAlign = x > w - R - 18 ? 'right' : 'center'; ctx.fillText(t.toFixed(o.tdec || 0).replace('.', DEC) + ' s', Math.min(x, w - 2), h - bot + 6); }
 }
 
 // ---- fejezetek, haladás / chapters, progress
@@ -85,10 +85,10 @@ const CH = [
   { n: 6, t: T("Kopogásszabályozás"), d: T("Hengerenkénti visszavétel és adaptív tanulás."), add: T("kopogásszabályzó"), ready: true },
   { n: 7, t: T("Nyomatékalapú ECU és e-gáz"), d: T("A pedál nyomatékot kér, az ECU dönt."), add: T("nyomatékmodell"), ready: true },
   { n: 8, t: T("Alapjárat-szabályozás"), d: T("Levegő és gyújtás együtt, gyújtástartalék."), add: T("alapjárat"), ready: true },
-  { n: 9, t: T("Hidegindítás és bemelegedés"), d: T("Dúsítás, katalizátorfűtés."), add: T("hűtővíz") },
-  { n: 10, t: T("Környezeti korrekciók"), d: T("Magasság, szívott levegő, oktántanulás."), add: T("korrekciók") },
-  { n: 11, t: T("Injektorok"), d: T("Holtidő, átfolyás, rövid impulzusok."), add: T("injektor") },
-  { n: 12, t: T("Szívó- és kipufogó-rezonancia"), d: T("Csőhossz és hangolt nyomatéksáv."), add: T("rezonancia") },
+  { n: 9, t: T("Hidegindítás és bemelegedés"), d: T("Dúsítás, katalizátorfűtés."), add: T("hűtővíz"), ready: true },
+  { n: 10, t: T("Környezeti korrekciók"), d: T("Magasság, szívott levegő, oktántanulás."), add: T("korrekciók"), ready: true },
+  { n: 11, t: T("Injektorok"), d: T("Holtidő, átfolyás, rövid impulzusok."), add: T("injektor"), ready: true },
+  { n: 12, t: T("Szívó- és kipufogó-rezonancia"), d: T("Csőhossz és hangolt nyomatéksáv."), add: T("rezonancia"), ready: true },
   { n: 13, t: 'Honda K20', d: T("Két bütyökprofil (VTEC) és szívóoldali VTC."), add: 'VTEC · VTC' },
   { n: 14, t: 'Mazda MX-5 (NB)', d: T("MAF-ról speed densityre, standalone ECU."), add: T("standalone ECU") },
   { n: 15, t: 'BMW S54', d: T("Egyedi pillangók, alfa-N, dupla VANOS."), add: T("alfa-N · VANOS") },
@@ -162,6 +162,26 @@ const QUIZ = {
     { q: T("Mit csinál az előrecsatolás a klíma bekapcsolásakor?"), o: [T("Már a kompresszor rákapcsolása előtt több levegőt ad, nem várja meg a fordulatesést"), T("Kikapcsolja a klímát"), T("Megemeli a cél-fordulatot 2000-re")], a: 0, why: T("Amiről az ECU előre tud, arra előre fel tud készülni.") },
     { q: T("Mibe kerül a nagyobb gyújtástartalék?"), o: [T("Több benzinbe, mert a hátrébb állított gyújtás rosszabb hatásfokú"), T("Semmibe"), T("Kopogásba")], a: 0, why: T("Ugyanahhoz az alapjárathoz több levegő és benzin kell, ha a gyújtás nem az optimumon áll.") },
   ],
+  9: [
+    { q: T("Miért kell hidegen több benzin?"), o: [T("Mert a benzin egy része nem párolog el időben, a hatásos keverék szegényebb"), T("Mert hidegen sűrűbb a benzin"), T("Mert a szonda hidegen rosszul mér")], a: 0, why: T("A hideg falon és levegőben cseppként maradó benzin nem ég el rendesen. Ezt pótolja a bemelegedési dúsítás.") },
+    { q: T("Mire jó az indítás utáni dúsítás?"), o: [T("A száraz szívócsőfal az első másodpercekben elnyeli a benzint, ezt pótolja"), T("A katalizátort fűti"), T("A szondát melegíti")], a: 0, why: T("Indításkor még nincs falfilm, az első adagok egy része a falon marad. Néhány másodperc alatt ez feltöltődik.") },
+    { q: T("Miért állítják hátrébb a gyújtást hidegindítás után?"), o: [T("Hogy a hő a kipufogóba menjen, és a katalizátor hamar beinduljon"), T("Hogy ne kopogjon"), T("Hogy kevesebbet fogyasszon")], a: 0, why: T("A késői égés forróbb kipufogógázt ad. Ez benzinbe kerül, de a katalizátor feleannyi idő alatt dolgozni kezd.") },
+  ],
+  10: [
+    { q: T("Mi történik melegben, ha az ECU nem korrigál a szívott levegő hőmérsékletére?"), o: [T("Dúsan jár, mert sűrűbb levegőt feltételez, mint amilyen valójában van"), T("Szegényen jár"), T("Semmi")], a: 0, why: T("A meleg levegő ritkább. Ha az ECU hidegebbet feltételez, több levegővel számol, és több benzint ad.") },
+    { q: T("Mire jó a levegő-hőmérséklet szerinti gyújtáskorrekció?"), o: [T("Meleg levegőnél előre visszaveszi a gyújtást, mielőtt kopogna"), T("Hidegben dúsít"), T("A szondát kalibrálja")], a: 0, why: T("Meleg töltetnél lejjebb jön a kopogási határ. A korrekció ezt a szabályzó előtt kezeli.") },
+    { q: T("Honnan tudja az ECU, hogy jobb benzint tankoltál?"), o: [T("Sokáig nem kopog, ezért óvatosan előrébb tanulja a gyújtást"), T("Az üzemanyagszint-jeladóból"), T("Sehonnan")], a: 0, why: T("Az oktántanulás a kopogásszabályzó viselkedéséből következtet, és lassan igazít.") },
+  ],
+  11: [
+    { q: T("Minden cellában ugyanannyi, −9%-os a keverékhiba. Mi a legvalószínűbb ok?"), o: [T("Az ECU rosszul tudja az injektor átfolyását"), T("A holtidő rossz"), T("A VE-tábla rossz")], a: 0, why: T("Az átfolyás hibája az összes adagot ugyanannyi százalékkal tolja el.") },
+    { q: T("Alapjáraton +15%, teljes gázon +3% a szegénység. Mi a gyanús?"), o: [T("A holtidő: rövid nyitásnál nagy része az egész időnek"), T("Az átfolyás"), T("A gyújtás")], a: 0, why: T("A holtidő hibája fix időeltérés, ami a rövid nyitásnál arányában sokkal többet számít.") },
+    { q: T("Miért nem jó a feleslegesen nagy injektor?"), o: [T("Alapjáraton olyan rövid ideig nyit, hogy a nem lineáris tartományba kerül"), T("Mert túl sok benzint ad teljes gázon"), T("Mert lassabb a motor")], a: 0, why: T("A rövid impulzusoknál a tű nem nyílik ki teljesen, és az adag pontatlan lesz.") },
+  ],
+  12: [
+    { q: T("Hosszabb szívócső melyik fordulaton ad ráadás-töltést?"), o: [T("Alacsonyabbon"), T("Magasabbon"), T("Nem számít a hossz")], a: 0, why: T("A hullámnak hosszabb az útja. Akkor ér vissza jókor, ha a ciklus is lassabb.") },
+    { q: T("Mikor segít a visszavert nyomáshullám?"), o: [T("Ha a szívószelep zárása előtt ér vissza a szelephez"), T("Ha a szelep zárása után ér vissza"), T("Mindig")], a: 0, why: T("Zárás előtt még plusz levegőt nyom a hengerbe. Zárás után már a zárt szelepnek ütközik.") },
+    { q: T("Hol érdemes átkapcsolni a változó szívócsövet?"), o: [T("Ahol a hosszú és a rövid cső nyomatékgörbéje keresztezi egymást"), T("Mindig 3000/min-en"), T("A fordulatkorlátnál")], a: 0, why: T("Ott mindkét cső ugyanannyit ad, így az átkapcsolás nem hagy lyukat a görbén.") },
+  ],
 };
 function renderQuiz(n) {
   const el = document.querySelector(`[data-quiz="${n}"]`), qs = QUIZ[n], ans = P.ans[n] || {};
@@ -183,7 +203,7 @@ function renderQuiz(n) {
 }
 
 // ---- útválasztó / router
-const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8'];
+const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8', 'fejezet-9', 'fejezet-10', 'fejezet-11', 'fejezet-12'];
 let cur = null;
 const INIT = {}, DRAW = {}, LEAVE = {};
 function route() {
@@ -732,6 +752,273 @@ function liveLoop(view, stepFn) {
   };
   DEMO_ACT['fejezet-8'] = () => { $('l8-ac').onclick(); };
   DRAW['fejezet-8'] = () => { draw(); loop.start(); };
+}
+// =========================== 9. FEJEZET: hidegindítás
+{
+  const S = { amb: 20, sim: null, ie: null, hist: [], light: null, mis: 0, n: 0, fuel: 0, done: false, running: false };
+  const DUR = 120, HEAT = 40, SPEED = 4;
+  function build() {
+    S.ie = EngineCtrl.idleEcu(eng, TB, { target: +$('l9-idle').value, reserve: +$('l9-ret').value });
+    const ecu = EngineCtrl.withWarmup(S.ie, { k: +$('l9-k').value, after: +$('l9-after').value, tau: 8 });
+    S.sim = EngineSim.makeSim(eng, { ecu, N: +$('l9-idle').value, pedal: 0, mode: 'free', ect: S.amb, amb: S.amb, coldStart: true });
+    S.sim.st.loadT = 8;
+    S.hist = []; S.light = null; S.mis = 0; S.n = 0; S.fuel = 0; S.done = false; S.running = true;
+  }
+  function step(dt) {
+    if (!S.running) return;
+    const st = S.sim.st, n = Math.max(1, Math.round(dt * SPEED / 0.004));
+    for (let i = 0; i < n && !S.done; i++) {
+      if (st.t > HEAT) { S.ie.p.target = 850; S.ie.p.reserve = 10; }
+      S.sim.step(0.004);
+      S.n++; if (st.r && st.r.cov > 10) S.mis++; S.fuel += st.fuelCyl * 0.004;
+      if (S.light == null && st.catEff > 0.5) S.light = st.t;
+      if (st.stalled || st.t >= DUR) S.done = true;
+    }
+    S.hist.push({ t: st.t, N: st.stalled ? 0 : st.N, l: st.lamEff, cat: st.catT, ect: st.ect, hc: st.hc });
+    if (S.done) S.running = false;
+    draw();
+  }
+  function draw() {
+    if (!S.sim) return;
+    const st = S.sim.st, H = S.hist;
+    const hcMax = Math.max(400, ...H.map(p => p.hc)) * 1.1;
+    tchart($('l9-cv'), {
+      t0: 0, t1: DUR, lanes: [
+        { h: 1, y0: 0, y1: 1600, ticks: [0, 400, 800, 1200], label: T("Fordulat, 1/min"), series: [{ pts: H.map(p => [p.t, p.N]), color: C.ink }] },
+        { h: 1, y0: 0.6, y1: 1.6, dec: 1, ticks: [0.8, 1, 1.2, 1.4], label: T("Hatásos lambda"), refs: [{ v: 1.2, color: C.bad }], series: [{ pts: H.map(p => [p.t, clamp(p.l, 0.6, 1.6)]), color: C.ign }] },
+        { h: 1, y0: -20, y1: 700, ticks: [0, 250, 500], label: T("Hőmérséklet, °C"), refs: [{ v: 250, color: C.afr }], series: [
+          { pts: H.map(p => [p.t, p.ect]), color: C.cam }, { pts: H.map(p => [p.t, p.cat]), color: C.afr }] },
+        { h: 0.8, y0: 0, y1: hcMax, label: T("HC a kipufogóból, mg"), series: [{ pts: H.map(p => [p.t, p.hc]), color: C.bad }] },
+      ],
+    });
+    const mis = S.n ? S.mis / S.n * 100 : 0, stalled = st.stalled;
+    const okLight = S.light != null && S.light <= 40;
+    $('l9-tiles').innerHTML =
+      tile(T("Állapot"), stalled ? T("Lefulladt") : S.done ? T("Kész") : S.running ? T("Jár") : T("Áll"), '', stalled ? T("{0} s-nál", fmt(st.t, 0)) : T("{0} s / {1} s", fmt(st.t, 0), DUR), stalled ? 'state-bad' : S.done ? 'state-good' : '') +
+      tile(T("Katalizátor be"), S.light == null ? '–' : fmt(S.light, 0), 's', T("cél: 40 s alatt"), S.light == null ? '' : okLight ? 'state-good' : 'state-bad') +
+      tile(T("Égéskimaradás"), fmt(mis, 1), '%', T("az idő arányában"), mis > 1 ? 'state-bad' : S.n ? 'state-good' : '') +
+      tile(T("HC összesen"), fmt(st.hc, 0), 'mg', T("benzin: {0} g", fmt(S.fuel, 0)));
+    $('l9-kv').innerHTML = `+${fmt(+$('l9-k').value * 100, 0)} <small>%</small>`;
+    $('l9-afterv').innerHTML = `+${fmt(+$('l9-after').value * 100, 0)} <small>%</small>`;
+    $('l9-idlev').innerHTML = `${$('l9-idle').value} <small>1/min</small>`;
+    $('l9-retv').innerHTML = `${$('l9-ret').value} <small>°</small>`;
+  }
+  const loop = liveLoop('fejezet-9', step);
+  INIT['fejezet-9'] = () => {
+    build(); S.running = false;
+    const amb = [[20, 'l9-a20'], [5, 'l9-a5'], [-10, 'l9-am10']];
+    amb.forEach(([a, id]) => $(id).onclick = () => { S.amb = a; amb.forEach(([, j]) => press($(j), j === id)); build(); S.running = false; draw(); });
+    $('l9-start').onclick = () => build();
+    for (const id of ['l9-k', 'l9-after', 'l9-idle', 'l9-ret']) $(id).oninput = draw;
+  };
+  DEMO_ACT['fejezet-9'] = () => { $('l9-k').value = 0.3; $('l9-after').value = 0.3; $('l9-idle').value = 1200; $('l9-ret').value = 18; build(); };
+  DRAW['fejezet-9'] = () => { draw(); loop.start(); };
+}
+
+// =========================== 10. FEJEZET: környezeti korrekciók
+{
+  const S = { sim: null, e: null, kn: null, hist: [], learn: false, L: 0, quiet: 0, win: [] };
+  const WIN = 12;
+  function build() {
+    S.e = EngineModel.makeEngine(SPECS.base, { iat: +$('l10-iat').value, oct: S.oct || 95 });
+    S.kn = EngineKnock.makeKnock(S.e, {});
+    S.ecu = EngineEcu.sdEcu(S.e, withVe(VE0), { cl: { on: false }, iatComp: S.dens !== false });
+    const extra = () => -(+$('l10-slope').value) * Math.max(0, S.e.env.iat - 30) / 10 + (S.learn ? S.L : 0);
+    S.sim = EngineSim.makeSim(S.e, { ecu: EngineKnock.withKnock(S.ecu, S.kn, extra), N: +$('l10-rpm').value, pedal: 1, mode: 'dyno', dynoRate: 1500 });
+    S.hist = []; S.win = [];
+  }
+  function step(dt) {
+    const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
+    st.Ntarget = +$('l10-rpm').value; S.e.env.iat = +$('l10-iat').value;
+    for (let i = 0; i < n; i++) {
+      S.sim.step(0.002);
+      if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl);
+      // oktántanulás: kopogásnál hátra, csendben lassan előre, legfeljebb az MBT-ig / octane learning
+      if (S.learn) {
+        const ret = S.kn.meanRetard();
+        if (ret > 0.3) { S.L -= 0.6 * ret * 0.002; S.quiet = 0; }
+        else if ((S.quiet += 0.002) > 2 && st.r && st.advBase + 0.3 < st.r.mbt) S.L += 0.4 * 0.002;
+        S.L = clamp(S.L, -6, 6);
+      }
+    }
+    const k = S.kn;
+    S.hist.push({ t: st.t, l: st.lam, tg: st.afrCmd / 14.7, r: k.meanRetard(), L: S.learn ? S.L : 0, c: -(+$('l10-slope').value) * Math.max(0, S.e.env.iat - 30) / 10, T: st.T });
+    S.win.push({ t: st.t, real: k.real.reduce((a, b) => a + b, 0) });
+    while (S.hist.length && S.hist[0].t < st.t - WIN) S.hist.shift();
+    while (S.win.length > 1 && S.win[0].t < st.t - 5) S.win.shift();
+    draw();
+  }
+  function draw() {
+    if (!S.sim) return;
+    const st = S.sim.st, t1 = Math.max(WIN, st.t), t0 = t1 - WIN, H = S.hist;
+    const Tmin = Math.min(...H.map(p => p.T), 140), Tmax = Math.max(...H.map(p => p.T), 170);
+    tchart($('l10-cv'), {
+      t0, t1, lanes: [
+        { h: 0.9, y0: 0.75, y1: 1.0, dec: 2, ticks: [0.8, 0.87, 0.95], label: T("Lambda"), series: [
+          { pts: H.map(p => [p.t, p.tg]), color: C.good, w: 1.2 }, { pts: H.map(p => [p.t, clamp(p.l, 0.75, 1)]), color: C.ign }] },
+        { h: 1, y0: -8, y1: 6, ticks: [-6, -3, 0, 3, 6], label: T("Gyújtás-eltolás, °"), refs: [{ v: 0, color: C.line, dash: [] }], series: [
+          { pts: H.map(p => [p.t, -p.r]), color: C.bad }, { pts: H.map(p => [p.t, p.L]), color: C.cam }, { pts: H.map(p => [p.t, p.c]), color: C.exh }] },
+        { h: 0.8, y0: Math.floor(Tmin / 5) * 5, y1: Math.ceil(Tmax / 5) * 5, label: T("Nyomaték, Nm"), series: [{ pts: H.map(p => [p.t, p.T]), color: C.good }] },
+      ],
+    });
+    const a = S.win[0] || { t: st.t, real: 0 }, b = S.win[S.win.length - 1] || a, span = Math.max(0.5, b.t - a.t);
+    const kpm = (b.real - a.real) / span * 60, lamErr = st.lam / (st.afrCmd / 14.7) - 1;
+    $('l10-tiles').innerHTML =
+      tile(T("Lambda"), fmt(st.lam, 3), '', T("cél {0}", fmt(st.afrCmd / 14.7, 2)), Math.abs(lamErr) > 0.03 ? 'state-bad' : 'state-good') +
+      tile(T("Kopogó égés"), fmt(kpm, 0), T("/perc"), T("visszavétel {0}°", fmt(S.kn.meanRetard(), 1)), kpm > 60 ? 'state-bad' : kpm < 10 ? 'state-good' : '') +
+      tile(T("Tanult eltolás"), S.learn ? sgn(S.L, 1) : '–', '°', S.learn ? (S.L > 0.5 ? T("jobb benzint érzékel") : S.L < -0.5 ? T("gyengébb benzint érzékel") : T("tanul")) : T("kikapcsolva")) +
+      tile(T("Nyomaték"), fmt(st.T, 1), 'Nm');
+    $('l10-iatv').innerHTML = `${$('l10-iat').value} <small>°C</small>`;
+    $('l10-slopev').innerHTML = `${fmt(+$('l10-slope').value, 2)} <small>°/10 °C</small>`;
+    $('l10-rpmv').innerHTML = `${$('l10-rpm').value} <small>1/min</small>`;
+  }
+  const loop = liveLoop('fejezet-10', step);
+  INIT['fejezet-10'] = () => {
+    build();
+    for (const o of [95, 98]) $('l10-o' + o).onclick = () => { S.oct = o; S.e.env.oct = o; press($('l10-o95'), o === 95); press($('l10-o98'), o === 98); };
+    $('l10-dens').onclick = () => { S.dens = S.dens === false; press($('l10-dens'), S.dens); $('l10-dens').textContent = S.dens ? T("Sűrűségkorrekció: be") : T("Sűrűségkorrekció: ki"); build(); };
+    $('l10-learn').onclick = () => { S.learn = !S.learn; press($('l10-learn'), S.learn); $('l10-learn').textContent = S.learn ? T("Oktántanulás: be") : T("Oktántanulás: ki"); if (!S.learn) S.L = 0; };
+    $('l10-slope').oninput = draw; $('l10-iat').oninput = draw;
+  };
+  DEMO_ACT['fejezet-10'] = () => { $('l10-iat').value = 45; };
+  DRAW['fejezet-10'] = () => { draw(); loop.start(); };
+}
+
+// =========================== 11. FEJEZET: injektorok
+{
+  const INJ = {
+    240: { flow: 240, dead: 0.70, slope: -0.15, linear: 0.6 },
+    440: { flow: 440, dead: 0.95, slope: -0.17, linear: 1.0 },
+    750: { flow: 750, dead: 1.08, slope: -0.21, linear: 1.3 },
+  };
+  const S = { real: INJ[440] };
+  // hengerenkénti benzinadag cellánként, mg / fuel per injection per cell
+  let MASS = null;
+  const massAt = (N, M) => { const c = t => EngineModel.interp2(t, TB.rax, TB.max, N, M); return eng.airFlow(N, M, c(TB.cin), c(TB.cex)) / (N / 120) / SPECS.base.cyl / c(TB.afr) * 1000; };
+  function ecuInj() { return { flow: +$('l11-flow').value, dead: +$('l11-dead').value, slope: +$('l11-slope').value }; }
+  function render() {
+    if (!MASS) MASS = TB.max.map(M => TB.rax.map(N => massAt(N, M)));
+    const ei = ecuInj(), V = +$('l11-v').value;
+    let h = `<thead><tr><th class="ax">kPa</th>${TB.rax.map(N => `<th>${N}</th>`).join('')}</tr></thead><tbody>`;
+    let maxE = 0, maxAll = 0, shortN = 0, idlePw = null;
+    const worst = { 12: 0, 14: 0 };
+    for (let mi = TB.max.length - 1; mi >= 0; mi--) {
+      h += `<tr><th class="ax">${TB.max[mi]}</th>`;
+      TB.rax.forEach((N, ri) => {
+        const r = EngineHw.mixError(MASS[mi][ri], ei, S.real, V), e = r.err * 100;
+        if (r.short) shortN++; else maxE = Math.max(maxE, Math.abs(e));
+        for (const v of [12, 14]) { const q = EngineHw.mixError(MASS[mi][ri], ei, S.real, v); if (!q.short) worst[v] = Math.max(worst[v], Math.abs(q.err * 100)); }
+        if (mi === 1 && ri === 0) idlePw = r.pw;
+        const a = Math.min(1, Math.abs(e) / 15), col = e > 0 ? C.ign : C.afr;
+        h += `<td style="background:${rgba(col, 0.1 + 0.6 * a)}" title="${N}/min, ${TB.max[mi]} kPa · ${fmt(r.pw, 2)} ms">${sgn(e, Math.abs(e) < 10 ? 1 : 0)}${r.short ? '*' : ''}</td>`;
+      });
+      h += '</tr>';
+    }
+    $('l11-grid').innerHTML = h + '</tbody>';
+    const ok = worst[12] < 2 && worst[14] < 2;
+    $('l11-tiles').innerHTML =
+      tile(T("Legnagyobb hiba"), fmt(maxE, 1), '%', T("a rövid impulzusos cellák nélkül"), maxE < 2 ? 'state-good' : maxE > 10 ? 'state-bad' : '') +
+      tile(T("12 V és 14 V"), fmt(worst[12], 1) + ' / ' + fmt(worst[14], 1), '%', ok ? T("mindkettőn rendben") : T("cél: mindkettőn 2% alatt"), ok ? 'state-good' : '') +
+      tile(T("Rövid impulzus"), shortN, T("cella"), T("itt az adatokkal nem javítható")) +
+      tile(T("Nyitási idő alapjáraton"), fmt(idlePw, 2), 'ms', T("800/min, 30 kPa"));
+    $('l11-flowv').innerHTML = `${$('l11-flow').value} <small>cm³/min</small>`;
+    $('l11-deadv').innerHTML = `${fmt(+$('l11-dead').value, 2)} <small>ms</small>`;
+    $('l11-slopev').innerHTML = `${fmt(+$('l11-slope').value, 2)} <small>ms/V</small>`;
+    $('l11-vv').innerHTML = `${fmt(+$('l11-v').value, 1)} <small>V</small>`;
+  }
+  INIT['fejezet-11'] = () => {
+    for (const k of [240, 440, 750]) $('l11-i' + k).onclick = () => { S.real = INJ[k]; for (const x of [240, 440, 750]) press($('l11-i' + x), x === k); render(); };
+    for (const id of ['l11-flow', 'l11-dead', 'l11-slope', 'l11-v']) $(id).oninput = render;
+  };
+  DRAW['fejezet-11'] = render;
+}
+
+// =========================== 12. FEJEZET: rezonancia
+{
+  const S = { vis: false, phase: 0, curve: null, base: null, key: '' };
+  const RPMS = []; for (let N = 1200; N <= 7500; N += 100) RPMS.push(N);
+  const M = 99.5;
+  function torqueCurve(mod) {
+    const e = EngineModel.makeEngine(mod ? Object.assign({}, SPECS.base, { veMod: mod }) : SPECS.base);
+    return RPMS.map(N => { const c = t => EngineModel.interp2(t, TB.rax, TB.max, N, M); const afr = c(TB.afr), ci = c(TB.cin), ce = c(TB.cex);
+      return e.evalPt(N, M, e.idealAdv(N, M, afr, ci, ce), afr, ci, ce).T; });
+  }
+  const opts = () => ({ inL: +$('l12-in').value, exL: +$('l12-ex').value, vis: S.vis ? { long: +$('l12-in').value, short: Math.round(+$('l12-in').value * 0.6), switchN: +$('l12-sw').value } : null });
+  function recompute() {
+    const o = opts(), key = JSON.stringify(o);
+    if (key === S.key) return; S.key = key;
+    if (!S.base) S.base = torqueCurve(null);
+    S.curve = torqueCurve(EngineHw.veMod(o));
+  }
+  function drawTq() {
+    const { ctx, w, h } = prep($('l12-tq'));
+    const pad = { l: 44, r: 12, t: 22, b: 28 }, X = N => pad.l + (N - 1000) / 6600 * (w - pad.l - pad.r);
+    const all = S.curve.concat(S.base), lo = Math.floor(Math.min(...all) / 20) * 20 - 10, hi = Math.ceil(Math.max(...all) / 20) * 20 + 5;
+    const Y = v => h - pad.b - (v - lo) / (hi - lo) * (h - pad.t - pad.b);
+    ctx.font = '11px "IBM Plex Mono",monospace'; ctx.lineWidth = 1;
+    for (const v of niceTicks(lo, hi, 5)) { ctx.strokeStyle = C.grid; ctx.beginPath(); ctx.moveTo(pad.l, Y(v)); ctx.lineTo(w - pad.r, Y(v)); ctx.stroke(); ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(v, pad.l - 6, Y(v)); }
+    for (const N of [2000, 3000, 4000, 5000, 6000, 7000]) { ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(N, X(N), h - pad.b + 6); }
+    ctx.font = '600 11px "Barlow Condensed",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(T("NYOMATÉK TELJES GÁZON, NM"), pad.l, 4);
+    const ln = (arr, col, wd, dash) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash || []); ctx.beginPath(); arr.forEach((v, i) => i ? ctx.lineTo(X(RPMS[i]), Y(v)) : ctx.moveTo(X(RPMS[i]), Y(v))); ctx.stroke(); ctx.setLineDash([]); };
+    ln(S.base, C.muted, 1.5, [5, 4]); ln(S.curve, C.good, 2.5);
+    if (S.vis) { const sw = +$('l12-sw').value; ctx.strokeStyle = C.afr; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(sw), pad.t); ctx.lineTo(X(sw), h - pad.b); ctx.stroke(); ctx.setLineDash([]); }
+    const N = +$('l12-rpm').value; ctx.strokeStyle = C.afr; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(N), pad.t); ctx.lineTo(X(N), h - pad.b); ctx.stroke();
+  }
+  function drawAnim() {
+    const { ctx, w, h } = prep($('l12-anim'));
+    const N = +$('l12-rpm').value, o = opts();
+    const L = o.vis ? (N < o.vis.switchN ? o.vis.long : o.vis.short) : o.inL;
+    const arr = EngineHw.waveArrival(N, L), IVC = 244;
+    // cső / runner
+    const x0 = 30, x1 = w - 70, yc = h * 0.38, tube = 26 * Math.min(1.4, Math.max(0.7, 1));
+    const len = (x1 - x0) * Math.min(1, L / 650);
+    const xs = x1 - len;
+    ctx.fillStyle = rgba(C.muted, 0.18); ctx.fillRect(x0, yc - 46, xs - x0, 92);
+    ctx.font = '600 11px "Barlow Condensed",sans-serif'; ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(T("SZÍVÓTÉR"), (x0 + xs) / 2, yc + 50);
+    ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.strokeRect(xs, yc - tube / 2, len, tube);
+    ctx.fillText(T("{0} MM", L), (xs + x1) / 2, yc + tube / 2 + 6);
+    const open = S.phase < IVC;
+    ctx.fillStyle = open ? C.afr : C.muted; ctx.fillRect(x1, yc - 18, 8, open ? 12 : 36);
+    ctx.fillText(open ? T("SZELEP NYITVA") : T("SZELEP ZÁRVA"), x1 + 4, yc + 26);
+    // hullám: a szeleptől indul, a cső végén visszaverődik, arr foknál ér vissza / wave travels to the plenum and back
+    const ph = S.phase;
+    if (ph < arr * 1.6) {
+      const f = ph / arr, pos = f <= 0.5 ? x1 - (f / 0.5) * len : f <= 1 ? xs + ((f - 0.5) / 0.5) * len : x1 - ((f - 1) / 0.5) * len;
+      const back = f > 0.5 && f <= 1, col = back ? C.good : C.bad;
+      const g = ctx.createRadialGradient(pos, yc, 1, pos, yc, 22); g.addColorStop(0, rgba(col, 0.85)); g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g; ctx.fillRect(pos - 24, yc - tube / 2 + 1, 48, tube - 2);
+    }
+    // idővonal / timeline of the intake stroke
+    const tx0 = 30, tx1 = w - 30, ty = h - 70, A = d => tx0 + d / 360 * (tx1 - tx0);
+    ctx.fillStyle = rgba(C.afr, 0.25); ctx.fillRect(A(0), ty - 8, A(IVC) - A(0), 16);
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.strokeRect(A(0), ty - 8, A(360) - A(0), 16);
+    const good = arr > 170 && arr <= IVC;
+    ctx.fillStyle = good ? C.good : C.bad; ctx.beginPath(); ctx.arc(A(Math.min(arr, 359)), ty, 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = C.ink; ctx.beginPath(); ctx.moveTo(A(ph % 360), ty - 14); ctx.lineTo(A(ph % 360), ty + 14); ctx.stroke();
+    ctx.font = '11px "IBM Plex Mono",monospace'; ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(T("szelepnyitás"), A(0) + 30, ty + 14); ctx.fillText(T("zárás {0}°", IVC), A(IVC), ty + 14);
+    ctx.fillStyle = good ? C.good : C.bad; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(T("visszaérkezés: {0}°", fmt(arr, 0)), tx0, ty - 30);
+    ctx.fillText(arr > IVC ? T("a szelep már zárva: elkésett") : arr > 170 ? T("épp zárás előtt: plusz töltés") : T("túl korán: nem segít"), tx0, ty - 15);
+  }
+  function draw() {
+    recompute(); drawTq(); drawAnim();
+    const peak = arr => { let b = 0; arr.forEach((v, i) => { if (v > arr[b]) b = i; }); return [RPMS[b], arr[b]]; };
+    const [pn, pt] = peak(S.curve), [bn, bt] = peak(S.base);
+    const area = (S.curve.reduce((a, b) => a + b, 0) / S.base.reduce((a, b) => a + b, 0) - 1) * 100;
+    const i = RPMS.indexOf(Math.round(+$('l12-rpm').value / 100) * 100);
+    $('l12-tiles').innerHTML = tile(T("Nyomatékcsúcs"), fmt(pt, 0), 'Nm', T("{0}/min-en (alapmotor: {1} Nm, {2}/min)", pn, fmt(bt, 0), bn)) +
+      tile(T("Átlag a sávban"), sgn(area, 1), '%', T("1200–7500/min, az alapmotorhoz képest"), area > 0.5 ? 'state-good' : area < -0.5 ? 'state-bad' : '') +
+      tile(T("A kijelölt fordulaton"), i >= 0 ? fmt(S.curve[i], 0) : '–', 'Nm', i >= 0 ? T("alapmotor: {0} Nm", fmt(S.base[i], 0)) : '');
+    $('l12-inv').innerHTML = `${$('l12-in').value} <small>mm</small>`; $('l12-exv').innerHTML = `${$('l12-ex').value} <small>mm</small>`;
+    $('l12-swv').innerHTML = `${$('l12-sw').value} <small>1/min</small>`; $('l12-rpmv').innerHTML = `${$('l12-rpm').value} <small>1/min</small>`;
+  }
+  const loop = liveLoop('fejezet-12', dt => { S.phase = (S.phase + dt * 140) % 400; drawAnim(); });
+  INIT['fejezet-12'] = () => {
+    $('l12-vis').onclick = () => { S.vis = !S.vis; press($('l12-vis'), S.vis); $('l12-vis').textContent = S.vis ? T("Változó szívócső: be") : T("Változó szívócső: ki"); $('l12-swc').hidden = !S.vis; draw(); };
+    for (const id of ['l12-in', 'l12-ex', 'l12-sw', 'l12-rpm']) $(id).oninput = draw;
+  };
+  DRAW['fejezet-12'] = () => { draw(); if (!RM) loop.start(); };
 }
 function rgba(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 

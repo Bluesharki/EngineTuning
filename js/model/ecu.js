@@ -79,7 +79,8 @@
       fuel(st, c) {
         const dt = lastT == null ? 0 : Math.max(0, st.t - lastT); lastT = st.t;
         const N = st.N, M = st.mapSens;
-        const dens = 293 / (eng.env.iat + 273);
+        // o.iatComp === false: az ECU nem korrigál a szívott levegő hőmérsékletére, 20 °C-ot feltételez
+        const dens = 293 / ((o.iatComp === false ? 20 : eng.env.iat) + 273);
         const airEst = 1.204 * dens * S.disp * N / 120 * ecu.veAt(N, M) * M / 100;
         const lamT = c.afr / 14.7; ecu.lamT = lamT;
         const active = cl.on && lamT > 0.985 && st.ect >= cl.minEct && !st.fuelCut && st.t > 1;

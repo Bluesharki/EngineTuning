@@ -56,7 +56,7 @@
       pedal: opts.pedal || 0, Ntarget: N0, dynoRate: opts.dynoRate || 1e9,
       N: N0, thr: opts.pedal || 0, MAP: 0, mapSens: 0,
       ci: 0, ce: 0, adv: 0, afrCmd: 14.7,
-      film: 0, fuelInj: 0, fuelCyl: 0, airTrue: 0,
+      film: 0, fuelInj: 0, fuelCyl: 0, airTrue: 0, catT: 0, hc: 0, hcRaw: 0, catEff: 0,
       lam: 1, lamSens: 1, lamBuf: [],
       ect: ect0, amb: opts.amb == null ? 20 : opts.amb,
       knockCount: 0, knockLevel: 0, kn: -10,
@@ -78,7 +78,8 @@
       st.airTrue = airAt(st.N, st.MAP, st.ci, st.ce);
       st.fuelInj = ecu.fuel(st, c);
       const { X, tau } = filmParams();
-      st.film = st.fuelInj * X * tau; // egyensúlyi falfilm / equilibrium film mass
+      st.film = opts.coldStart ? 0 : st.fuelInj * X * tau; // egyensúlyi falfilm; hidegindításnál üres / equilibrium film; empty on a cold start
+      st.catT = opts.catT != null ? opts.catT : (st.ect >= 80 ? 550 : st.amb);
       st.lam = st.airTrue / (st.fuelInj * 14.7);
       st.lamSens = st.lam;
     }
@@ -143,7 +144,9 @@
         T = -(fmep + pmep) * S.disp * 100 / (4 * Math.PI);
         st.r = null; st.kn = -10;
       } else {
-        const r = eng.evalPt(st.N, st.MAP, st.adv, st.lam * 14.7, st.ci, st.ce);
+        // hidegen a hatásos keverék szegényebb, mint amit a szonda lát / effective mixture is leaner when cold
+        st.lamEff = st.lam * (1 + (S.coldVap || 0) * coldness());
+        const r = eng.evalPt(st.N, st.MAP, st.adv, st.lamEff * 14.7, st.ci, st.ce);
         st.r = r; st.kn = r.kn;
         T = r.T - r.fmep * S.fmep.cold * coldness() * S.disp * 100 / (4 * Math.PI);
       }
@@ -157,6 +160,20 @@
         const exp = events * p;
         let k = Math.floor(exp); if (rand() < exp - k) k++;
         if (k > 0) { st.knockCount += k; st.knockLevel = Math.max(0, st.kn) + 1; }
+      }
+
+      // 7b. Katalizátor és HC-kibocsátás / catalyst temperature and HC
+      if (S.cat) {
+        const egt = st.r ? st.r.egt : 200;
+        const q = 0.5 * st.airTrue * 1.1 * (egt - st.catT) - 0.3 * (st.catT - st.amb); // W
+        st.catT += q / S.cat.C * dt;
+        const eff = clamp((st.catT - S.cat.light) / (S.cat.full - S.cat.light), 0, 0.97);
+        const le = st.lamEff || st.lam;
+        // nyers HC: hidegen, dúsan és égéskimaradáskor több / raw HC: more when cold, rich or misfiring
+        const cov = st.r ? st.r.cov : 0;
+        const raw = st.fuelCyl * 1000 * (0.015 + 0.04 * coldness() + 0.12 * Math.max(0, 0.95 - le) + 0.02 * Math.max(0, cov - 5));
+        st.hcRaw = raw; st.catEff = eff;
+        st.hc += raw * (1 - eff) * dt; // mg
       }
 
       // 8. Hő / coolant temperature

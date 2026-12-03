@@ -38,6 +38,10 @@
     knockCyl: { offset: [0.4, -0.5, -0.8, 0.2], sigma: 0.8, noise: 0.35, noiseN: 0.12, gain: 0.7 },
     lambdaSensor: { delay: 0.04, cycles: 2, tau: 0.08 },
     mapSensor: { tau: 0.004 },
+    // Hidegen a benzin egy része nem párolog el időben: a hatásos keverék szegényebb / cold: part of the fuel does not vaporise
+    coldVap: 0.25,
+    // Katalizátor / catalyst: hőkapacitás J/K, begyulladás és teljes hatásfok °C-ban
+    cat: { C: 150, light: 250, full: 400 },
     // Hő / thermal
     thermal: { C: 30, toCoolant: 0.3, thermostat: 90, open: 8.0, ambient: 0.05 },
   };

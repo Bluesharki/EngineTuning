@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: chapter 1</a><span class="note">Builds on the basics course. Your progress is kept in this browser.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first two parts, eight chapters, are ready: measurement and feedback, transients and controllers. The next part covers edge cases (cold start, altitude, injectors, resonance). At the end come four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>The first three parts, twelve chapters, are ready: measurement and feedback, transients and controllers, edge cases and hardware. The next part covers four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">The engine we work with</span><p>Parts I–III use the same 2.0-litre four-cylinder engine as the basics. The new model gives exactly the same results at steady state, but it also simulates over time: the manifold fills, fuel sticks to the port walls, the lambda sensor lags and the controllers react.</p></div>
 </section>
 
@@ -422,7 +422,188 @@
     <li>At idle, air is the main but slow tool, spark is the fast one.</li>
     <li>Spark reserve lets spark help in both directions, but it costs fuel.</li>
     <li>Feedforward reacts to an expected load in advance instead of waiting for rpm to drop.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-7"><span class="lab">Previous</span>7. Torque-based ECU and drive-by-wire</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+  <nav class="pager"><a href="#fejezet-7"><span class="lab">Previous</span>7. Torque-based ECU and drive-by-wire</a><a class="next" href="#fejezet-9"><span class="lab">Next</span>9. Cold start and warm-up</a></nav>
+</section>
+
+<!-- ============ CHAPTER 9 ============ -->
+<section data-view="fejezet-9" hidden>
+  <div class="eyebrow">Chapter 9 · new: warm-up enrichment, after-start enrichment, catalyst heating</div>
+  <h1>Cold start and warm-up</h1>
+  <div class="prose">
+    <p class="lede">Most of a car's emissions are produced in the first minute, while the engine and the catalyst are cold. Fuel vaporises poorly, the engine stalls easily, and the catalyst is not working yet. Cold-start calibration balances three things: the engine must run, it must be clean, and it should use little fuel.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like lighting a fire with damp wood. You need more kindling than with dry wood, but pile on too much and it just smokes. And until the stove is hot, the smoke goes straight up the chimney.</p></div>
+    <h2>Why does a cold engine need more fuel?</h2>
+    <p>On a cold wall and in cold air, part of the fuel stays as droplets, does not vaporise in time, and so does not burn properly. The effective mixture in the cylinder is leaner than the injected amount would suggest. <b>Warm-up enrichment</b> makes up for it: it adds fuel according to coolant temperature, fading to zero as the engine warms up.</p>
+    <p>The first seconds after start-up are worse still: the port walls are dry, the wall film (chapter 5) has not built up yet, and it soaks up part of the fuel. <b>After-start enrichment</b> covers this, and decays within a few seconds.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Cold start, at four times speed</h3>
+      <div class="bar"><span class="lab">Ambient</span><button class="btn" id="l9-a20" aria-pressed="true">20 °C</button><button class="btn" id="l9-a5" aria-pressed="false">5 °C</button><button class="btn" id="l9-am10" aria-pressed="false">−10 °C</button><button class="btn primary" id="l9-start">Start</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l9-k">Warm-up enrichment</label><span class="val" id="l9-kv"></span></div><input type="range" id="l9-k" min="0" max="0.8" step="0.05" value="0.15" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l9-after">After-start enrichment</label><span class="val" id="l9-afterv"></span></div><input type="range" id="l9-after" min="0" max="0.8" step="0.05" value="0"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l9-idle">Catalyst heating: idle speed</label><span class="val" id="l9-idlev"></span></div><input type="range" id="l9-idle" min="850" max="1400" step="50" value="850" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l9-ret">Catalyst heating: spark retard</label><span class="val" id="l9-retv"></span></div><input type="range" id="l9-ret" min="0" max="25" step="1" value="10" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="tiles" id="l9-tiles"></div>
+    <canvas class="cv" id="l9-cv" height="440" aria-label="Engine speed, effective mixture, catalyst temperature and HC during a cold start"></canvas>
+    <div class="legend"><span><i style="background:var(--ink)"></i>engine speed</span><span><i style="background:var(--ign)"></i>effective lambda in the cylinder</span><span><i style="background:var(--afr)"></i>catalyst (°C)</span><span><i style="background:var(--cam)"></i>coolant (°C)</span><span><i style="background:var(--bad)"></i>HC at the tailpipe (mg, total)</span></div>
+    <p class="note">For the first 40 seconds the catalyst-heating settings apply; after that the engine drops to an 850 rpm idle with 10° of reserve. Goal: no stall, no misfire, and catalyst light-off within 40 s. Try it at −10 °C too.</p>
+  </div>
+
+  <div class="prose">
+    <h2>The catalyst needs heat</h2>
+    <p>A three-way catalyst converts almost nothing below about 250 °C. Until it lights off, the engine's raw emissions go straight out. So for the first half minute production calibrations deliberately make the engine less efficient: they <b>retard the spark</b> so the heat goes into the exhaust instead of the piston, and <b>raise the idle speed</b> so more hot gas flows through the catalyst. It costs fuel, but the catalyst starts working in half the time.</p>
+    <h2>Too much enrichment is bad too</h2>
+    <p>With a rich mixture the engine is sure to run, but the excess fuel leaves unburnt, and the cold catalyst cannot convert it. A good cold start enriches exactly as much as stable combustion needs. How much that is gets measured in a cold chamber at several temperatures: it is one of the most time-consuming parts of calibration.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>When cold, closed loop is not working and the sensor is not warm yet, so everything depends on the tables. If an engine starts badly or stumbles when cold after a modification, it is rarely the VE table: check warm-up and after-start enrichment, and the cold wall-film compensation.</p></div>
+  </div>
+  <div class="quiz" data-quiz="9"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>When cold, part of the fuel does not vaporise and the effective mixture is leaner: warm-up enrichment is needed.</li>
+    <li>After-start enrichment wets the dry port walls in the first seconds.</li>
+    <li>Late spark and a raised idle heat the catalyst; it costs fuel but cuts emissions.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-8"><span class="lab">Previous</span>8. Idle control</a><a class="next" href="#fejezet-10"><span class="lab">Next</span>10. Environmental corrections</a></nav>
+</section>
+
+<!-- ============ CHAPTER 10 ============ -->
+<section data-view="fejezet-10" hidden>
+  <div class="eyebrow">Chapter 10 · new: intake air temperature corrections, octane learning</div>
+  <h1>Environmental corrections</h1>
+  <div class="prose">
+    <p class="lede">The same engine works in different conditions in winter and summer, at the coast and in the mountains, on 95 and on 98 RON. Tables are tuned for a reference condition, and corrections handle the rest. If those are wrong, even a well-tuned engine runs badly on a hot summer day.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like a recipe written for sea level. In the mountains pasta needs longer, and in summer the dough rises faster. The recipe stays the same, but the cook adjusts it.</p></div>
+    <h2>Air temperature counts twice</h2>
+    <ul>
+      <li><b>Density.</b> Warm air is thinner: at 45 °C about 5% less air fits in the cylinder than at 30 °C. A speed density ECU calculates this from intake air temperature. If it did not, the engine would run rich in the heat.</li>
+      <li><b>Knock.</b> A warmer charge is closer to auto-ignition, so the knock limit comes down. A spark correction table handles this: with warm air it pulls spark before the knock controller has to do any work.</li>
+    </ul>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Full throttle, changing weather</h3>
+      <div class="bar"><span class="lab">Fuel</span><button class="btn" id="l10-o95" aria-pressed="true">95</button><button class="btn" id="l10-o98" aria-pressed="false">98</button><button class="btn" id="l10-dens" aria-pressed="true">Density correction: on</button><button class="btn" id="l10-learn" aria-pressed="false">Octane learning: off</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l10-iat">Intake air</label><span class="val" id="l10-iatv"></span></div><input type="range" id="l10-iat" min="0" max="55" step="1" value="30" style="accent-color:var(--bad)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l10-slope">Spark correction above 30 °C</label><span class="val" id="l10-slopev"></span></div><input type="range" id="l10-slope" min="0" max="3" step="0.25" value="0" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l10-rpm">Engine speed</label><span class="val" id="l10-rpmv"></span></div><input type="range" id="l10-rpm" min="1500" max="6000" step="100" value="2500"></div>
+    </div>
+    <div class="tiles" id="l10-tiles"></div>
+    <canvas class="cv" id="l10-cv" height="400" aria-label="Lambda, spark corrections and torque"></canvas>
+    <div class="legend"><span><i style="background:var(--ign)"></i>lambda</span><span><i style="background:var(--good)"></i>target</span><span><i style="background:var(--bad)"></i>knock retard</span><span><i style="background:var(--cam)"></i>learned octane offset</span><span><i style="background:var(--exh)"></i>spark correction for air temperature</span><span><i style="background:var(--good)"></i>torque</span></div>
+    <p class="note">The engine runs at full throttle in open loop, with knock control on. Turn intake air temperature up to 45 °C, switch off the density correction, then set the spark correction so the knock controller has nothing to do. After that, fill up with 98 and switch on octane learning.</p>
+  </div>
+
+  <div class="prose">
+    <h2>Altitude</h2>
+    <p>You saw in chapter 3 that a speed density engine knows from MAP that the air is thinner up high. Torque still drops, by about 1% for every 100 metres, because less air gets in. The knock limit rises at the same time, and production ECUs make use of that. Alpha-N engines, however, run very rich at altitude without barometric correction.</p>
+    <h2>Octane learning</h2>
+    <p>The ECU does not know what fuel you filled up with, but it can infer it from the knock controller. If there is no knock for a long time, it carefully steps forward until it either detects knock or reaches MBT. If it knocks often, it learns backwards. So an engine tuned for 95 slowly gets stronger on 98, and stays safe on poor fuel.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Power measured on a dyno is for one particular air temperature. If an engine is weaker in summer, that may be a healthy correction rather than a fault. After tuning, always check a log from a hot day: if the knock controller is working all the time, the air-temperature spark correction is too small.</p></div>
+  </div>
+  <div class="quiz" data-quiz="10"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Intake air temperature acts through both density and the knock limit.</li>
+    <li>The spark correction pulls spark with warm air before the knock controller has to.</li>
+    <li>Octane learning infers the fuel from knock and adjusts slowly.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-9"><span class="lab">Previous</span>9. Cold start and warm-up</a><a class="next" href="#fejezet-11"><span class="lab">Next</span>11. Injectors</a></nav>
+</section>
+
+<!-- ============ CHAPTER 11 ============ -->
+<section data-view="fejezet-11" hidden>
+  <div class="eyebrow">Chapter 11 · new: pulse width, dead time, flow rate, short pulses</div>
+  <h1>Injectors</h1>
+  <div class="prose">
+    <p class="lede">The ECU calculates a fuel mass, but the injector is given a time: how long to stay open. To convert one into the other, the ECU needs to know the injector's data. If that data is wrong, the mixture errors look like a VE problem when they are not.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like a garden tap opened for a few tenths of a second. The water does not start at once, and the full stream only comes a moment later. How much water comes out depends on the size of the tap and on that delay, not just on how long you hold it open.</p></div>
+    <h2>Three pieces of data</h2>
+    <ul>
+      <li><b>Flow rate</b> (cc/min at a given fuel pressure): how much fuel it gives fully open. If the ECU has this wrong, the error is the same percentage everywhere.</li>
+      <li><b>Dead time</b> (ms): after the open command, this much time passes before the needle moves. The ECU adds it to the calculated time. Dead time depends on battery voltage: it is longer at 12 V than at 14 V.</li>
+      <li><b>Short pulses</b>: for a very short opening the needle does not even open fully, and less fuel comes out than the straight-line relationship says.</li>
+    </ul>
+    <div class="eq">pulse width = fuel mass / flow rate + dead time(voltage)</div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Injector swap</h3>
+      <div class="bar"><span class="lab">Fitted injector</span><button class="btn" id="l11-i240" aria-pressed="false">Stock</button><button class="btn" id="l11-i440" aria-pressed="true">Large</button><button class="btn" id="l11-i750" aria-pressed="false">Very large</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l11-flow">ECU: flow rate</label><span class="val" id="l11-flowv"></span></div><input type="range" id="l11-flow" min="150" max="900" step="5" value="240" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l11-dead">ECU: dead time at 14 V</label><span class="val" id="l11-deadv"></span></div><input type="range" id="l11-dead" min="0.3" max="1.6" step="0.01" value="0.7" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l11-slope">ECU: dead time vs. voltage</label><span class="val" id="l11-slopev"></span></div><input type="range" id="l11-slope" min="-0.35" max="0" step="0.01" value="-0.15" style="accent-color:var(--ign)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l11-v">Battery voltage</label><span class="val" id="l11-vv"></span></div><input type="range" id="l11-v" min="11.5" max="14.5" step="0.1" value="14" style="accent-color:var(--afr)"></div>
+    </div>
+    <div class="tiles" id="l11-tiles"></div>
+    <div class="tw"><table class="vegrid" id="l11-grid"></table></div>
+    <div class="legend"><span><i style="background:var(--ign)"></i>lean: less fuel arrives than needed</span><span><i style="background:var(--afr)"></i>rich</span><span>* short pulse: the needle does not open fully</span><span>each cell shows the mixture error in %</span></div>
+    <p class="note">You have fitted larger injectors, but the ECU still has the stock data. Work out the new injector's data from the pattern of the error map. Check at both 12 V and 14 V: the goal is under 2% everywhere outside the short-pulse cells.</p>
+  </div>
+
+  <div class="prose">
+    <h2>The pattern gives away the cause</h2>
+    <ul>
+      <li><b>The same everywhere:</b> the flow rate is wrong (or the fuel pressure differs from what the data assumes).</li>
+      <li><b>Large at light load, small at full throttle:</b> the dead time is wrong. For a short opening, dead time is a large share of the whole time, so that is where it matters most.</li>
+      <li><b>Changes with voltage:</b> the dead time's voltage dependence is wrong. This shows up at idle, with lots of electrical load, or with a weak alternator.</li>
+      <li><b>Only at the smallest doses, and it will not go away:</b> short pulses. Injector makers provide a separate correction curve for this.</li>
+    </ul>
+    <h2>Why is a bigger injector not always better?</h2>
+    <p>A large injector opens very briefly at idle and light load, and ends up in the short-pulse region, where it is inaccurate. A naturally aspirated engine rarely needs a much bigger injector than stock. With forced induction (the topic of the third course) it is unavoidable.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>You saw in chapter 4: if every cell wants to change by the same amount, suspect something else. Getting the injector data right always comes before tuning the VE table. Otherwise you write the injector's error into the VE table, where it behaves differently with voltage and temperature and will never be accurate.</p></div>
+  </div>
+  <div class="quiz" data-quiz="11"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Pulse width = mass / flow rate + dead time; dead time depends on voltage.</li>
+    <li>A wrong flow rate gives a uniform error; a wrong dead time gives a large error at light load.</li>
+    <li>For very short openings the injector is non-linear: that is why an oversized injector is a bad idea.</li>
+    <li>Injector data first, then the VE table.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-10"><span class="lab">Previous</span>10. Environmental corrections</a><a class="next" href="#fejezet-12"><span class="lab">Next</span>12. Intake and exhaust resonance</a></nav>
+</section>
+
+<!-- ============ CHAPTER 12 ============ -->
+<section data-view="fejezet-12" hidden>
+  <div class="eyebrow">Chapter 12 · new: pressure waves, runner length, variable intake</div>
+  <h1>Intake and exhaust resonance</h1>
+  <div class="prose">
+    <p class="lede">In the basics we took the VE curve as given: it peaks around 4800 rpm and is lower below and above. The shape of that curve is largely set by the pipes. Pressure waves run through the intake and the exhaust, and if they arrive at the right moment, they push extra air into the cylinder.</p>
+    <div class="callout analogy"><span class="lab">Analogy</span><p>Like pushing a swing. Push at the right time and it goes higher and higher; push at the wrong time and you slow it down. The wave helps if it gets back before the valve closes, and that depends on pipe length and engine speed.</p></div>
+    <h2>How does it work?</h2>
+    <p>When the intake valve opens, the descending piston starts a rarefaction wave travelling up the runner towards the plenum. At the end of the runner the wave reflects and comes back to the valve as a pressure wave. If it arrives just before the valve closes, it pushes a little more air into the cylinder: VE rises. A given runner length gives this bonus at a given rpm. <b>A longer runner helps at lower rpm, a shorter one at higher rpm.</b></p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Runner length and the torque curve</h3>
+      <div class="bar"><button class="btn" id="l12-vis" aria-pressed="false">Variable intake: off</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="l12-in">Intake runner length</label><span class="val" id="l12-inv"></span></div><input type="range" id="l12-in" min="250" max="650" step="10" value="400" style="accent-color:var(--afr)"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l12-ex">Exhaust primary length</label><span class="val" id="l12-exv"></span></div><input type="range" id="l12-ex" min="450" max="1000" step="10" value="750" style="accent-color:var(--exh)"></div>
+      <div class="ctl" id="l12-swc" hidden><div class="row"><label class="lab" for="l12-sw">Switch to the short runner at</label><span class="val" id="l12-swv"></span></div><input type="range" id="l12-sw" min="3000" max="6000" step="100" value="4300"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="l12-rpm">Engine speed for the animation</label><span class="val" id="l12-rpmv"></span></div><input type="range" id="l12-rpm" min="1500" max="7500" step="100" value="4800"></div>
+    </div>
+    <div class="tiles" id="l12-tiles"></div>
+    <div class="split">
+      <canvas class="cv" id="l12-tq" height="320" aria-label="Full-throttle torque curve"></canvas>
+      <canvas class="cv" id="l12-anim" height="320" aria-label="Pressure wave in the intake runner"></canvas>
+    </div>
+    <div class="legend"><span><i style="background:var(--good)"></i>torque with your pipes</span><span><i style="background:var(--muted)"></i>dashed: base engine (400 / 750 mm)</span><span>right: the pressure wave's path in the runner (red: rarefaction, green: reflected pressure), with the intake stroke below</span></div>
+  </div>
+
+  <div class="prose">
+    <h2>Variable intake</h2>
+    <p>One runner length only helps in one rpm range. So many engines use two lengths: a long runner at low rpm, and a flap that switches to a shorter path higher up. BMW's DISA, Mazda's VICS and Honda's IAB all do this. The right switch point is where the two torque curves cross. Pick it wrong, and the curve is left with a hole.</p>
+    <h2>The exhaust</h2>
+    <p>The same thing happens in reverse in the exhaust primaries: the pressure wave that starts when the exhaust valve opens reflects at the collector and comes back as a rarefaction. If it reaches the valve during overlap, it pulls out the remaining burnt gas and the fresh charge comes in more easily. That is why 4-2-1 headers (such as on the MX-5 ND) are so long and winding.</p>
+    <div class="callout why"><span class="lab">Why does this matter for a tuner?</span><p>Swap the intake manifold, the headers or the airbox, and the shape of the VE curve changes: the old VE table, and even the cam optimum, shift. Resonance explains why a VE table is not a smooth hill, and why after a hardware change you need to go round the chapter 4 loop again.</p></div>
+  </div>
+  <div class="quiz" data-quiz="12"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>A pressure wave reflected in the runner adds air just before the valve closes.</li>
+    <li>A longer runner helps at lower rpm, a shorter one at higher rpm.</li>
+    <li>A variable intake switches between two lengths; the right switch point is where the curves cross.</li>
+    <li>After a pipe change, the VE table and the cam timing need retuning.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-11"><span class="lab">Previous</span>11. Injectors</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
 </section>
 
 </main>
@@ -435,6 +616,7 @@
 <script src="../../js/model/ecu.js"></script>
 <script src="../../js/model/knock.js"></script>
 <script src="../../js/model/ctrl.js"></script>
+<script src="../../js/model/hw.js"></script>
 <script src="../../js/log/gen.js"></script>
 <script src="../../js/log/analyze.js"></script>
 <script src="../../js/advanced.js"></script>

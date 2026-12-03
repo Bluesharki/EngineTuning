@@ -111,7 +111,24 @@
     return ecu;
   }
 
-  const API = { torqueEcu, idleEcu, PEDAL_MAPS, mapForTorque, thrForMap, torqueAt };
+  /*
+   * Bemelegedési és indítás utáni dúsítás / warm-up and after-start enrichment, wrapping any ECU.
+   * w: { k (dúsítás a hidegség arányában), after (indítás utáni többlet), tau (lecsengés, s) }
+   * hidegség = (80 − hűtővíz) / 80, ugyanaz a skála, mint a modellben / same coldness scale as the model
+   */
+  function withWarmup(ecu, w) {
+    const out = Object.assign({}, ecu);
+    out.w = w;
+    out.fuel = (st, c) => {
+      const cold = clamp((80 - st.ect) / 80, 0, 1.5);
+      const f = 1 + w.k * cold + w.after * Math.exp(-st.t / Math.max(0.5, w.tau));
+      st.enrich = f;
+      return ecu.fuel(st, c) * f;
+    };
+    return out;
+  }
+
+  const API = { torqueEcu, idleEcu, withWarmup, PEDAL_MAPS, mapForTorque, thrForMap, torqueAt };
   root.EngineCtrl = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);
