@@ -72,7 +72,7 @@ function tchart(cv, o) {
     y = y1 + gap;
   }
   ctx.fillStyle = C.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (const t of niceTicks(o.t0, o.t1, Math.max(3, Math.round(w / 90)))) { const x = X(t); ctx.textAlign = x > w - R - 18 ? 'right' : 'center'; ctx.fillText(t.toFixed(o.tdec || 0).replace('.', DEC) + ' s', Math.min(x, w - 2), h - bot + 6); }
+  for (const t of niceTicks(o.t0, o.t1, Math.max(3, Math.round(w / 90)))) { const x = X(t); ctx.textAlign = x > w - R - 18 ? 'right' : 'center'; ctx.fillText(t.toFixed(o.tdec || 0).replace('.', DEC) + (o.xunit != null ? o.xunit : ' s'), Math.min(x, w - 2), h - bot + 6); }
 }
 
 // ---- fejezetek, haladás / chapters, progress

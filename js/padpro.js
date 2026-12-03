@@ -9,7 +9,7 @@
   const S = {
     id: 'k20', B: {}, tb: null, tab: 've', sel: { a: [0, 0], b: [0, 0] }, undo: [],
     sim: null, kn: null, ecu: null, lap: null, csv: null, overlay: true, laps: [], won: {}, lastLap: {}, parts: {},
-    shop: false, dm: { T: 0, bias: 0, lam: 1, seed: 1 },
+    shop: false, meter: null, runs: [], sw: null, mseed: 1,
   };
   // motorpéldányok: gyári (az alaptérképhez) és a választott alkatrészekkel / stock build for the base map, current build with parts
   function stockB(id) { const k = id + '|stock'; return S.B[k] || (S.B[k] = ProMaps.build(SPECS, id, 1)); }
@@ -52,14 +52,14 @@
     if (saved && saved.vtecOn && S.tb.vtec) { S.tb.vtec.on = saved.vtecOn; S.tb.vtec.off = saved.vtecOn - 200; }
     S.won[id] = (fresh ? S.won[id] : saved && saved.won) || S.won[id] || {};
     if (!tabs().includes(S.tab)) S.tab = 've';
-    S.undo = []; S.lap = null; S.csv = null; S.laps = [];
+    S.undo = []; S.lap = null; S.csv = null; S.laps = []; S.runs = []; S.sw = null;
     S.tb.injEcu = (saved && saved.injEcu) || 1;
     const sp = curB().spec;
     $('pp-rpm').max = sp.revLimit; if (+$('pp-rpm').value > sp.revLimit) $('pp-rpm').value = 3000;
     $('pp-vtecc').hidden = !sp.vtec;
     if (sp.vtec) $('pp-vtec').value = S.tb.vtec.on;
     for (const e of ProMaps.PRO_ENGINES) press($('pp-e-' + e), e === id);
-    buildSim(); renderTabs(); renderGrid(); renderLap(); renderCsvMap(); renderGoals(); renderParts();
+    buildSim(); renderTabs(); renderGrid(); renderLap(); renderCsvMap(); renderGoals(); renderParts(); renderRuns(); renderSweep();
   }
 
   // ---- élő fékpad / live dyno
@@ -68,38 +68,97 @@
     S.kn = EngineKnock.makeKnock(B.eng, {});
     S.ecu = EngineEcu.sdEcu(B.eng, S.tb, { cl: { learn: 0 } });
     S.sim = EngineSim.makeSim(B.eng, { ecu: EngineKnock.withKnock(S.ecu, S.kn), N: +$('pp-rpm').value, pedal: +$('pp-ped').value / 100, mode: 'dyno', dynoRate: 2500 });
+    S.meter = EngineDyno.makeMeter(S.mseed++, S.shop);
+  }
+
+  // ---- fékpados mérések / dyno measurements
+  const RUN_COL = () => [C.ign, C.afr, C.cam, C.exh, C.warn];
+  function dynoRun() {
+    const B = curB(), pts = EngineDyno.run(B, S.tb, { noisy: S.shop, seed: S.mseed++ });
+    S.runs.push({ pts, n: (S.runs.length ? S.runs[S.runs.length - 1].n : 0) + 1, parts: ProMaps.partsKey(S.parts[S.id]) });
+    if (S.runs.length > 5) S.runs.shift();
+    renderRuns();
+  }
+  function sparkSweep() {
+    const B = curB(), N = +$('pp-rpm').value, pedal = +$('pp-ped').value / 100;
+    const pts = EngineDyno.sweep(B, S.tb, { N, pedal, from: -4, to: 12, noisy: S.shop, seed: S.mseed++ });
+    S.sw = { N, pedal, pts, map: pts[0].map };
+    renderSweep();
+  }
+  function renderRuns() {
+    const cv = $('pp-runcv'); if (!cv || !S.tb) return;
+    const B = curB(), cols = RUN_COL();
+    const from = Math.max(1500, B.spec.idle + 700), to = B.spec.revLimit - 100;
+    const tq = [], pw = [];
+    S.runs.forEach((r, i) => {
+      const last = i === S.runs.length - 1, c = cols[(r.n - 1) % cols.length];
+      tq.push({ pts: r.pts.map(p => [p.N, p.T]), color: c, w: last ? 2.4 : 1.4, alpha: last ? 1 : 0.7 });
+      pw.push({ pts: r.pts.map(p => [p.N, p.P]), color: c, w: last ? 2.4 : 1.4, alpha: last ? 1 : 0.7 });
+    });
+    let ideal = null;
+    if (!S.shop) {
+      const wc = ProMaps.wotCurve(B, B.ideal);
+      ideal = B.ideal.rax.filter(N => N >= 1500).map((N, i) => [N, wc[i].T]).filter(([N]) => N >= from - 100 && N <= to + 100);
+      tq.unshift({ pts: ideal, color: C.muted, dash: [5, 4], w: 1.5 });
+      pw.unshift({ pts: ideal.map(([N, T]) => [N, T * N / 9549]), color: C.muted, dash: [5, 4], w: 1.5 });
+    }
+    const all = S.runs.flatMap(r => r.pts).concat(ideal ? ideal.map(([N, T]) => ({ N, T, P: T * N / 9549 })) : []);
+    const tMin = all.length ? Math.min(...all.map(p => p.T)) : 100;
+    const tMax = all.length ? Math.max(...all.map(p => p.T)) : 200, pMax = all.length ? Math.max(...all.map(p => p.P)) : 100;
+    const lr = S.runs[S.runs.length - 1];
+    const dots = lr ? lr.pts.filter(p => p.knock).map(p => ({ t: p.N, v: p.T, color: C.bad })) : [];
+    tchart(cv, {
+      t0: from, t1: to, xunit: '',
+      lanes: [
+        { label: T("Nyomaték, Nm"), h: 3, y0: Math.floor(tMin * 0.9 / 10) * 10, y1: Math.ceil(tMax * 1.06 / 10) * 10, series: tq, dots },
+        { label: T("Teljesítmény, kW"), h: 2, y0: 0, y1: Math.ceil(pMax * 1.1 / 10) * 10, series: pw },
+      ],
+    });
+    $('pp-runleg').innerHTML = (S.runs.length ? S.runs.map(r => {
+      const pk = r.pts.reduce((a, p) => p.T > a.T ? p : a, r.pts[0]), pp = r.pts.reduce((a, p) => p.P > a.P ? p : a, r.pts[0]);
+      return `<span><i style="background:${cols[(r.n - 1) % cols.length]}"></i>${T("{0}. futás: {1} Nm @ {2}, {3} kW @ {4}", r.n, fmt(pk.T, 0), pk.N, fmt(pp.P, 0), pp.N)}</span>`;
+    }).join('') : `<span>${T("Még nincs futás. A futás teljes gázon, másodpercenként 500/min-es gyorsítással méri végig a fordulattartományt.")}</span>`) +
+      (ideal ? `<span><i style="background:${C.muted}"></i>${T("súgó: elérhető nyomaték")}</span>` : '') +
+      (dots.length ? `<span style="color:var(--bad)">● ${T("kopogásjelzés a legutóbbi futásban")}</span>` : '');
+  }
+  function renderSweep() {
+    const cv = $('pp-swcv'), w = S.sw;
+    $('pp-swwrap').hidden = !w; if (!w) return;
+    const ts = w.pts.map(p => p.T), a0 = w.pts[0].adv, a1 = w.pts[w.pts.length - 1].adv;
+    const kn = w.pts.filter(p => p.knock);
+    tchart(cv, {
+      t0: Math.floor(a0) - 0.5, t1: Math.ceil(a1) + 0.5, xunit: '°',
+      lanes: [{ label: T("Nyomaték, Nm · gyújtás, fok"), h: 1, y0: Math.floor(Math.min(...ts) * 0.98), y1: Math.ceil(Math.max(...ts) * 1.01), series: [{ pts: w.pts.map(p => [p.adv, p.T]), color: C.ign, marks: true }], dots: kn.map(p => ({ t: p.adv, v: p.T, color: C.bad })) }],
+    });
+    const last = w.pts[w.pts.length - 1];
+    let txt = T("{0}/min, {1}% pedál, {2} kPa: {3} lépés, 1°-onként.", w.N, Math.round(w.pedal * 100), fmt(w.map, 0), w.pts.length) + ' ' +
+      (kn.length ? T("{0}°-nál kopogás jött, ott a söprés megállt. Ettől az értéktől vegyél vissza 2–3°-ot.", fmt(last.adv, 1)) : T("Kopogás nem jött. Ahol a görbe ellaposodik, ott az MBT; onnan feljebb már nem nő a nyomaték.")) + ' ' +
+      T("A táblában a kurzor cellája a mért pont.");
+    if (!S.shop && last.mbt != null) txt += ' ' + T("Súgó: MBT {0}°, kopogási határ {1}°.", fmt(last.mbt, 1), fmt(last.kl, 1));
+    $('pp-swnote').textContent = txt;
   }
   function step(dt) {
     if (!S.sim) return;
     const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
     st.pedal = +$('pp-ped').value / 100; st.Ntarget = +$('pp-rpm').value;
     for (let i = 0; i < n; i++) { S.sim.step(0.002); if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl); }
-    measure(n * 0.002);
+    S.meter.step(st, n * 0.002);
     renderLive();
   }
   // ---- műhely mód: mérési bizonytalanság / workshop mode: measurement uncertainty
-  // A fékpad cellája zajos (±1,5%, 0,3 s-os simítással), és lassan vándorol (±0,8%, kb. 20 s alatt).
-  // A szélessávú szonda jele késik (ezt a szimulátor már tudja), és kicsit zajos.
-  const gauss = () => { const d = S.dm; let x = 0; for (let i = 0; i < 4; i++) { d.seed = (d.seed * 16807) % 2147483647; x += d.seed / 2147483647; } return (x - 2) * 1.73; };
-  function measure(dt) {
-    const st = S.sim.st, d = S.dm;
-    d.bias += -d.bias * dt / 20 + 0.008 * Math.sqrt(2 * dt / 20) * gauss();
-    const raw = st.T * (1 + d.bias + 0.015 * gauss());
-    d.T += (raw - d.T) * Math.min(1, dt / 0.3);
-    d.lam += (st.lamSens * (1 + 0.004 * gauss()) - d.lam) * Math.min(1, dt / 0.05);
-  }
   function setShop(on) {
     S.shop = !!on; press($('pp-shop'), S.shop);
     $('pp-shopn').textContent = S.shop ? T("Műhely mód: csak azt látod, amit egy valódi hangolószoftver és fékpad mutat.") : T("Tanuló mód: a szimulátor súg (MBT, kopogási határ, elérhető nyomaték).");
     try { const all = loadSaved(); all._shop = S.shop; localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { }
-    liveT = 0; renderLive(); renderGoals();
+    S.meter = EngineDyno.makeMeter(S.mseed++, S.shop);
+    liveT = 0; renderLive(); renderGoals(); renderRuns();
   }
   let liveT = 0;
   function renderLive() {
     const st = S.sim.st, r = st.r;
     const now = performance.now(); if (now - liveT < 120) { markCursor(); return; } liveT = now;
     if (S.shop) {
-      const d = S.dm, lamT = S.ecu.lamT;
+      const d = S.meter, lamT = S.ecu.lamT;
       $('pp-tiles').innerHTML =
         tile(T("Fékpad: nyomaték"), fmt(d.T, 0), 'Nm', T("{0} kW", fmt(d.T * st.N / 9549, 0))) +
         tile('MAP', fmt(st.mapSens, 0), 'kPa', st.lobe ? 'VTEC' : '') +
@@ -374,6 +433,7 @@
     $('pp-smooth').onclick = smooth; $('pp-undo').onclick = undo;
     $('pp-vtec').oninput = e => { S.tb.vtec.on = +e.target.value; S.tb.vtec.off = S.tb.vtec.on - 200; $('pp-vtecv').innerHTML = `${S.tb.vtec.on} <small>1/min</small>`; save(); renderGoalsSoon(); };
     $('pp-shop').onclick = () => setShop(!S.shop);
+    $('pp-run').onclick = dynoRun; $('pp-sweep').onclick = sparkSweep; $('pp-runclr').onclick = () => { S.runs = []; S.sw = null; renderRuns(); renderSweep(); };
     $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
     $('pp-inj').oninput = e => { S.tb.injEcu = +e.target.value / 100; $('pp-injv').innerHTML = `${e.target.value} <small>%</small>`; save(); };
     $('pp-ov').onclick = () => { S.overlay = !S.overlay; press($('pp-ov'), S.overlay); renderGrid(); };
@@ -387,11 +447,12 @@
   };
   DEMO_ACT['fejezet-17'] = () => {
     $('pp-ped').value = 100; $('pp-rpm').value = 2500;
-    if (/demo=shop/.test(location.search)) setShop(true);
+    if (/demo=[^&]*shop/.test(location.search)) setShop(true);
     if (/demo=build/.test(location.search)) { S.parts[S.id] = { cam: 'race', intake: 'short', exhaust: 'header', cr: 'high', inj: 'big', fuel: '98' }; rebuild(); }
     driveLap();
+    if (/demo=[^&]*dyno/.test(location.search)) { dynoRun(); S.tb.ign = S.tb.ign.map(r => r.map(v => v - 3)); dynoRun(); $('pp-ped').value = 60; $('pp-rpm').value = 3000; sparkSweep(); }
     // ?demo=csv: a kör naplóját a CSV-betöltőn át visszatölti és elemzi / round-trips the lap log through the CSV loader
     if (/demo=csv/.test(location.search)) { const csv = S.lap.log.toCSV().replace(/,/g, ';'); loadCsv(new File([csv], 'proba.csv')); setTimeout(analyzeCsv, 300); }
   };
-  DRAW['fejezet-17'] = () => { if (S.tb) { renderGrid(); renderLap(); } loop.start(); };
+  DRAW['fejezet-17'] = () => { if (S.tb) { renderGrid(); renderLap(); renderRuns(); renderSweep(); } loop.start(); };
 });

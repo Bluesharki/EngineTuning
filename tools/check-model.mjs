@@ -350,5 +350,31 @@ console.log('10. Építés mód: alkatrészcsere után újra végigjátszható-e
   }
 }
 
+console.log('11. Fékpados mérések: futás, gyújtássöprés, mérési zaj');
+{
+  const DY = require(join(root, 'js/model/dyno.js'));
+  for (const id of ['k20', 'ls3']) {
+    const B = PM.build(SPECS, id, 1), rx = B.ideal.rax.filter(N => N >= 1500), wc = PM.wotCurve(B, B.ideal);
+    const run = DY.run(B, B.ideal, { noisy: false });
+    const errs = rx.map((N, i) => { const p = run.find(q => q.N === N); return p ? Math.abs(p.T / wc[i].T - 1) : null; }).filter(x => x != null);
+    ok(Math.max(...errs) < 0.04, `${B.spec.name}: a futás a stacionárius görbét adja (legnagyobb eltérés ${(Math.max(...errs) * 100).toFixed(1)}%)`);
+    const peaks = [1, 2, 3, 4, 5].map(sd => { const r = DY.run(B, B.ideal, { noisy: true, seed: sd }); return Math.max(...r.map(p => p.T)); });
+    const m = peaks.reduce((a, b) => a + b) / peaks.length, sdv = Math.sqrt(peaks.reduce((a, b) => a + (b - m) ** 2, 0) / peaks.length) / m;
+    ok(sdv > 0.002 && sdv < 0.02, `${B.spec.name}: zajos fékpadon a csúcsnyomaték futásonként ${(sdv * 100).toFixed(1)}%-ot szór`);
+    // söprés: kopogáskorlátos pontban a kopogásnál áll meg, máshol a csúcs az MBT közelében / knock-limited stops near kl, otherwise peak near MBT
+    let freeDone = false, limDone = false;
+    for (const [N, pedal] of [[3000, 0.6], [2500, 1], [4500, 0.25], [5500, 0.3], [6000, 0.2]]) {
+      const sw = DY.sweep(B, B.ideal, { N, pedal, from: -4, to: 14, noisy: false }), L = sw[sw.length - 1];
+      if (L.knock && !limDone) { limDone = true; ok(Math.abs(L.adv - L.kl) < 3, `${B.spec.name} ${N}/min: a söprés a kopogási határnál áll meg (${L.adv.toFixed(1)}° vs ${L.kl.toFixed(1)}°)`); }
+      if (!L.knock && L.kl > L.mbt + 2 && !freeDone) {
+        freeDone = true; const pk = sw.reduce((a, p) => p.T > a.T ? p : a);
+        const flat = sw.filter(p => p.T > pk.T * 0.997);
+        ok(flat.some(p => Math.abs(p.adv - L.mbt) < 2.5), `${B.spec.name} ${N}/min: a nyomatékcsúcs az MBT-nél (${pk.adv.toFixed(1)}° vs ${L.mbt.toFixed(1)}°)`);
+      }
+    }
+    ok(limDone, `${B.spec.name}: volt kopogáskorlátos söprés`);
+  }
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);

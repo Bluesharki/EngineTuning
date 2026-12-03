@@ -825,8 +825,8 @@
     <ol>
       <li><b>Keverékcél:</b> a Keverék fülön teljes gázon (95–100 kPa) 12,6–13,0 AFR, részterhelésen 14,7 (az alapok 4. fejezete).</li>
       <li><b>VE vezetésből:</b> tegyél egy mérőutat, és alkalmazd a javaslatokat. 2–3 mérőút után a keverékhiba 2% alá megy (4. fejezet).</li>
-      <li><b>Vezérlés:</b> a fékpadon keresd a nagyobb nyomatékot teljes gázon, és a jobb fogyasztást részterhelésen (8. és 9. fejezet az alapokban). A K20-nál állítsd a VTEC-et a görbék metszéspontjához (13. fejezet).</li>
-      <li><b>Gyújtás:</b> a kopogásos cellákban vedd vissza, máshol közelíts az MBT-hez. A naplóban a kopogó cellák piros keretet kapnak (6. fejezet).</li>
+      <li><b>Vezérlés:</b> a fékpadon keresd a nagyobb nyomatékot teljes gázon, és a jobb fogyasztást részterhelésen (8. és 9. fejezet az alapokban). A K20-nál állítsd a VTEC-et a görbék metszéspontjához (13. fejezet): tegyél egy teljes gázos futást korai és egy késői átkapcsolással, és nézd meg, hol keresztezi egymást a két görbe.</li>
+      <li><b>Gyújtás:</b> a kopogásos cellákban vedd vissza, máshol közelíts az MBT-hez. A naplóban a kopogó cellák piros keretet kapnak (6. fejezet). Az MBT-t gyújtássöpréssel találod meg: állítsd a fékpadot a cellára, és indítsd a söprést. Ahol a nyomaték már nem nő, ott az MBT; ha előbb jön a kopogás, attól vegyél vissza 2–3°-ot.</li>
       <li><b>Ellenőrzés:</b> újabb mérőút, és újra a napló. Ha a vezérlést vagy a gyújtást állítottad, a VE is elmozdulhatott.</li>
     </ol>
     <h2>Tanuló mód és műhely mód</h2>
@@ -854,6 +854,17 @@
     </div>
     <div class="tw" id="pp-gridwrap" tabindex="0" aria-label="Szerkeszthető tábla"><table class="vegrid" id="pp-grid"></table></div>
     <div class="legend" id="pp-legend"></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Fékpados mérések</h3>
+      <div class="bar"><button class="btn primary" id="pp-run">Teljes gázos futás</button><button class="btn" id="pp-sweep">Gyújtássöprés a fékpad pontján</button><button class="btn" id="pp-runclr">Futások törlése</button></div></div>
+    <canvas class="cv" id="pp-runcv" height="320" aria-label="Teljes gázos futások nyomatéka és teljesítménye a fordulat függvényében"></canvas>
+    <div class="legend" id="pp-runleg"></div>
+    <div id="pp-swwrap" hidden>
+      <canvas class="cv" id="pp-swcv" height="220" aria-label="Gyújtássöprés: nyomaték a gyújtás függvényében"></canvas>
+      <p class="note" id="pp-swnote"></p>
+    </div>
   </div>
 
   <div class="bench">
@@ -904,6 +915,7 @@
 <script src="../../js/model/hw.js"></script>
 <script src="../../js/log/gen.js"></script>
 <script src="../../js/model/maps.js"></script>
+<script src="../../js/model/dyno.js"></script>
 <script src="../../js/log/analyze.js"></script>
 <script src="../../js/padpro.js"></script>
 <script src="../../js/advanced.js"></script>

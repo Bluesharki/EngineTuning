@@ -1046,5 +1046,16 @@ window.I18N={
  "Lambda (szonda)": "Lambda (sensor)",
  "táblából {0}°": "from table {0}°",
  "Hűtőfolyadék": "Coolant",
- "műhely mód: itt nincs mihez mérni, a saját méréseidre hagyatkozol": "workshop mode: nothing to compare against here, you rely on your own measurements"
+ "műhely mód: itt nincs mihez mérni, a saját méréseidre hagyatkozol": "workshop mode: nothing to compare against here, you rely on your own measurements",
+ "Teljesítmény, kW": "Power, kW",
+ "{0}. futás: {1} Nm @ {2}, {3} kW @ {4}": "run {0}: {1} Nm @ {2}, {3} kW @ {4}",
+ "Még nincs futás. A futás teljes gázon, másodpercenként 500/min-es gyorsítással méri végig a fordulattartományt.": "No runs yet. A run sweeps the rev range at full throttle, accelerating 500 rpm per second.",
+ "súgó: elérhető nyomaték": "hint: achievable torque",
+ "kopogásjelzés a legutóbbi futásban": "knock detected in the latest run",
+ "Nyomaték, Nm · gyújtás, fok": "Torque, Nm · spark, degrees",
+ "{0}/min, {1}% pedál, {2} kPa: {3} lépés, 1°-onként.": "{0} rpm, {1}% pedal, {2} kPa: {3} steps, 1° each.",
+ "{0}°-nál kopogás jött, ott a söprés megállt. Ettől az értéktől vegyél vissza 2–3°-ot.": "Knock came at {0}°, and the sweep stopped there. Take 2–3° off that value.",
+ "Kopogás nem jött. Ahol a görbe ellaposodik, ott az MBT; onnan feljebb már nem nő a nyomaték.": "No knock. Where the curve flattens out is MBT; more advance adds no torque beyond it.",
+ "A táblában a kurzor cellája a mért pont.": "The cursor cell in the table is the measured point.",
+ "Súgó: MBT {0}°, kopogási határ {1}°.": "Hint: MBT {0}°, knock limit {1}°."
 };
