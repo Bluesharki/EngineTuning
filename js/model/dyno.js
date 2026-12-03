@@ -30,7 +30,7 @@
   }
 
   function rig(B, tb, o) {
-    const kn = KN.makeKnock(B.eng, { seed: o.seed || 5 });
+    const kn = KN.makeKnock(B.eng, { seed: o.seed || 5, valveNoise: true });
     const rig = { off: 0, kn };
     const ecu = KN.withKnock(ECU.sdEcu(B.eng, tb, { cl: { learn: 0 } }), kn, () => rig.off);
     rig.sim = SIM.makeSim(B.eng, { ecu, N: o.N, pedal: o.pedal, mode: 'dyno', dynoRate: o.rate || 2500 });

@@ -1057,5 +1057,6 @@ window.I18N={
  "{0}°-nál kopogás jött, ott a söprés megállt. Ettől az értéktől vegyél vissza 2–3°-ot.": "Knock came at {0}°, and the sweep stopped there. Take 2–3° off that value.",
  "Kopogás nem jött. Ahol a görbe ellaposodik, ott az MBT; onnan feljebb már nem nő a nyomaték.": "No knock. Where the curve flattens out is MBT; more advance adds no torque beyond it.",
  "A táblában a kurzor cellája a mért pont.": "The cursor cell in the table is the measured point.",
- "Súgó: MBT {0}°, kopogási határ {1}°.": "Hint: MBT {0}°, knock limit {1}°."
+ "Súgó: MBT {0}°, kopogási határ {1}°.": "Hint: MBT {0}°, knock limit {1}°.",
+ "Kopogáshallgató ({0} kHz) · utolsó 5 s: hallható kopogás {1}, ECU-jelzés {2}": "Knock listener ({0} kHz) · last 5 s: audible knock {1}, ECU flags {2}"
 };

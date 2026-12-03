@@ -831,18 +831,20 @@
     </ol>
     <h2>Tanuló mód és műhely mód</h2>
     <p>Egy valódi hangolószoftver nem mondja meg, hol az MBT, hol a kopogási határ, vagy mennyi nyomatékot tud a motor. Csak a táblákat, a szenzorok jelét és a naplót látod. A jó értéket méréssel kell kideríteni. A <b>Műhely mód</b> gomb ezt állítja be. A fékpad nyomatéka zajos, és lassan vándorol: egy 1%-os javulás még nem bizonyíték, mérd meg többször. A lambda a szonda jele, késéssel. Az MBT és a kopogási határ eltűnik. A teljes gázos, utazó és VTEC-feladatok sem súgnak, mert ezeknek a műhelyben nincs mihez mérni.</p>
+    <p><b>Kopogáshallgató.</b> A műhelyben a hangoló fülhallgatón át hallgatja a motort. A kopogás fémes, magas csengés: az égéstér rezonanciája, a furattól függően 6–7 kHz körül. A gomb ezt szólaltatja meg az élő fékpadon. A kopogásérzékelő magas fordulaton a szelepzajt is kopogásnak veheti: ilyenkor az ECU visszavesz, pedig nem hallasz semmit. Ha az ECU jelez, de csend van, téves jelzés; ha cseng, valódi kopogás.</p>
     <p class="note">A Hangolópad Pro minden motort nyomásalapú ECU-val hajt, mint egy utólagos vezérlő. A táblák motoronként ebben a böngészőben mentődnek.</p>
   </div>
 
   <div class="bench">
     <div class="bench-h"><h3>Motor és élő fékpad</h3>
-      <div class="bar"><button class="btn" id="pp-e-k20">Honda K20</button><button class="btn" id="pp-e-nb">Mazda MX-5 NB</button><button class="btn" id="pp-e-s54">BMW S54</button><button class="btn" id="pp-e-ls3">GM LS3</button><button class="btn" id="pp-e-nd">Mazda MX-5 ND</button><button class="btn" id="pp-shop" aria-pressed="false">Műhely mód</button><button class="btn danger" id="pp-reset">Alaptérkép</button></div></div>
+      <div class="bar"><button class="btn" id="pp-e-k20">Honda K20</button><button class="btn" id="pp-e-nb">Mazda MX-5 NB</button><button class="btn" id="pp-e-s54">BMW S54</button><button class="btn" id="pp-e-ls3">GM LS3</button><button class="btn" id="pp-e-nd">Mazda MX-5 ND</button><button class="btn" id="pp-ear" aria-pressed="false">Kopogáshallgató</button><button class="btn" id="pp-shop" aria-pressed="false">Műhely mód</button><button class="btn danger" id="pp-reset">Alaptérkép</button></div></div>
     <div class="ctls">
       <div class="ctl"><div class="row"><label class="lab" for="pp-rpm">Fordulatszám</label><span class="val" id="pp-rpmv"></span></div><input type="range" id="pp-rpm" min="800" max="8250" step="50" value="3000"></div>
       <div class="ctl"><div class="row"><label class="lab" for="pp-ped">Pedál</label><span class="val" id="pp-pedv"></span></div><input type="range" id="pp-ped" min="0" max="100" step="1" value="30" style="accent-color:var(--afr)"></div>
       <div class="ctl" id="pp-vtecc" hidden><div class="row"><label class="lab" for="pp-vtec">VTEC-átkapcsolás</label><span class="val" id="pp-vtecv"></span></div><input type="range" id="pp-vtec" min="3500" max="7600" step="100" value="4500" style="accent-color:var(--exh)"></div>
     </div>
     <p class="note" id="pp-shopn"></p>
+    <p class="note" id="pp-earn" hidden></p>
     <div class="tiles" id="pp-tiles"></div>
     <div class="bar" id="pp-tabs" role="tablist"></div>
     <div class="bar">

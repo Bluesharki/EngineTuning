@@ -9,6 +9,7 @@
   const SIM = root.EngineSim || req('./sim.js');
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
+  const clamp01 = x => Math.min(1, Math.max(0, x));
   function makeKnock(eng, o = {}) {
     const S = eng.spec, K = S.knockCyl, n = S.cyl;
     const rand = SIM.rng(o.seed == null ? 7 : o.seed);
@@ -33,13 +34,18 @@
           const klc = kl + K.offset[c] + K.sigma * gauss();
           const inten = Math.max(0, adv - klc);
           const signal = noiseLvl * (0.5 + rand()) + K.gain * inten * (0.7 + 0.6 * rand());
-          const real = inten > 0.4, det = signal / noiseLvl > ctrl.thr;
-          kn.lastSig = signal / noiseLvl;
+          // szelepzaj: magas fordulaton néha a küszöb fölé ugrik, és az ECU kopogásnak veszi (o.valveNoise)
+          // valve noise: at high rpm it sometimes crosses the threshold and the ECU takes it for knock
+          const vn = o.valveNoise ? clamp01((st.N / S.revLimit - 0.7) / 0.3) * 0.006 : 0;
+          const valve = vn && rand() < vn ? noiseLvl * (1.2 + 0.8 * rand()) : 0;
+          const sig = signal + valve;
+          const real = inten > 0.4, det = sig / noiseLvl > ctrl.thr;
+          kn.lastSig = sig / noiseLvl;
           kn.total++;
           if (real) kn.real[c]++;
           if (det) { kn.det[c]++; if (!real) kn.falseDet[c]++; }
           if (det && ctrl.on) { kn.retard[c] = Math.min(ctrl.maxRet, kn.retard[c] + ctrl.step); kn.lastT[c] = st.t; }
-          if (real || det) kn.events.push([st.t, c, signal / noiseLvl, real, det]);
+          if (real || det) kn.events.push([st.t, c, sig / noiseLvl, real, det]);
         }
         for (let c = 0; c < n; c++) if (st.t - kn.lastT[c] > ctrl.delay) kn.retard[c] = Math.max(0, kn.retard[c] - ctrl.recover * dt);
         while (kn.events.length && kn.events[0][0] < st.t - 12) kn.events.shift();

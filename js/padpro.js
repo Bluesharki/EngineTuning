@@ -65,10 +65,70 @@
   // ---- élő fékpad / live dyno
   function buildSim() {
     const B = curB();
-    S.kn = EngineKnock.makeKnock(B.eng, {});
+    S.kn = EngineKnock.makeKnock(B.eng, { valveNoise: true });
     S.ecu = EngineEcu.sdEcu(B.eng, S.tb, { cl: { learn: 0 } });
     S.sim = EngineSim.makeSim(B.eng, { ecu: EngineKnock.withKnock(S.ecu, S.kn), N: +$('pp-rpm').value, pedal: +$('pp-ped').value / 100, mode: 'dyno', dynoRate: 2500 });
     S.meter = EngineDyno.makeMeter(S.mseed++, S.shop);
+  }
+
+  // ---- kopogáshallgató / det cans
+  // A valódi kopogás az égéstér rezonanciáján cseng: f ≈ 1,84·c / (π·furat), c ≈ 950 m/s a forró gázban.
+  // A szenzor téves jelzései (szelepzaj) nem szólnak: amit hallasz, az a valódi kopogás.
+  // Real knock rings at the chamber's first mode; false detections are silent.
+  const EAR = { ctx: null, on: false, hum: null, humG: null, noiseG: null, bp: null, lastEv: -1, lastStep: 0, heard: [], flagged: [] };
+  const knockHz = () => 1.841 * 950 / (Math.PI * curB().spec.bore / 1000);
+  function earOn(on) {
+    EAR.on = on; press($('pp-ear'), on);
+    $('pp-earn').hidden = !on;
+    if (on && !EAR.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { EAR.on = false; return; }
+      const ctx = EAR.ctx = new AC(), out = ctx.createGain(); out.gain.value = 0.5; out.connect(ctx.destination); EAR.out = out;
+      // motorzúgás: fűrészfog a gyújtási frekvencián, aluláteresztővel / engine hum at firing frequency
+      EAR.hum = ctx.createOscillator(); EAR.hum.type = 'sawtooth';
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+      EAR.humG = ctx.createGain(); EAR.humG.gain.value = 0;
+      EAR.hum.connect(lp); lp.connect(EAR.humG); EAR.humG.connect(out); EAR.hum.start();
+      // mechanikus zaj: szűrt fehér zaj / mechanical noise: band-passed white noise
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      EAR.bp = ctx.createBiquadFilter(); EAR.bp.type = 'bandpass'; EAR.bp.frequency.value = 2500; EAR.bp.Q.value = 0.7;
+      EAR.noiseG = ctx.createGain(); EAR.noiseG.gain.value = 0;
+      src.connect(EAR.bp); EAR.bp.connect(EAR.noiseG); EAR.noiseG.connect(out); src.start();
+      setInterval(() => { if (EAR.ctx && performance.now() - EAR.lastStep > 300) mute(); }, 250);
+    }
+    if (EAR.ctx) { if (on) EAR.ctx.resume(); else mute(); }
+    EAR.lastEv = S.sim ? S.sim.st.t : -1; EAR.heard = []; EAR.flagged = [];
+  }
+  function mute() { if (!EAR.ctx) return; const t = EAR.ctx.currentTime; EAR.humG.gain.setTargetAtTime(0, t, 0.05); EAR.noiseG.gain.setTargetAtTime(0, t, 0.05); }
+  function ping(amp, delay) {
+    const ctx = EAR.ctx, t = ctx.currentTime + delay, f = knockHz() * (0.97 + 0.06 * Math.random());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.035);
+    o.connect(g); g.connect(EAR.out); o.start(t); o.stop(t + 0.04);
+  }
+  function ear() {
+    const st = S.sim.st;
+    EAR.lastStep = performance.now();
+    // számlálók az utolsó 5 s-ra / counters for the last 5 s
+    for (const e of S.kn.events) if (e[0] > EAR.lastEv) {
+      if (e[3]) EAR.heard.push(e[0]);
+      if (e[4]) EAR.flagged.push(e[0]);
+      if (EAR.on && EAR.ctx && e[3] && e[0] - EAR.lastEv < 0.2) ping(Math.min(0.5, 0.08 + 0.06 * e[2]), Math.random() * 0.03);
+    }
+    EAR.lastEv = st.t;
+    EAR.heard = EAR.heard.filter(t => t > st.t - 5); EAR.flagged = EAR.flagged.filter(t => t > st.t - 5);
+    if (!EAR.on || !EAR.ctx) return;
+    const t = EAR.ctx.currentTime, load = clamp(st.mapSens / 100, 0.15, 1), fire = st.N / 120 * curB().spec.cyl;
+    EAR.hum.frequency.setTargetAtTime(Math.max(20, fire), t, 0.05);
+    EAR.humG.gain.setTargetAtTime(0.06 + 0.12 * load, t, 0.08);
+    EAR.noiseG.gain.setTargetAtTime(0.015 + 0.05 * st.N / 8000, t, 0.08);
+    EAR.bp.frequency.setTargetAtTime(1500 + st.N / 3, t, 0.1);
+  }
+  function renderEar() {
+    if (!EAR.on) return;
+    $('pp-earn').textContent = T("Kopogáshallgató ({0} kHz) · utolsó 5 s: hallható kopogás {1}, ECU-jelzés {2}", fmt(knockHz() / 1000, 1), EAR.heard.length, EAR.flagged.length);
   }
 
   // ---- fékpados mérések / dyno measurements
@@ -143,6 +203,7 @@
     st.pedal = +$('pp-ped').value / 100; st.Ntarget = +$('pp-rpm').value;
     for (let i = 0; i < n; i++) { S.sim.step(0.002); if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl); }
     S.meter.step(st, n * 0.002);
+    ear();
     renderLive();
   }
   // ---- műhely mód: mérési bizonytalanság / workshop mode: measurement uncertainty
@@ -157,6 +218,7 @@
   function renderLive() {
     const st = S.sim.st, r = st.r;
     const now = performance.now(); if (now - liveT < 120) { markCursor(); return; } liveT = now;
+    renderEar();
     if (S.shop) {
       const d = S.meter, lamT = S.ecu.lamT;
       $('pp-tiles').innerHTML =
@@ -433,6 +495,7 @@
     $('pp-smooth').onclick = smooth; $('pp-undo').onclick = undo;
     $('pp-vtec').oninput = e => { S.tb.vtec.on = +e.target.value; S.tb.vtec.off = S.tb.vtec.on - 200; $('pp-vtecv').innerHTML = `${S.tb.vtec.on} <small>1/min</small>`; save(); renderGoalsSoon(); };
     $('pp-shop').onclick = () => setShop(!S.shop);
+    $('pp-ear').onclick = () => earOn(!EAR.on);
     $('pp-run').onclick = dynoRun; $('pp-sweep').onclick = sparkSweep; $('pp-runclr').onclick = () => { S.runs = []; S.sw = null; renderRuns(); renderSweep(); };
     $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
     $('pp-inj').oninput = e => { S.tb.injEcu = +e.target.value / 100; $('pp-injv').innerHTML = `${e.target.value} <small>%</small>`; save(); };
@@ -448,6 +511,7 @@
   DEMO_ACT['fejezet-17'] = () => {
     $('pp-ped').value = 100; $('pp-rpm').value = 2500;
     if (/demo=[^&]*shop/.test(location.search)) setShop(true);
+    if (/demo=[^&]*ear/.test(location.search)) { EAR.on = true; press($('pp-ear'), true); $('pp-earn').hidden = false; }
     if (/demo=build/.test(location.search)) { S.parts[S.id] = { cam: 'race', intake: 'short', exhaust: 'header', cr: 'high', inj: 'big', fuel: '98' }; rebuild(); }
     driveLap();
     if (/demo=[^&]*dyno/.test(location.search)) { dynoRun(); S.tb.ign = S.tb.ign.map(r => r.map(v => v - 3)); dynoRun(); $('pp-ped').value = 60; $('pp-rpm').value = 3000; sparkSweep(); }

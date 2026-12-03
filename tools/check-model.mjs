@@ -376,5 +376,20 @@ console.log('11. Fékpados mérések: futás, gyújtássöprés, mérési zaj');
   }
 }
 
+console.log('12. Kopogáshallgató: téves jelzés szelepzajból csak magas fordulaton');
+{
+  const B = PM.build(SPECS, 'k20', 1);
+  const count = (N, vn) => {
+    const kn = KN.makeKnock(B.eng, { valveNoise: vn });
+    const sim = SIM.makeSim(B.eng, { ecu: KN.withKnock(ECU.sdEcu(B.eng, B.ideal, { cl: { learn: 0 } }), kn), N, pedal: 1, mode: 'dyno', dynoRate: 2500 });
+    const st = sim.st; for (let t = 0; t < 6; t += 0.002) { sim.step(0.002); if (st.r) kn.update(st, 0.002, st.advBase, st.r.kl); }
+    const ev = kn.events.filter(e => e[0] > st.t - 5);
+    return { real: ev.filter(e => e[3]).length, fals: ev.filter(e => e[4] && !e[3]).length };
+  };
+  const hi = count(7500, true), lo = count(3500, true), off = count(7500, false);
+  ok(hi.fals >= 3 && hi.real === 0, `7500/min: ${hi.fals} téves jelzés, ${hi.real} valódi kopogás 5 s alatt`);
+  ok(lo.fals === 0 && off.fals === 0, `3500/min-en és szelepzaj nélkül nincs téves jelzés (${lo.fals}, ${off.fals})`);
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);
