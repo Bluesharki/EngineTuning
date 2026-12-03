@@ -47,7 +47,7 @@ const CH=[
   {n:8,t:T("Vezérműtengely és VVT"),d:T("Szelepemelési görbék, és miért mást szeret alul és felül a motor."),add:T("szelepvezérlés · VVT"),ready:true},
   {n:9,t:T("Átfedés és belső EGR"),d:T("Fogyasztás részterhelésen, rázós alapjárat."),add:T("átfedés · EGR · égésstabilitás"),ready:true},
   {n:10,t:T("A teljes ECU"),d:T("Négy tábla együtt, hangolási sorrend, kopogásnapló."),add:T("mind a 4 tábla"),ready:true},
-  {n:11,t:T("Dinó és út: Hangolópad"),d:T("A teljes gyakorlótér: négy tábla, fékpad, dinó és úton vezetés."),add:T("fékpad · jármű"),ready:true},
+  {n:11,t:T("Fékpad és út: Hangolópad"),d:T("A teljes gyakorlótér: négy tábla, fékpad, teljesítménymérés és úton vezetés."),add:T("fékpad · jármű"),ready:true},
 ];
 const LS='motor-tanfolyam-v1';let P={done:{},ans:{}};
 try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.done)P={done:j.done||{},ans:j.ans||{}};}catch(e){}

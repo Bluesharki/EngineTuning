@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Motorhangolás haladóknak</title>
-<meta name="description" content="Haladó motorhangolás-tanfolyam: naplózás, zárt hurok, terhelésmérés, VE-tábla hangolása logból, tranziensek és négy valódi motor.">
+<meta name="description" content="Haladó motorhangolás-tanfolyam: naplózás, zárt hurok, terhelésmérés, VE-tábla hangolása naplóból, tranziensek és négy valódi motor.">
 <link rel="alternate" hreflang="hu" href="../hu/">
 <link rel="alternate" hreflang="en" href="../en/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,7 @@
   <div class="hero">
     <div class="lab">Szívómotor · haladóknak</div>
     <h1>Motorhangolás haladóknak</h1>
-    <p class="lede">Az alapokban egy-egy munkapontot hangoltál, fékpadon, és mindig láttad, mi történik a cellában. Egy valódi autóban ez másképp megy: a motor naplót ír, a szabályzók folyamatosan javítgatnak, a keverék gázrúgáskor elszalad. Ez a tanfolyam arról szól, hogyan dolgozik egy hangoló a mért adatokból.</p>
+    <p class="lede">Az alapokban egy-egy munkapontot hangoltál, fékpadon, és mindig láttad, mi történik a cellában. Egy valódi autóban ez másképp megy: a motor naplót ír, a szabályzók folyamatosan javítgatnak, a keverék hirtelen gázadáskor eltér a céltól. Ez a tanfolyam arról szól, hogyan dolgozik egy hangoló a mért adatokból.</p>
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
   </div>
   <div class="road" id="road"></div>
@@ -71,7 +71,7 @@
     <canvas class="cv" id="l1-cv" height="380" aria-label="Napló: szívócsőnyomás és lambda az idő függvényében"></canvas>
     <div class="legend"><span><i style="background:var(--afr)"></i>szívócsőnyomás (kPa)</span><span><i style="background:var(--ign)"></i>naplózott lambda (a kompenzációval eltolva)</span><span><i style="background:var(--muted)"></i>szaggatott: valódi lambda, amit csak a szimulátor tud</span><span><i style="background:var(--good)"></i>cél-lambda</span></div>
     <div class="tiles" id="l1-tiles"></div>
-    <p class="note" id="l1-note">Egy rövid városi kör gázrúgásokkal. A szimulátor tudja a valódi keveréket, a naplóba viszont csak az kerül, amit a szonda késve lát. Told addig a késéskompenzációt, amíg a naplózott lambda a lehető legjobban rá nem fekszik a valódira.</p>
+    <p class="note" id="l1-note">Egy rövid városi mérőút hirtelen gázadásokkal. A szimulátor tudja a valódi keveréket, a naplóba viszont csak az kerül, amit a szonda késve lát. Told addig a késéskompenzációt, amíg a naplózott lambda a lehető legjobban rá nem fekszik a valódira.</p>
   </div>
 
   <div class="prose">
@@ -85,7 +85,7 @@
       <div class="eq">késés ≈ 0,04 s + 2 · 120 / n  ·  plusz kb. 0,08 s válaszidő</div>
       <p class="note">n a fordulatszám 1/min-ben; 120/n egy teljes négyütemű ciklus ideje másodpercben.</p></details>
     <h2>Mintavétel</h2>
-    <p>A napló nem folyamatos, hanem adott gyakorisággal vesz mintát. 5 Hz azt jelenti, hogy 200 ms-onként ír egy sort. Egy gázrúgás utáni elszegényedés 100–300 ms-ig tart, ezt egy 5 Hz-es napló könnyen átugorja, vagy egyetlen ponttal mutatja. Hangoláshoz 20 Hz a minimum, tranziensek vizsgálatához 50–100 Hz kell.</p>
+    <p>A napló nem folyamatos, hanem adott gyakorisággal vesz mintát. 5 Hz azt jelenti, hogy 200 ms-onként ír egy sort. Egy hirtelen gázadás utáni elszegényedés 100–300 ms-ig tart, ezt egy 5 Hz-es napló könnyen átugorja, vagy egyetlen ponttal mutatja. Hangoláshoz 20 Hz a minimum, tranziensek vizsgálatához 50–100 Hz kell.</p>
     <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ha nem kompenzálod a késést, a lambdahibát rossz pillanathoz, és ezért rossz cellához rendeled. Állandó tempónál ez alig számít, de minden gázadásnál és gázelvételnél hamis korrekció kerülne a táblába. A 4. fejezetben a VE-tábla javításánál pontosan ezt fogjuk beállítani.</p></div>
   </div>
   <div class="quiz" data-quiz="1"></div>
@@ -152,16 +152,16 @@
 
 <!-- ============ 3. FEJEZET ============ -->
 <section data-view="fejezet-3" hidden>
-  <div class="eyebrow">3. fejezet · új: speed density, MAF, alfa-N</div>
+  <div class="eyebrow">3. fejezet · új: nyomásalapú és szelepszög-alapú számítás, MAF</div>
   <h1>Terhelésmérés háromféleképp</h1>
   <div class="prose">
     <p class="lede">Az ECU-nak tudnia kell, mennyi levegő jut a hengerekbe, de ezt közvetlenül nem tudja megmérni. Háromféle becslés terjedt el, és mindegyik máshol téved. Amelyiket a motorod használja, az határozza meg, milyen táblákat hangolsz.</p>
     <div class="tw"><table class="plain">
       <thead><tr><th>Módszer</th><th>Miből számol</th><th>Erőssége</th><th>Gyengéje</th></tr></thead>
       <tbody>
-        <tr><td><b>Speed density</b></td><td>szívócsőnyomás (MAP), fordulat, szívott levegő hőmérséklete, VE-tábla</td><td>egyszerű, olcsó; magasságot és hőmérsékletet magától követ</td><td>jó VE-tábla kell; nagy bütyöknél alapjáraton ugrál a MAP</td></tr>
-        <tr><td><b>MAF</b></td><td>légtömegmérő a fojtószelep előtt</td><td>közvetlenül a levegőt méri; motor-módosításra kevésbé érzékeny</td><td>a szívócső töltését is méri, ezért gázrúgáskor előresiet; pulzáláskor túlmér; minden szivárgás mögötte hibát okoz</td></tr>
-        <tr><td><b>Alfa-N</b></td><td>fojtószelep-szög és fordulat</td><td>egyedi pillangós motoroknál működik, ahol a MAP alig változik</td><td>nem tudja, milyen magasan és milyen melegben jársz; korrekció kell hozzá</td></tr>
+        <tr><td><b>Nyomásalapú (speed density)</b></td><td>szívócsőnyomás (MAP), fordulat, szívott levegő hőmérséklete, VE-tábla</td><td>egyszerű, olcsó; magasságot és hőmérsékletet magától követ</td><td>jó VE-tábla kell; éles vezérműtengelynél alapjáraton ugrál a MAP</td></tr>
+        <tr><td><b>MAF</b></td><td>légtömegmérő a fojtószelep előtt</td><td>közvetlenül a levegőt méri; motor-módosításra kevésbé érzékeny</td><td>a szívócső töltését is méri, ezért hirtelen gázadáskor előresiet; pulzáláskor túlmér; minden szivárgás mögötte hibát okoz</td></tr>
+        <tr><td><b>Szelepszög-alapú (alfa-N)</b></td><td>fojtószelep-szög és fordulat</td><td>egyedi pillangós motoroknál működik, ahol a MAP alig változik</td><td>nem tudja, milyen magasan és milyen melegben jársz; korrekció kell hozzá</td></tr>
       </tbody>
     </table></div>
   </div>
@@ -169,40 +169,40 @@
   <div class="bench">
     <div class="bench-h"><h3>Három becslés, egy motor</h3>
       <div class="bar"><span class="lab">Magasság</span><button class="btn" id="l3-h0" aria-pressed="true">0 m</button><button class="btn" id="l3-h1" aria-pressed="false">1000 m</button><button class="btn" id="l3-h2" aria-pressed="false">2000 m</button>
-        <button class="btn" id="l3-tip">Gázrúgás</button></div></div>
+        <button class="btn" id="l3-tip">Hirtelen gázadás</button></div></div>
     <div class="ctls">
       <div class="ctl"><div class="row"><label class="lab" for="l3-ped">Pedál</label><span class="val" id="l3-pedv"></span></div><input type="range" id="l3-ped" min="3" max="100" step="1" value="15" style="accent-color:var(--afr)"></div>
       <div class="ctl"><div class="row"><label class="lab" for="l3-rpm">Fordulatszám</label><span class="val" id="l3-rpmv"></span></div><input type="range" id="l3-rpm" min="1000" max="7000" step="100" value="2500"></div>
     </div>
     <div class="tiles" id="l3-tiles"></div>
     <canvas class="cv" id="l3-cv" height="360" aria-label="Valódi és becsült levegőtömegáram"></canvas>
-    <div class="legend"><span><i style="background:var(--ink)"></i>valódi levegő a hengerekben</span><span><i style="background:var(--afr)"></i>speed density</span><span><i style="background:var(--cam)"></i>MAF</span><span><i style="background:var(--exh)"></i>alfa-N</span><span>alsó sáv: hiba %-ban</span></div>
-    <p class="note">Mindhárom becslés pontos táblákkal dolgozik, tengerszinten kalibrálva. Próbáld ki a gázrúgást, majd vidd fel a motort 2000 méterre. Alacsony fordulaton, teljes gázon a MAF hibáját is meglátod.</p>
+    <div class="legend"><span><i style="background:var(--ink)"></i>valódi levegő a hengerekben</span><span><i style="background:var(--afr)"></i>nyomásalapú számítás</span><span><i style="background:var(--cam)"></i>MAF</span><span><i style="background:var(--exh)"></i>szelepszög-alapú számítás</span><span>alsó sáv: hiba %-ban</span></div>
+    <p class="note">Mindhárom becslés pontos táblákkal dolgozik, tengerszinten kalibrálva. Próbáld ki a hirtelen gázadást, majd vidd fel a motort 2000 méterre. Alacsony fordulaton, teljes gázon a MAF hibáját is meglátod.</p>
   </div>
 
   <div class="prose">
-    <h2>Gázrúgáskor</h2>
-    <p>Amikor a fojtószelep hirtelen kinyit, a beáramló levegő egy része nem a hengerekbe megy, hanem előbb feltölti a szívócsövet. A <b>MAF</b> ezt a többletet is méri, ezért egy pillanatra több levegőt lát, mint amennyi a hengerekbe jut: a keverék dúsul. Az <b>alfa-N</b> még korábban reagál, mert a szelepszögből azonnal a végállapotot feltételezi. A <b>speed density</b> a MAP-et követi, ami a hengerek valódi töltését jól mutatja, csak a szenzor késik néhány ezredmásodpercet.</p>
+    <h2>Hirtelen gázadáskor</h2>
+    <p>Amikor a fojtószelep hirtelen kinyit, a beáramló levegő egy része nem a hengerekbe megy, hanem előbb feltölti a szívócsövet. A <b>MAF</b> ezt a többletet is méri, ezért egy pillanatra több levegőt lát, mint amennyi a hengerekbe jut: a keverék dúsul. A <b>szelepszög-alapú számítás</b> még korábban reagál, mert a szelepszögből azonnal a végállapotot feltételezi. A <b>nyomásalapú számítás</b> a MAP-et követi, ami a hengerek valódi töltését jól mutatja, csak a szenzor késik néhány ezredmásodpercet.</p>
     <h2>Magasan</h2>
-    <p>2000 méteren a levegő nyomása kb. 80 kPa, a motor kevesebb levegőt kap. A MAP-szenzor ezt látja, a MAF is méri. Az alfa-N viszont csak a szelepszöget és a fordulatot ismeri, ezért a tengerszinti levegőmennyiséggel számol, és dús keveréket ad. Az alfa-N motorok ezért mindig kapnak légköri nyomás- és hőmérsékletkorrekciót.</p>
+    <p>2000 méteren a levegő nyomása kb. 80 kPa, a motor kevesebb levegőt kap. A MAP-szenzor ezt látja, a MAF is méri. A szelepszög-alapú számítás viszont csak a szelepszöget és a fordulatot ismeri, ezért a tengerszinti levegőmennyiséggel számol, és dús keveréket ad. A szelepszög-alapú motorok ezért mindig kapnak légköri nyomás- és hőmérsékletkorrekciót.</p>
     <h2>Pulzálás</h2>
     <p>Alacsony fordulaton, teljes gázon a szívócsőben erős nyomáshullámok járnak, a levegő egy része vissza is áramlik a szenzoron. A MAF ezt is beszámolja, és túlmér. Ezért van MAF-os autókban külön korrekció erre a tartományra.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A terhelésmérés határozza meg, mit hangolsz. Speed densitynél a VE-táblát, MAF-nál a szenzor görbéjét, alfa-N-nél egy fordulat × szelepszög táblát. Sok gyári ECU keveri is őket. A IV. részben mind a hármat látni fogod: a K20 speed density, az MX-5 NB gyárilag MAF-os, az S54 egyedi pillangós, ahol a gyári DME a szelepszöget a légtömegmérővel együtt használja, az LS3 pedig MAF-ot és VE-táblát használ együtt.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A terhelésmérés határozza meg, mit hangolsz. Nyomásalapú számításnál a VE-táblát, MAF-nál a szenzor görbéjét, szelepszög-alapú számításnál egy fordulat × szelepszög táblát. Sok gyári ECU keveri is őket. A IV. részben mind a hármat látni fogod: a K20 nyomásalapú, az MX-5 NB gyárilag MAF-os, az S54 egyedi pillangós, ahol a gyári DME a szelepszöget a légtömegmérővel együtt használja, az LS3 pedig MAF-ot és VE-táblát használ együtt.</p></div>
   </div>
   <div class="quiz" data-quiz="3"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
-    <li>A speed density a MAP-ből és a VE-táblából számol, magasságot és hőmérsékletet magától követ.</li>
-    <li>A MAF a beáramló levegőt méri, gázrúgáskor előresiet, pulzáláskor túlmér.</li>
-    <li>Az alfa-N a szelepszögből számol, légköri korrekció nélkül magasan téved.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-2"><span class="lab">Előző</span>2. Zárt hurok</a><a class="next" href="#fejezet-4"><span class="lab">Következő</span>4. VE-tábla hangolása logból</a></nav>
+    <li>A nyomásalapú számítás a MAP-ből és a VE-táblából számol, magasságot és hőmérsékletet magától követ.</li>
+    <li>A MAF a beáramló levegőt méri, hirtelen gázadáskor előresiet, pulzáláskor túlmér.</li>
+    <li>A szelepszög-alapú számítás a szelepszögből dolgozik, légköri korrekció nélkül magasan téved.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-2"><span class="lab">Előző</span>2. Zárt hurok</a><a class="next" href="#fejezet-4"><span class="lab">Következő</span>4. VE-tábla hangolása naplóból</a></nav>
 </section>
 
 <!-- ============ 4. FEJEZET ============ -->
 <section data-view="fejezet-4" hidden>
   <div class="eyebrow">4. fejezet · új: cellakorrekció, szűrők, iterálás</div>
-  <h1>VE-tábla hangolása logból</h1>
+  <h1>VE-tábla hangolása naplóból</h1>
   <div class="prose">
-    <p class="lede">Most összerakjuk az eddigieket. Vezetsz egy kört, a naplóból cellánként kiszámolod, mennyit téved a VE-tábla, beírod a javítást, és újra vezetsz. A modern hangolás nagyrészt ebből a körből áll.</p>
+    <p class="lede">Most összerakjuk az eddigieket. Teszel egy mérőutat, a naplóból cellánként kiszámolod, mennyit téved a VE-tábla, beírod a javítást, és újra vezetsz. A modern hangolás nagyrészt ennek az ismétléséből áll.</p>
     <h2>A korrekció</h2>
     <p>Minden naplósorból kiderül, mennyivel több vagy kevesebb levegő volt a hengerben, mint amennyit az ECU a táblából becsült. Ha a keverék szegény volt, több levegő ment be, tehát a VE-tábla abban a pontban kevés. Ha közben a zárt hurok már korrigált, azt is bele kell számolni:</p>
     <div class="eq">korrekció = λ<sub>mért</sub> / λ<sub>cél</sub> × (1 + STFT + LTFT)<br>új VE = régi VE × korrekció</div>
@@ -210,8 +210,8 @@
   </div>
 
   <div class="bench">
-    <div class="bench-h"><h3>VE-tábla, körről körre</h3>
-      <div class="bar"><button class="btn primary" id="l4-drive">Vezess egy kört</button><button class="btn" id="l4-apply">Javaslat beírása</button><button class="btn" id="l4-smooth">Simítás</button><button class="btn" id="l4-truth" aria-pressed="false">Valódi hiba</button><button class="btn danger" id="l4-new">Új autó</button></div></div>
+    <div class="bench-h"><h3>VE-tábla, mérőútról mérőútra</h3>
+      <div class="bar"><button class="btn primary" id="l4-drive">Tegyél egy mérőutat</button><button class="btn" id="l4-apply">Javaslat alkalmazása</button><button class="btn" id="l4-smooth">Simítás</button><button class="btn" id="l4-truth" aria-pressed="false">Valódi hiba</button><button class="btn danger" id="l4-new">Új autó</button></div></div>
     <div class="ctls">
       <div class="ctl"><div class="row"><label class="lab" for="l4-del">Késéskompenzáció</label><span class="val" id="l4-delv"></span></div><input type="range" id="l4-del" min="0" max="300" step="10" value="150" style="accent-color:var(--ign)"></div>
       <div class="ctl"><div class="row"><label class="lab" for="l4-minw">Legkisebb mintasúly</label><span class="val" id="l4-minwv"></span></div><input type="range" id="l4-minw" min="0.5" max="10" step="0.5" value="2"></div>
@@ -227,23 +227,23 @@
     <h2>Szűrők: mit nem szabad beleszámolni</h2>
     <ul>
       <li><b>Késés.</b> A lambdát a szonda késésével később kell kiolvasni (1. fejezet). Nélküle minden átmenet rossz cellába kerül.</li>
-      <li><b>Átmenetek.</b> Gázrúgáskor és gázelvételkor a falfilm miatt a keverék a VE-től függetlenül elszalad. Csak azokat a sorokat érdemes használni, ahol a MAP és a fordulat fél másodpercig nem ugrált.</li>
+      <li><b>Átmenetek.</b> Hirtelen gázadáskor és gázelvételkor a falfilm miatt a keverék a VE-től függetlenül eltér a céltól. Csak azokat a sorokat érdemes használni, ahol a MAP és a fordulat fél másodpercig nem ugrált.</li>
       <li><b>Lassítás.</b> Zárt pedállal az ECU lekapcsolja a benzint, utána a falfilm újratöltődik. Ezek a sorok semmit nem mondanak a VE-ről.</li>
       <li><b>Hideg motor.</b> Bemelegedés közben dúsítás és nagyobb falfilm torzít, 70 °C alatt kiszűrjük.</li>
       <li><b>Kevés minta.</b> Ha egy cellát csak egy-két sor érint, a javaslata zajos. A legkisebb súly alatt a cellát békén hagyjuk.</li>
     </ul>
     <h2>Iterálás</h2>
-    <p>Egy kör után a tábla jobb lesz, de nem tökéletes. A javítás után a munkapontok kicsit máshová esnek, a szomszédos cellák is változnak. Általában 2–3 kör elég, utána a maradék hiba a mérés zajánál nem nagyobb. Minden kör új naplóval megy: régi naplót új táblára nem szabad újra ráereszteni.</p>
+    <p>Egy mérőút után a tábla jobb lesz, de nem tökéletes. A javítás után a munkapontok kicsit máshová esnek, a szomszédos cellák is változnak. Általában 2–3 mérőút elég, utána a maradék hiba a mérés zajánál nem nagyobb. Minden mérőút új naplóval megy: régi naplót új táblára nem szabad újra ráereszteni.</p>
     <h2>Ami nem a VE hibája</h2>
     <p>Ha minden cella nagyjából ugyanannyit akar változni, gyanakodj valami másra: injektor-adatokra, üzemanyagnyomásra, szívócső-szivárgásra. A VE-tábla a motor légzését írja le. Ami mindenhol egyforma, az ritkán a légzés hibája.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ez a módszer minden speed density motoron működik, a K20-tól a standalone ECU-s MX-5-ig. A szűrők és a késés beállítása határozza meg, hogy a javítás közelít-e, vagy csak a zajt írja a táblába. Kapcsold ki a szűrőket, és nézd meg, mi történik.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ez a módszer minden nyomásalapú motoron működik, a K20-tól az utólagos vezérlős MX-5-ig. A szűrők és a késés beállítása határozza meg, hogy a javítás közelít-e, vagy csak a zajt írja a táblába. Kapcsold ki a szűrőket, és nézd meg, mi történik.</p></div>
   </div>
   <div class="quiz" data-quiz="4"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
     <li>Korrekció = mért/cél lambda × (1 + korrekciók); az új VE a régi szorozva ezzel.</li>
     <li>A minta a környező négy cellához tartozik, távolság szerinti súllyal.</li>
     <li>Késés, átmenetek, lassítás, hideg motor és kevés minta: ezeket ki kell szűrni.</li>
-    <li>2–3 kör kell, mindig friss naplóval.</li></ul></div>
+    <li>2–3 mérőút kell, mindig friss naplóval.</li></ul></div>
   <nav class="pager"><a href="#fejezet-3"><span class="lab">Előző</span>3. Terhelésmérés háromféleképp</a><a class="next" href="#fejezet-5"><span class="lab">Következő</span>5. Szívócső-töltődés és falfilm</a></nav>
 </section>
 
@@ -252,7 +252,7 @@
   <div class="eyebrow">5. fejezet · új: falfilm, gyorsító dúsítás, X-tau kompenzáció</div>
   <h1>Szívócső-töltődés és falfilm</h1>
   <div class="prose">
-    <p class="lede">A befecskendezett benzin nem jut egyenesen a hengerbe. Egy része a szívócső és a szelep falára csapódik, és csak később párolog el. Állandó terhelésnél ez nem számít, mert ugyanannyi tapad le, mint amennyi elpárolog. Gázrúgáskor viszont a fal „elnyeli” a többletet, és a keverék elszegényedik.</p>
+    <p class="lede">A befecskendezett benzin nem jut egyenesen a hengerbe. Egy része a szívócső és a szelep falára csapódik, és csak később párolog el. Állandó terhelésnél ez nem számít, mert ugyanannyi tapad le, mint amennyi elpárolog. Hirtelen gázadáskor viszont a fal „elnyeli” a többletet, és a keverék elszegényedik.</p>
     <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy szivacs a csap alatt. Ha hirtelen erősebben folyatod a vizet, eleinte kevesebb csöpög le alul, mert a szivacs még szívja magába. Ha elzárod, még sokáig csöpög. A falfilm ugyanígy késlelteti a benzint.</p></div>
     <h2>Az X-tau modell</h2>
     <p>A falfilmet két számmal szokás leírni. <b>X</b> az a hányad, ami a befecskendezett benzinből a falra kerül. <b>τ</b> (tau) azt mondja meg, milyen gyorsan párolog el a fal benzinje: egy τ idő alatt kb. kétharmada. Mindkettő a hőmérséklettől függ: hidegen több tapad le, és lassabban párolog.</p>
@@ -262,7 +262,7 @@
   </div>
 
   <div class="bench">
-    <div class="bench-h"><h3>Gázrúgás és -elvétel, újra és újra</h3>
+    <div class="bench-h"><h3>Hirtelen gázadás és gázelvétel, újra és újra</h3>
       <div class="bar"><span class="lab">Motor</span><button class="btn" id="l5-hot" aria-pressed="true">Meleg (90 °C)</button><button class="btn" id="l5-cold" aria-pressed="false">Hideg (20 °C)</button></div></div>
     <div class="bar"><span class="lab">Kompenzáció</span><button class="btn" id="l5-m-none" aria-pressed="true">Nincs</button><button class="btn" id="l5-m-ae" aria-pressed="false">Gyorsító dúsítás</button><button class="btn" id="l5-m-xtau" aria-pressed="false">X-tau</button></div>
     <div class="ctls">
@@ -272,7 +272,7 @@
       <div class="ctl" data-l5="xtau"><div class="row"><label class="lab" for="l5-tau">τ (párolgási idő)</label><span class="val" id="l5-tauv"></span></div><input type="range" id="l5-tau" min="0.05" max="0.8" step="0.01" value="0.3"></div>
     </div>
     <div class="tiles" id="l5-tiles"></div>
-    <canvas class="cv" id="l5-cv" height="380" aria-label="Lambda, szívócsőnyomás és falfilm gázrúgáskor"></canvas>
+    <canvas class="cv" id="l5-cv" height="380" aria-label="Lambda, szívócsőnyomás és falfilm hirtelen gázadáskor"></canvas>
     <div class="legend"><span><i style="background:var(--ign)"></i>valódi lambda</span><span><i style="background:var(--good)"></i>cél</span><span><i style="background:var(--afr)"></i>szívócsőnyomás</span><span><i style="background:var(--cam)"></i>falfilm (mg)</span><span><i style="background:var(--muted)"></i>szaggatott: az ECU falfilm-becslése</span></div>
     <p class="note">A motor 3000/min-en jár, a pedál kétmásodpercenként 12 és 70% között ugrál. A zárt hurok ki van kapcsolva, hogy csak a tranziens látsszon. Cél: a lambda ne térjen el a céltól melegen 8%-nál, hidegen 12%-nál jobban.</p>
   </div>
@@ -281,17 +281,17 @@
     <h2>Gyorsító dúsítás: a régi módszer</h2>
     <p>A régebbi és egyszerűbb ECU-k a szelepszög változásából dolgoznak: ha a pedál hirtelen nyílik, egy rövid ideig plusz benzint adnak, ami aztán lecseng. Gázelvételkor fordítva, elvesznek belőle. Ez sokat javít, de csak közelítés: nem tudja, mennyi benzin van ténylegesen a falon, ezért vagy túl kevés, vagy túl sok.</p>
     <h2>X-tau: modell az ECU-ban</h2>
-    <p>A modern ECU fejben tartja a falfilmet. Minden pillanatban kiszámolja, mennyi benzin van a falon, mennyi párolog el, és ehhez igazítja a befecskendezést. Ha az X és a τ jól van beállítva, a hengerbe mindig pont a kívánt mennyiség jut, gázrúgáskor is. A hangoló feladata az X és a τ táblázatot beállítani hőmérséklet és terhelés szerint.</p>
+    <p>A modern ECU fejben tartja a falfilmet. Minden pillanatban kiszámolja, mennyi benzin van a falon, mennyi párolog el, és ehhez igazítja a befecskendezést. Ha az X és a τ jól van beállítva, a hengerbe mindig pont a kívánt mennyiség jut, hirtelen gázadáskor is. A hangoló feladata az X és a τ táblázatot beállítani hőmérséklet és terhelés szerint.</p>
     <h2>Miért nehezebb hidegen?</h2>
-    <p>Hideg falon a benzin rosszul párolog: több tapad le, és sokkal tovább marad ott. A meleg motorra beállított X és τ hidegen kevés, a keverék gázrúgáskor nagyon elszegényedik, akár égéskimaradásig. Ezért van minden ECU-ban külön hidegindítási és bemelegedési kompenzáció.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A falfilm a vezethetőség egyik kulcsa. Ha rossz, az autó gázadáskor „lyukat” mutat vagy rángat, gázelvételkor pedig dús füstfelhőt ereszt. A 4. fejezet szűrője ezért zárja ki az átmeneteket: a falfilm hibáját nem a VE-táblával kell javítani, hanem itt.</p></div>
+    <p>Hideg falon a benzin rosszul párolog: több tapad le, és sokkal tovább marad ott. A meleg motorra beállított X és τ hidegen kevés, a keverék hirtelen gázadáskor nagyon elszegényedik, akár égéskimaradásig. Ezért van minden ECU-ban külön hidegindítási és bemelegedési kompenzáció.</p>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A falfilm a vezethetőség egyik kulcsa. Ha rossz, az autó gázadáskor visszaesik vagy rángat, gázelvételkor pedig dús füstfelhőt ereszt. A 4. fejezet szűrője ezért zárja ki az átmeneteket: a falfilm hibáját nem a VE-táblával kell javítani, hanem itt.</p></div>
   </div>
   <div class="quiz" data-quiz="5"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
-    <li>A benzin egy része a szívócső falára tapad, ezért gázrúgáskor a keverék elszegényedik, elvételkor bedúsul.</li>
+    <li>A benzin egy része a szívócső falára tapad, ezért hirtelen gázadáskor a keverék elszegényedik, elvételkor bedúsul.</li>
     <li>Az X a falra jutó hányad, a τ a párolgás ideje; hidegen mindkettő nagyobb.</li>
     <li>A gyorsító dúsítás közelítés, az X-tau kompenzáció modellezi a falfilmet.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-4"><span class="lab">Előző</span>4. VE-tábla hangolása logból</a><a class="next" href="#fejezet-6"><span class="lab">Következő</span>6. Kopogásszabályozás</a></nav>
+  <nav class="pager"><a href="#fejezet-4"><span class="lab">Előző</span>4. VE-tábla hangolása naplóból</a><a class="next" href="#fejezet-6"><span class="lab">Következő</span>6. Kopogásszabályozás</a></nav>
 </section>
 
 <!-- ============ 6. FEJEZET ============ -->
@@ -415,7 +415,7 @@
     <p>Amiről az ECU előre tud, arra nem kell megvárnia a fordulatesést. A klíma bekapcsolását a vezérlő kéri, így az ECU már a kompresszor rákapcsolása előtt nyit egy kicsit a szelepen. Ez az <b>előrecsatolás</b>: nem a hibára reagál, hanem megelőzi. Hasonlóan kezelik a hűtőventilátort, a fűtött hátsó ablakot, automata váltónál a D-be kapcsolást.</p>
     <h2>Mibe kerül a tartalék?</h2>
     <p>A hátrébb állított gyújtás rosszabb hatásfokot jelent: ugyanahhoz az alapjárathoz több levegő és több benzin kell. A gyári hangolás ezért mérlegel: annyi tartalék, amennyi a biztonságos alapjárathoz kell, de nem több. Nézd meg a fogyasztást a csempén, ahogy a tartalékot állítod.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy nagyobb bütyök vagy egy könnyebb lendkerék után az alapjárat az első, ami elromlik. Ilyenkor nem a VE-táblát kell először nézni, hanem az alapjárati levegőt, a tartalékot és a szabályzó erősítéseit. A 16. fejezetben az LS3 nagy bütyökkel pontosan ezt fogjuk csinálni.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy élesebb vezérműtengely vagy egy könnyebb lendkerék után az alapjárat az első, ami elromlik. Ilyenkor nem a VE-táblát kell először nézni, hanem az alapjárati levegőt, a tartalékot és a szabályzó erősítéseit. A 16. fejezetben az LS3 éles vezérműtengellyel pontosan ezt fogjuk csinálni.</p></div>
   </div>
   <div class="quiz" data-quiz="8"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
@@ -476,7 +476,7 @@
     <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy recept, amit tengerszintre írtak. A hegyen tovább kell főzni a tésztát, nyáron hamarabb kel a kovász. A recept ugyanaz, de a szakács igazít rajta.</p></div>
     <h2>A levegő hőmérséklete kétszer számít</h2>
     <ul>
-      <li><b>Sűrűség.</b> A meleg levegő ritkább: 45 °C-on kb. 5%-kal kevesebb levegő fér a hengerbe, mint 30 °C-on. A speed density ECU ezt a szívott levegő hőmérsékletéből számolja. Ha nem tenné, a motor melegben dúsan járna.</li>
+      <li><b>Sűrűség.</b> A meleg levegő ritkább: 45 °C-on kb. 5%-kal kevesebb levegő fér a hengerbe, mint 30 °C-on. A nyomásalapú ECU ezt a szívott levegő hőmérsékletéből számolja. Ha nem tenné, a motor melegben dúsan járna.</li>
       <li><b>Kopogás.</b> A melegebb töltet közelebb van az öngyulladáshoz, a kopogási határ lejjebb jön. Ezt egy gyújtáskorrekciós tábla kezeli: meleg levegőnél hátrébb veszi a gyújtást, még mielőtt a kopogásszabályzónak dolgoznia kellene.</li>
     </ul>
   </div>
@@ -497,7 +497,7 @@
 
   <div class="prose">
     <h2>Magasság</h2>
-    <p>A 3. fejezetben láttad: a speed density motor a MAP-ből magától tudja, hogy fent ritkább a levegő. A nyomaték mégis csökken, kb. 1%-kal minden 100 méteren, mert kevesebb levegő jut be. A kopogási határ ilyenkor feljebb megy, a gyári ECU-k ezt ki is használják. Alfa-N motoroknál viszont légköri nyomáskorrekció nélkül a keverék fent erősen bedúsul.</p>
+    <p>A 3. fejezetben láttad: a nyomásalapú motor a MAP-ből magától tudja, hogy fent ritkább a levegő. A nyomaték mégis csökken, kb. 1%-kal minden 100 méteren, mert kevesebb levegő jut be. A kopogási határ ilyenkor feljebb megy, a gyári ECU-k ezt ki is használják. Szelepszög-alapú motoroknál viszont légköri nyomáskorrekció nélkül a keverék fent erősen bedúsul.</p>
     <h2>Oktántanulás</h2>
     <p>Az ECU nem tudja, milyen benzint tankoltál, de a kopogásszabályzóból kikövetkezteti. Ha sokáig nincs kopogás, óvatosan előrébb lép, amíg vagy kopogást nem észlel, vagy el nem éri az MBT-t. Ha gyakran kopog, hátrébb tanul. Így egy 95-ösre hangolt motor 98-assal lassan erősebb lesz, gyenge benzinnel pedig biztonságos marad.</p>
     <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A fékpadon mért teljesítmény egy adott levegő-hőmérsékletre szól. Ha nyáron gyengébb a motor, az lehet egészséges korrekció is, nem feltétlenül hiba. Hangolás után mindig nézd meg a naplót forró napon is: ha a kopogásszabályzó folyamatosan dolgozik, a levegő-hőmérséklet szerinti gyújtáskorrekció kevés.</p></div>
@@ -567,7 +567,7 @@
   <div class="eyebrow">12. fejezet · új: nyomáshullámok, csőhossz, változó szívócső</div>
   <h1>Szívó- és kipufogó-rezonancia</h1>
   <div class="prose">
-    <p class="lede">Az alapokban a VE-görbét adottnak vettük: 4800/min körül csúcsosodik, alul és felül kisebb. Ennek a görbének az alakját nagyrészt a csövek szabják meg. A szívócsőben és a kipufogóban nyomáshullámok járnak, és ha a megfelelő pillanatban érkeznek, plusz levegőt tömnek a hengerbe.</p>
+    <p class="lede">Az alapokban a VE-görbét adottnak vettük: 4800/min körül éri el a csúcsát, alul és felül kisebb. Ennek a görbének az alakját nagyrészt a csövek szabják meg. A szívócsőben és a kipufogóban nyomáshullámok járnak, és ha a megfelelő pillanatban érkeznek, plusz levegőt tömnek a hengerbe.</p>
     <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint a hinta lökése. Ha jókor löksz, egyre magasabbra megy, ha rosszkor, fékezed. A hullám akkor segít, ha a szelep zárása előtt érkezik vissza, és ez a csőhossztól meg a fordulattól függ.</p></div>
     <h2>Hogyan működik?</h2>
     <p>Amikor a szívószelep kinyit, a lefelé induló dugattyú szívóhatása egy ritkulási hullámot indít a szívócsőben a szívótér felé. A cső végén a hullám visszaverődik, és túlnyomásként jön vissza a szelephez. Ha ez épp a szelep zárása előtt ér oda, még egy kis levegőt nyom a hengerbe: nő a VE. Egy adott csőhossz egy adott fordulaton ad ráadást. <b>Hosszabb cső alacsonyabb, rövidebb cső magasabb fordulaton.</b></p>
@@ -592,10 +592,10 @@
 
   <div class="prose">
     <h2>Változó szívócső</h2>
-    <p>Egy csőhossz csak egy fordulattartományban segít. Sok motor ezért két hosszt használ: alul egy hosszú csövet, felül egy csapóval átkapcsol egy rövidebb útra. A BMW DISA, a Mazda VICS vagy a Honda IAB mind ezt csinálja. A jó átkapcsolási pont ott van, ahol a két nyomatékgörbe keresztezi egymást. Ha rosszul választod meg, a görbén lyuk marad.</p>
+    <p>Egy csőhossz csak egy fordulattartományban segít. Sok motor ezért két hosszt használ: alul egy hosszú csövet, felül egy csapóval átkapcsol egy rövidebb útra. A BMW DISA, a Mazda VICS vagy a Honda IAB mind ezt csinálja. A jó átkapcsolási pont ott van, ahol a két nyomatékgörbe keresztezi egymást. Ha rosszul választod meg, a görbén nyomatékbeesés marad.</p>
     <h2>A kipufogó</h2>
     <p>A kipufogó-leömlőben ugyanez fordítva történik: a kipufogószelep nyitásakor kiinduló túlnyomás-hullám a gyűjtőnél visszaverődik, és ritkulásként jön vissza. Ha az átfedés idejére ér a szelephez, kiszívja a maradék égett gázt, és a friss töltet könnyebben jön be. A hangolt 4-2-1 leömlők ezért olyan hosszúak és kanyargósak.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ha szívócsövet, leömlőt vagy légszűrőházat cserélnek, a VE-görbe alakja megváltozik, és a régi VE-tábla, sőt a vezérlés optimuma is elmozdul. A rezonancia megmagyarázza, miért nem egy sima domb a VE-tábla, és miért kell egy hardvercsere után újra végigmenni a 4. fejezet körén.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Ha szívócsövet, leömlőt vagy légszűrőházat cserélnek, a VE-görbe alakja megváltozik, és a régi VE-tábla, sőt a vezérlés optimuma is elmozdul. A rezonancia megmagyarázza, miért nem egy sima domb a VE-tábla, és miért kell egy hardvercsere után újra végigmenni a 4. fejezet folyamatán.</p></div>
   </div>
   <div class="quiz" data-quiz="12"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
@@ -612,22 +612,22 @@
   <h1>Honda K20: VTEC és VTC</h1>
   <div class="prose">
     <p class="lede">A K20A2 az Acura RSX Type-S és az európai Civic Type R motorja: 2,0 liter, 86 × 86 mm, 11,0:1 kompresszió, 200 hp 7400/min-en és 193 Nm 6000-en, 7900-as piros mezővel. A különlegessége az i-VTEC: a szívó vezérműtengelyen <b>két bütyökprofil</b> van, és a szívóoldali <b>VTC</b> közben folyamatosan állítja a vezérlést.</p>
-    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy kerékpár két lánckerékkel. Az egyik alul húz jól, a másik felül pörög jól, és a jó váltási pont ott van, ahol a kettő ugyanannyit ad. Korán váltva lyuk lesz a gyorsulásban, későn váltva elvész a felső tartomány.</p></div>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy kerékpár két lánckerékkel. Az egyik alul húz jól, a másik felül pörög jól, és a jó váltási pont ott van, ahol a kettő ugyanannyit ad. Korán váltva visszaesik a gyorsulás, későn váltva elvész a felső tartomány.</p></div>
     <h2>Két profil, két táblakészlet</h2>
-    <p>A kis bütyök alacsony fordulaton tölt jól, a nagy (hosszabb nyitású, nagyobb emelésű) bütyök felül. A VTEC egy olajnyomással mozgatott csappal köti össze a himbákat, és átvált a nagy profilra. Mivel a két profillal a motor másképp lélegzik, a Honda ECU-ja, és a Hondata vagy a KTuner szoftvere is, <b>külön VE-, gyújtás- és keveréktáblát</b> tart mindkét profilhoz. A hangoló dolga mindkettőt beállítani, és megválasztani az átkapcsolás fordulatát.</p>
-    <p>A motor speed densityvel dolgozik (3. fejezet), ezért mindkét VE-táblát a 4. fejezet módszerével lehet hangolni: külön a kis bütyökös és külön a nagy bütyökös naplósorokból.</p>
+    <p>Az alapprofil alacsony fordulaton tölt jól, a VTEC-profil (hosszabb nyitás, nagyobb emelés) felül. A VTEC egy olajnyomással mozgatott csappal köti össze a himbákat, és átvált a nagy profilra. Mivel a két profillal a motor másképp lélegzik, a Honda ECU-ja, és a Hondata vagy a KTuner szoftvere is, <b>külön VE-, gyújtás- és keveréktáblát</b> tart mindkét profilhoz. A hangoló dolga mindkettőt beállítani, és megválasztani az átkapcsolás fordulatát.</p>
+    <p>A motor nyomásalapú számítással dolgozik (3. fejezet), ezért mindkét VE-táblát a 4. fejezet módszerével lehet hangolni: külön az alapprofilos és külön a VTEC-profilos naplósorokból.</p>
   </div>
 
   <div class="bench">
     <div class="bench-h"><h3>VTEC-átkapcsolás teljes gázon</h3>
-      <div class="bar"><button class="btn" id="l13-copy" aria-pressed="true">Nagy bütyök VE-táblája: a kicsi másolata</button></div></div>
+      <div class="bar"><button class="btn" id="l13-copy" aria-pressed="true">VTEC-profil VE-táblája: az alapprofilé másolata</button></div></div>
     <div class="ctls">
       <div class="ctl"><div class="row"><label class="lab" for="l13-sw">VTEC-átkapcsolás</label><span class="val" id="l13-swv"></span></div><input type="range" id="l13-sw" min="3500" max="7600" step="100" value="4200" style="accent-color:var(--exh)"></div>
     </div>
     <div class="tiles" id="l13-tiles"></div>
     <canvas class="cv" id="l13-cv" height="420" aria-label="Nyomaték és lambda teljes gázon, VTEC-átkapcsolással"></canvas>
-    <div class="legend"><span><i style="background:var(--afr)"></i>szaggatott: kis bütyök</span><span><i style="background:var(--exh)"></i>szaggatott: nagy bütyök</span><span><i style="background:var(--good)"></i>a motor, a te átkapcsolásoddal</span><span><i style="background:var(--ign)"></i>lambda teljes gázon</span></div>
-    <p class="note">Az átkapcsolás szándékosan túl korán van, és a nagy bütyök VE-táblája a kicsi másolata. Ez gyakori kiindulás, ha valaki csak az egyik táblát hangolta. Keresd meg a jó átkapcsolási pontot, aztán nézd meg, mit tesz a keverékkel, ha a nagy bütyök táblája is rendben van.</p>
+    <div class="legend"><span><i style="background:var(--afr)"></i>szaggatott: alapprofil</span><span><i style="background:var(--exh)"></i>szaggatott: VTEC-profil</span><span><i style="background:var(--good)"></i>a motor, a te átkapcsolásoddal</span><span><i style="background:var(--ign)"></i>lambda teljes gázon</span></div>
+    <p class="note">Az átkapcsolás szándékosan túl korán van, és a VTEC-profil VE-táblája az alapprofilé másolata. Ez gyakori kiindulás, ha valaki csak az egyik táblát hangolta. Keresd meg a jó átkapcsolási pontot, aztán nézd meg, mit tesz a keverékkel, ha a VTEC-profil táblája is rendben van.</p>
   </div>
 
   <div class="prose">
@@ -635,31 +635,31 @@
     <p>A VTC 0 és kb. 50° között forgatja a szívó vezérműtengelyt. Ez ugyanaz, amit az alapok 8. fejezetében láttál: alul és teljes gázon korán zárjon a szívószelep, felül később. A K20-nál ez mindkét bütyökprofilra külön érvényes, ezért a Hondata-féle szoftverekben a gyújtástábla is több, vezérlésszög szerinti példányban van meg.</p>
     <h2>Magas fordulat</h2>
     <p>A K20 8000 körül is jól tölt. Ott a gyújtásnak kevés idő jut, a kopogási határ felül általában nem gond, de a súrlódás és a szelepvezérlés határai igen. A fordulatkorlát (8250) a szeleprugók és a hajtókarok határa, nem a hangolásé: ezt csak hardvercserével érdemes emelni.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A „VTEC beránt” élmény jó részben hangolási hiba: ha a két görbe nem ott találkozik, ahol a váltás van, a nyomaték ugrik. A jól hangolt K20 nyomatékgörbéje a váltásnál sima. A naplóban a két profil sorait mindig külön kell elemezni, különben a két VE-tábla hibái összemosódnak.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A VTEC belépésekor érezhető rántás jó részben hangolási hiba: ha a két görbe nem ott találkozik, ahol a váltás van, a nyomaték ugrik. A jól hangolt K20 nyomatékgörbéje a váltásnál sima. A naplóban a két profil sorait mindig külön kell elemezni, különben a két VE-tábla hibái összemosódnak.</p></div>
   </div>
   <div class="quiz" data-quiz="13"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
     <li>A K20 két bütyökprofillal dolgozik; mindkettőhöz külön VE-, gyújtás- és keveréktábla tartozik.</li>
     <li>A VTEC-átkapcsolás jó helye a két nyomatékgörbe metszéspontja.</li>
-    <li>Ha a nagy bütyök VE-táblája rossz, a keverék a váltás után elcsúszik.</li></ul></div>
+    <li>Ha a VTEC-profil VE-táblája rossz, a keverék a váltás után elcsúszik.</li></ul></div>
   <nav class="pager"><a href="#fejezet-12"><span class="lab">Előző</span>12. Szívó- és kipufogó-rezonancia</a><a class="next" href="#fejezet-14"><span class="lab">Következő</span>14. Mazda MX-5 (NB)</a></nav>
 </section>
 
 <!-- ============ 14. FEJEZET ============ -->
 <section data-view="fejezet-14" hidden>
   <div class="eyebrow">14. fejezet · IV. rész, második motor: Mazda BP-Z3</div>
-  <h1>Mazda MX-5 (NB): MAF-ról speed densityre</h1>
+  <h1>Mazda MX-5 (NB): MAF-ról nyomásalapú számításra</h1>
   <div class="prose">
-    <p class="lede">Az NB2-es MX-5 1,8 literes BP-Z3 motorja 83 × 85 mm-es, 10,0:1 kompressziójú, 146 hp 7000-en és 168 Nm 5000-en, szívóoldali változó vezérléssel (S-VT). A gyári ECU légtömegmérővel (MAF) dolgozik. Ezeket az autókat gyakran standalone ECU-ra (például MegaSquirt vagy Speeduino) teszik át, és az a gyári ECU-val ellentétben speed densityvel számol.</p>
+    <p class="lede">Az NB2-es MX-5 1,8 literes BP-Z3 motorja 83 × 85 mm-es, 10,0:1 kompressziójú, 146 hp 7000-en és 168 Nm 5000-en, szívóoldali változó vezérléssel (S-VT). A gyári ECU légtömegmérővel (MAF) dolgozik. Ezeket az autókat gyakran utólagos, szabadon programozható motorvezérlőre (standalone ECU, például MegaSquirt vagy Speeduino) teszik át, és az a gyári ECU-val ellentétben nyomásalapú számítást használ.</p>
     <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint amikor a régi mérleg helyett mérőpoharat használsz a sütéshez. A recept grammban van, a pohár térfogatot mér. Át kell számolnod, és ehhez tudnod kell, mennyit nyom egy pohár liszt. A VE-tábla pontosan ez az átváltás.</p></div>
     <h2>Miért nem lehet egyszerűen átrakni?</h2>
-    <p>A gyári MAF-os ECU-nak nincs VE-táblája: a levegőt méri, nem becsüli. A standalone ECU-nak viszont VE-tábla kell. Ha üres vagy becsült táblával indulsz, a motor rosszul jár, és sok kör kell, mire a 4. fejezet módszerével rendbe jön. Van egy okosabb út: <b>a gyári autóval naplózni</b>. A napló a mért levegőt, a MAP-ot és a fordulatot is tartalmazza, és ebből cellánként kiszámolható a VE:</p>
+    <p>A gyári MAF-os ECU-nak nincs VE-táblája: a levegőt méri, nem becsüli. Az utólagos vezérlőnek viszont VE-tábla kell. Ha üres vagy becsült táblával indulsz, a motor rosszul jár, és sok mérőút kell, mire a 4. fejezet módszerével rendbe jön. Van egy okosabb út: <b>a gyári autóval naplózni</b>. A napló a mért levegőt, a MAP-ot és a fordulatot is tartalmazza, és ebből cellánként kiszámolható a VE:</p>
     <div class="eq">VE = mért levegő / (levegősűrűség · lökettérfogat · fordulat/120 · MAP/100)</div>
   </div>
 
   <div class="bench">
-    <div class="bench-h"><h3>Átállás standalone ECU-ra</h3>
-      <div class="bar"><button class="btn primary" id="l14-maf">1. Napló a gyári ECU-val</button><button class="btn" id="l14-flat">vagy: becsült táblával kezdek</button><button class="btn" id="l14-drive">2. Kör a standalone ECU-val</button><button class="btn" id="l14-apply">Javaslat beírása</button><button class="btn danger" id="l14-reset">Újra</button></div></div>
+    <div class="bench-h"><h3>Átállás utólagos vezérlőre</h3>
+      <div class="bar"><button class="btn primary" id="l14-maf">1. Napló a gyári ECU-val</button><button class="btn" id="l14-flat">vagy: becsült táblával kezdek</button><button class="btn" id="l14-drive">2. Mérőút az utólagos vezérlővel</button><button class="btn" id="l14-apply">Javaslat alkalmazása</button><button class="btn danger" id="l14-reset">Újra</button></div></div>
     <div class="tiles" id="l14-tiles"></div>
     <div class="tw"><table class="vegrid" id="l14-grid"></table></div>
     <div class="legend" id="l14-legend"></div>
@@ -670,16 +670,16 @@
     <h2>Amit a MAF-os napló nem tud</h2>
     <ul>
       <li><b>Le nem fedett cellák.</b> Ahol a gyári autóval nem jártál, ott nincs adat. Ezeket a szomszédokból kell kitölteni, és utána lambdával ellenőrizni.</li>
-      <li><b>A MAF saját hibái.</b> Alacsony fordulaton, teljes gázon a pulzálás miatt a MAF túlmér (3. fejezet), és ez a VE-táblába is bekerül. Ezért kell az első standalone kör után a lambdás finomítás.</li>
+      <li><b>A MAF saját hibái.</b> Alacsony fordulaton, teljes gázon a pulzálás miatt a MAF túlmér (3. fejezet), és ez a VE-táblába is bekerül. Ezért kell az első mérőút után a lambdás finomítás.</li>
       <li><b>Más hardver.</b> Ha az átállással együtt szívócső vagy légszűrő is változik, a gyári napló már nem a mostani motorról szól.</li>
     </ul>
     <h2>A hiányzó dolgok</h2>
-    <p>Egy standalone ECU-ban az alapjárat-szabályzást, a hidegindítási dúsítást, a falfilm-kompenzációt és az injektoradatokat is be kell állítani. A gyári ECU ezeket mind tudta. Ez a 2–3., 5., 8–9. és 11. fejezet anyaga, egy átállásnál mind előkerül.</p>
+    <p>Egy utólagos vezérlőben az alapjárat-szabályzást, a hidegindítási dúsítást, a falfilm-kompenzációt és az injektoradatokat is be kell állítani. A gyári ECU ezeket mind tudta. Ez a 2–3., 5., 8–9. és 11. fejezet anyaga, egy átállásnál mind előkerül.</p>
     <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egy jó kiinduló tábla órákat spórol a fékpadon vagy az úton. A gyári napló a legjobb forrás, amit egy átállás előtt szerezhetsz: ingyen van, és a motor valódi légzését méri. Utána a lambdás finomítás már csak a maradék néhány százalékot igazítja.</p></div>
   </div>
   <div class="quiz" data-quiz="14"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
-    <li>A gyári NB MAF-fal mér; a standalone ECU-k többsége speed densityvel számol, ehhez VE-tábla kell.</li>
+    <li>A gyári NB MAF-fal mér; az utólagos vezérlők többsége nyomásalapú számítást használ, ehhez VE-tábla kell.</li>
     <li>A gyári ECU-val készült naplóból cellánként kiszámolható a VE.</li>
     <li>A le nem fedett cellákat ki kell tölteni, utána lambdával finomítani.</li></ul></div>
   <nav class="pager"><a href="#fejezet-13"><span class="lab">Előző</span>13. Honda K20</a><a class="next" href="#fejezet-15"><span class="lab">Következő</span>15. BMW S54</a></nav>
@@ -699,14 +699,14 @@
 
   <div class="bench">
     <div class="bench-h"><h3>Terhelésjelek egy egyedi pillangós motoron</h3>
-      <div class="bar"><span class="lab">Magasság</span><button class="btn" id="l15-h0" aria-pressed="true">0 m</button><button class="btn" id="l15-h2" aria-pressed="false">2000 m</button><button class="btn" id="l15-tip">Gázrúgás</button></div></div>
+      <div class="bar"><span class="lab">Magasság</span><button class="btn" id="l15-h0" aria-pressed="true">0 m</button><button class="btn" id="l15-h2" aria-pressed="false">2000 m</button><button class="btn" id="l15-tip">Hirtelen gázadás</button></div></div>
     <div class="ctls">
       <div class="ctl"><div class="row"><label class="lab" for="l15-ped">Pedál</label><span class="val" id="l15-pedv"></span></div><input type="range" id="l15-ped" min="2" max="100" step="1" value="12" style="accent-color:var(--afr)"></div>
       <div class="ctl"><div class="row"><label class="lab" for="l15-rpm">Fordulatszám</label><span class="val" id="l15-rpmv"></span></div><input type="range" id="l15-rpm" min="1500" max="7500" step="100" value="3000"></div>
     </div>
     <div class="tiles" id="l15-tiles"></div>
     <canvas class="cv" id="l15-cv" height="360" aria-label="Valódi és becsült levegő egyedi pillangós motoron"></canvas>
-    <div class="legend"><span><i style="background:var(--ink)"></i>valódi levegő</span><span><i style="background:var(--afr)"></i>speed density, a pulzáló MAP-ból</span><span><i style="background:var(--exh)"></i>csak szelepszög (alfa-N)</span><span><i style="background:var(--good)"></i>szelepszög + légtömegmérő, a DME-hez hasonlóan</span><span>alsó sáv: hiba %-ban</span></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>valódi levegő</span><span><i style="background:var(--afr)"></i>nyomásalapú számítás, a pulzáló MAP-ból</span><span><i style="background:var(--exh)"></i>csak szelepszög (alfa-N)</span><span><i style="background:var(--good)"></i>szelepszög + légtömegmérő, a DME-hez hasonlóan</span><span>alsó sáv: hiba %-ban</span></div>
     <canvas class="cv" id="l15-vanos" height="240" aria-label="A legjobb vezérlésszögek a fordulat függvényében"></canvas>
     <div class="legend"><span><i style="background:var(--afr)"></i>szívó vezérlés</span><span><i style="background:var(--exh)"></i>kipufogó vezérlés</span><span>folytonos: teljes gáz · szaggatott: részterhelés (40 kPa)</span></div>
   </div>
@@ -716,7 +716,7 @@
     <p>Az S54 mindkét vezérműtengelyét nagy nyomású olaj forgatja. A szívó és a kipufogó vezérlés együtt adja az átfedést, vagyis a belső EGR-t (az alapok 9. fejezete), és mindkettő a töltést is formálja. A fenti alsó ábrán a modell szerinti legjobb szögek láthatók: teljes gázon az alacsony fordulaton korán záró szívószelep, részterhelésen több átfedés a fogyasztásért. A hangolás itt két táblát jelent, és a gyújtást mindkét vezérlésállításhoz ellenőrizni kell.</p>
     <h2>Magas fordulat, hat henger</h2>
     <p>A soros hathengeres kiegyensúlyozott, a gyújtási sorrend (1-5-3-6-2-4) egyenletes. 8000-en egy égésre kevés idő jut, és a VE-görbe a modellben is magasan marad. A teljesítménycsúcs ezért a korlát közelében van. Ezt a motort fent kell járatni.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egyedi pillangós átépítéseknél (például egy négyhengeres motoron) ugyanez a kérdés jön elő: a MAP-jel kevés. A legtöbb standalone ECU ilyenkor alfa-N-re vagy alfa-N és MAP keverékére áll. A tiszta alfa-N-hez viszont légköri és levegő-hőmérséklet-korrekció kell (10. fejezet), különben a magasság és az időjárás elállítja a keveréket.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>Egyedi pillangós átépítéseknél (például egy négyhengeres motoron) ugyanez a kérdés jön elő: a MAP-jel kevés. A legtöbb utólagos vezérlő ilyenkor szelepszög-alapú számításra, vagy a szelepszög és a MAP keverékére áll. A tiszta szelepszög-alapú számításhoz viszont légköri és levegő-hőmérséklet-korrekció kell (10. fejezet), különben a magasság és az időjárás elállítja a keveréket.</p></div>
   </div>
   <div class="quiz" data-quiz="15"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
@@ -729,17 +729,17 @@
 <!-- ============ 16. FEJEZET ============ -->
 <section data-view="fejezet-16" hidden>
   <div class="eyebrow">16. fejezet · IV. rész, negyedik motor: GM LS3</div>
-  <h1>GM LS3 V8: bütyökcsere</h1>
+  <h1>GM LS3 V8: vezérműtengely-csere</h1>
   <div class="prose">
-    <p class="lede">Az LS3 6,2 literes V8: 103,25 × 92 mm, 10,7:1 kompresszió, 430 hp 5900-on és 575 Nm 4600-on, hengerenként két szeleppel, egyetlen, a blokkban ülő vezérműtengellyel és tolórudakkal. Nincs változó vezérlés: a bütyök egy kompromisszum, amit a gyár egyszer eldöntött. Ezért az LS-motorok legnépszerűbb módosítása a <b>bütyökcsere</b>.</p>
-    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy cipő, amit futóversenyre vettél. Versenyen gyorsabb vagy benne, de sétálni kényelmetlen. A nagy bütyök felül több levegőt enged be, alul és alapjáraton viszont „kényelmetlen” a motornak.</p></div>
-    <h2>Mit csinál a nagy bütyök?</h2>
-    <p>Hosszabb nyitás, nagyobb emelés és sokkal több átfedés. Magas fordulaton a lendületben lévő levegőnek több idő jut, a VE nő. Alacsony fordulaton és alapjáraton viszont az átfedés alatt sok égett gáz áramlik vissza (belső EGR, az alapok 9. fejezete), a töltet hígul, az égés szór. A motor „bugyog”, a MAP alapjáraton magasabb és ugrál, az alapjárat bizonytalan.</p>
+    <p class="lede">Az LS3 6,2 literes V8: 103,25 × 92 mm, 10,7:1 kompresszió, 430 hp 5900-on és 575 Nm 4600-on, hengerenként két szeleppel, egyetlen, a blokkban ülő vezérműtengellyel és tolórudakkal. Nincs változó vezérlés: a bütyök egy kompromisszum, amit a gyár egyszer eldöntött. Ezért az LS-motorok legnépszerűbb módosítása a <b>vezérműtengely-csere</b>.</p>
+    <div class="callout analogy"><span class="lab">Hasonlat</span><p>Mint egy cipő, amit futóversenyre vettél. Versenyen gyorsabb vagy benne, de sétálni kényelmetlen. Az éles vezérműtengely felül több levegőt enged be, alul és alapjáraton viszont „kényelmetlen” a motornak.</p></div>
+    <h2>Mit csinál az éles vezérműtengely?</h2>
+    <p>Hosszabb nyitás, nagyobb emelés és sokkal több átfedés. Magas fordulaton a lendületben lévő levegőnek több idő jut, a VE nő. Alacsony fordulaton és alapjáraton viszont az átfedés alatt sok égett gáz áramlik vissza (belső EGR, az alapok 9. fejezete), a töltet hígul, az égés szór. Az alapjárat egyenetlen és lüktető, a MAP alapjáraton magasabb és ugrál.</p>
   </div>
 
   <div class="bench">
-    <div class="bench-h"><h3>Bütyökcsere: nyomaték és alapjárat</h3>
-      <div class="bar"><span class="lab">Bütyök</span><button class="btn" id="l16-stock" aria-pressed="true">Gyári</button><button class="btn" id="l16-big" aria-pressed="false">Nagy</button><button class="btn danger" id="l16-restart" hidden>Újraindítás</button></div></div>
+    <div class="bench-h"><h3>Vezérműtengely-csere: nyomaték és alapjárat</h3>
+      <div class="bar"><span class="lab">Vezérműtengely</span><button class="btn" id="l16-stock" aria-pressed="true">Gyári</button><button class="btn" id="l16-big" aria-pressed="false">Éles</button><button class="btn danger" id="l16-restart" hidden>Újraindítás</button></div></div>
     <div class="ctls">
       <div class="ctl"><div class="row"><label class="lab" for="l16-idle">Cél-alapjárat</label><span class="val" id="l16-idlev"></span></div><input type="range" id="l16-idle" min="600" max="1100" step="25" value="650" style="accent-color:var(--afr)"></div>
       <div class="ctl"><div class="row"><label class="lab" for="l16-res">Gyújtástartalék</label><span class="val" id="l16-resv"></span></div><input type="range" id="l16-res" min="0" max="20" step="1" value="10" style="accent-color:var(--ign)"></div>
@@ -749,27 +749,27 @@
       <canvas class="cv" id="l16-tq" height="320" aria-label="Nyomatékgörbe a két bütyökkel"></canvas>
       <canvas class="cv" id="l16-idlecv" height="320" aria-label="Alapjárati fordulat és MAP"></canvas>
     </div>
-    <div class="legend"><span><i style="background:var(--muted)"></i>szaggatott: gyári bütyök</span><span><i style="background:var(--good)"></i>a választott bütyök</span><span><i style="background:var(--ink)"></i>alapjárati fordulat</span><span><i style="background:var(--afr)"></i>szívócsőnyomás alapjáraton</span></div>
-    <p class="note">Tedd be a nagy bütyköt, és nézd meg az alapjáratot 650/min-en. Utána emeld a cél-alapjáratot és a gyújtástartalékot, amíg a motor meg nem nyugszik (az égésszórás 6% alá megy).</p>
+    <div class="legend"><span><i style="background:var(--muted)"></i>szaggatott: gyári vezérműtengely</span><span><i style="background:var(--good)"></i>a választott vezérműtengely</span><span><i style="background:var(--ink)"></i>alapjárati fordulat</span><span><i style="background:var(--afr)"></i>szívócsőnyomás alapjáraton</span></div>
+    <p class="note">Tedd be az éles vezérműtengelyt, és nézd meg az alapjáratot 650/min-en. Utána emeld a cél-alapjáratot és a gyújtástartalékot, amíg a motor meg nem nyugszik (az égésszórás 6% alá megy).</p>
   </div>
 
   <div class="prose">
-    <h2>Mi kell a nagy bütyök után?</h2>
+    <h2>Mi kell az éles vezérműtengely után?</h2>
     <ul>
       <li><b>Magasabb alapjárat, több alapjárati levegő</b> (8. fejezet), mert alacsony fordulaton az égés szór.</li>
       <li><b>Új VE-tábla</b>, főleg alul és részterhelésen, ahol a visszaáramló égett gáz a legtöbbet változtat (4. fejezet).</li>
-      <li><b>Gyakran speed density MAF helyett.</b> A nagy átfedés alatt a levegő visszalökődik a légtömegmérőn, és az ugráló jelet nem lehet jól hangolni. Az LS-tuningban ezért elterjedt a MAF kikapcsolása és a tiszta VE-táblás működés.</li>
+      <li><b>Gyakran nyomásalapú számítás MAF helyett.</b> A nagy átfedés alatt a levegő visszalökődik a légtömegmérőn, és az ugráló jelet nem lehet jól hangolni. Az LS-tuningban ezért elterjedt a MAF kikapcsolása és a tiszta VE-táblás működés.</li>
       <li><b>Gyújtás alul</b>: a hígabb töltet lassabban ég, több előgyújtás kell alapjáraton és részterhelésen.</li>
     </ul>
     <h2>Két hengersor</h2>
     <p>A V8-nak két hengersora és két kipufogó-ága van, mindegyikben külön lambdaszondával. A két sor kicsit eltérően lélegzik, ezért a gyári ECU soronként külön korrigál. Ha a két sor korrekciója tartósan eltér, az inkább szivárgásra vagy injektorra utal az egyik oldalon, nem a VE-táblára.</p>
-    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A bütyökcsere jól mutatja, hogy egy hardvermódosítás hány táblát érint egyszerre: VE, alapjárat, gyújtás, sokszor még a terhelésmérés módja is. A sorrend számít: előbb az alapjárat és a VE, hogy a motor stabilan járjon, és mérni lehessen, utána a gyújtás és a teljes gáz.</p></div>
+    <div class="callout why"><span class="lab">Miért fontos ez a hangolónak?</span><p>A vezérműtengely-csere jól mutatja, hogy egy hardvermódosítás hány táblát érint egyszerre: VE, alapjárat, gyújtás, sokszor még a terhelésmérés módja is. A sorrend számít: előbb az alapjárat és a VE, hogy a motor stabilan járjon, és mérni lehessen, utána a gyújtás és a teljes gáz.</p></div>
   </div>
   <div class="quiz" data-quiz="16"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
     <li>Az LS3-nak nincs változó vezérlése; a bütyök egy rögzített kompromisszum.</li>
-    <li>A nagy bütyök felül nyomatékot ad, alul és alapjáraton a nagy átfedés miatt instabil.</li>
-    <li>Utána alapjárat, VE-tábla és gyújtás kell, gyakran speed density MAF helyett.</li></ul></div>
+    <li>Az éles vezérműtengely felül nyomatékot ad, alul és alapjáraton a nagy átfedés miatt instabil.</li>
+    <li>Utána alapjárat, VE-tábla és gyújtás kell, gyakran nyomásalapú számítás MAF helyett.</li></ul></div>
   <nav class="pager"><a href="#fejezet-15"><span class="lab">Előző</span>15. BMW S54</a><a class="next" href="#fejezet-B"><span class="lab">Következő</span>Bónusz: Mazda MX-5 ND</a></nav>
 </section>
 
@@ -817,19 +817,19 @@
 
 <!-- ============ 17. FEJEZET ============ -->
 <section data-view="fejezet-17" hidden>
-  <div class="eyebrow">17. fejezet · záró gyakorlótér: öt motor, élő fékpad, vezetési kör, logelemzés</div>
+  <div class="eyebrow">17. fejezet · záró gyakorlótér: öt motor, élő fékpad, mérőút, naplóelemzés</div>
   <h1>Hangolópad Pro</h1>
   <div class="prose">
-    <p class="lede">Itt minden együtt van. Válassz motort: mindegyik szándékosan rossz alaptérképpel indul. A VE-tábla téved, a gyújtás alul kopog, teljes gázon a keverék szegény, a vezérlés alapállásban van, a K20-nál pedig korai a VTEC, és a nagy bütyök táblái a kicsi másolatai. Hangold be fékpadon és vezetve, naplóból.</p>
+    <p class="lede">Itt minden együtt van. Válassz motort: mindegyik szándékosan rossz alaptérképpel indul. A VE-tábla téved, a gyújtás alul kopog, teljes gázon a keverék szegény, a vezérlés alapállásban van, a K20-nál pedig korai a VTEC, és a VTEC-profil táblái az alapprofil táblájának másolatai. Hangold be fékpadon és vezetve, naplóból.</p>
     <h2>Javasolt menet</h2>
     <ol>
       <li><b>Keverékcél:</b> a Keverék fülön teljes gázon (95–100 kPa) 12,6–13,0 AFR, részterhelésen 14,7 (az alapok 4. fejezete).</li>
-      <li><b>VE vezetésből:</b> vezess egy kört, és írd be a javaslatokat. 2–3 kör után a keverékhiba 2% alá megy (4. fejezet).</li>
+      <li><b>VE vezetésből:</b> tegyél egy mérőutat, és alkalmazd a javaslatokat. 2–3 mérőút után a keverékhiba 2% alá megy (4. fejezet).</li>
       <li><b>Vezérlés:</b> a fékpadon keresd a nagyobb nyomatékot teljes gázon, és a jobb fogyasztást részterhelésen (8. és 9. fejezet az alapokban). A K20-nál állítsd a VTEC-et a görbék metszéspontjához (13. fejezet).</li>
       <li><b>Gyújtás:</b> a kopogásos cellákban vedd vissza, máshol közelíts az MBT-hez. A naplóban a kopogó cellák piros keretet kapnak (6. fejezet).</li>
-      <li><b>Ellenőrzés:</b> újra kör, és újra a napló. Ha a vezérlést vagy a gyújtást állítottad, a VE is elmozdulhatott.</li>
+      <li><b>Ellenőrzés:</b> újabb mérőút, és újra a napló. Ha a vezérlést vagy a gyújtást állítottad, a VE is elmozdulhatott.</li>
     </ol>
-    <p class="note">A Hangolópad Pro minden motort speed density ECU-val hajt, mint egy standalone ECU. A táblák motoronként ebben a böngészőben mentődnek.</p>
+    <p class="note">A Hangolópad Pro minden motort nyomásalapú ECU-val hajt, mint egy utólagos vezérlő. A táblák motoronként ebben a böngészőben mentődnek.</p>
   </div>
 
   <div class="bench">
@@ -855,7 +855,7 @@
 
   <div class="bench">
     <div class="bench-h"><h3>Vezetés és napló</h3>
-      <div class="bar"><button class="btn primary" id="pp-drive">Vezess egy kört</button><button class="btn" id="pp-apply">Javaslat beírása</button><button class="btn" id="pp-dl">Napló letöltése (CSV)</button></div></div>
+      <div class="bar"><button class="btn primary" id="pp-drive">Tegyél egy mérőutat</button><button class="btn" id="pp-apply">Javaslat alkalmazása</button><button class="btn" id="pp-dl">Napló letöltése (CSV)</button></div></div>
     <div class="tiles" id="pp-ltiles"></div>
     <p class="note" id="pp-hist"></p>
     <div class="bar"><span class="lab">Saját napló</span><input type="file" id="pp-file" accept=".csv,.txt,.log,text/csv"><span class="note">CSV vessző, pontosvessző vagy tabulátor elválasztással. A fájlt csak a böngésződ olvassa, nem töltődik fel sehova.</span></div>

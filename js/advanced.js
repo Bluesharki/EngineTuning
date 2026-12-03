@@ -79,9 +79,9 @@ function tchart(cv, o) {
 const CH = [
   { n: 1, t: T("Naplózás és szélessávú lambda"), d: T("Csatornák, mintavétel, és miért mindig a múltról beszél a szonda."), add: T("napló · szondakésés"), ready: true },
   { n: 2, t: T("Zárt hurok"), d: T("Rövid és hosszú távú korrekció, és miért leng a túl erős szabályzó."), add: T("STFT · LTFT"), ready: true },
-  { n: 3, t: T("Terhelésmérés háromféleképp"), d: T("Speed density, MAF és alfa-N: hol téved melyik."), add: T("MAP · MAF · alfa-N"), ready: true },
-  { n: 4, t: T("VE-tábla hangolása logból"), d: T("Naplóból cellakorrekció, szűrők, iterálás."), add: T("korrekció · szűrők"), ready: true },
-  { n: 5, t: T("Szívócső-töltődés és falfilm"), d: T("Gyorsító dúsítás, és miért szegényedik el gázrúgáskor."), add: T("X-tau"), ready: true },
+  { n: 3, t: T("Terhelésmérés háromféleképp"), d: T("Nyomásalapú, MAF-os és szelepszög-alapú: hol téved melyik."), add: T("MAP · MAF · szelepszög"), ready: true },
+  { n: 4, t: T("VE-tábla hangolása naplóból"), d: T("Naplóból cellakorrekció, szűrők, iterálás."), add: T("korrekció · szűrők"), ready: true },
+  { n: 5, t: T("Szívócső-töltődés és falfilm"), d: T("Gyorsító dúsítás, és miért szegényedik el hirtelen gázadáskor."), add: T("X-tau"), ready: true },
   { n: 6, t: T("Kopogásszabályozás"), d: T("Hengerenkénti visszavétel és adaptív tanulás."), add: T("kopogásszabályzó"), ready: true },
   { n: 7, t: T("Nyomatékalapú ECU és e-gáz"), d: T("A pedál nyomatékot kér, az ECU dönt."), add: T("nyomatékmodell"), ready: true },
   { n: 8, t: T("Alapjárat-szabályozás"), d: T("Levegő és gyújtás együtt, gyújtástartalék."), add: T("alapjárat"), ready: true },
@@ -90,9 +90,9 @@ const CH = [
   { n: 11, t: T("Injektorok"), d: T("Holtidő, átfolyás, rövid impulzusok."), add: T("injektor"), ready: true },
   { n: 12, t: T("Szívó- és kipufogó-rezonancia"), d: T("Csőhossz és hangolt nyomatéksáv."), add: T("rezonancia"), ready: true },
   { n: 13, t: 'Honda K20', d: T("Két bütyökprofil (VTEC) és szívóoldali VTC."), add: 'VTEC · VTC', ready: true },
-  { n: 14, t: 'Mazda MX-5 (NB)', d: T("MAF-ról speed densityre, standalone ECU."), add: T("standalone ECU"), ready: true },
+  { n: 14, t: 'Mazda MX-5 (NB)', d: T("MAF-ról nyomásalapú számításra, utólagos vezérlő."), add: T("utólagos vezérlő"), ready: true },
   { n: 15, t: 'BMW S54', d: T("Egyedi pillangók, szelepszög és légtömegmérő, dupla VANOS."), add: T("egyedi pillangók · VANOS"), ready: true },
-  { n: 16, t: 'GM LS3 V8', d: T("Tolórudas motor, bütyökcsere, két hengersor."), add: T("bütyökcsere"), ready: true },
+  { n: 16, t: 'GM LS3 V8', d: T("Tolórudas motor, vezérműtengely-csere, két hengersor."), add: T("vezérműtengely-csere"), ready: true },
   { n: 'B', t: T("Bónusz: Mazda MX-5 ND"), d: T("Közvetlen befecskendezés."), add: T("közvetlen befecskendezés"), ready: true },
   { n: 17, t: T("Hangolópad Pro"), d: T("Minden együtt, bármelyik motorral."), add: T("gyakorlótér"), ready: true },
 ];
@@ -125,7 +125,7 @@ const QUIZ = {
   1: [
     { q: T("Mire jó a késéskompenzáció a naplóban?"), o: [T("A lambdát ahhoz a pillanathoz rendeli, amikor az a keverék a hengerben volt"), T("Gyorsabbá teszi a szondát"), T("Csökkenti a napló méretét")], a: 0, why: T("A szonda késve látja a keveréket. Időben visszatolva a lambda ahhoz a fordulathoz és MAP-hez kerül, amelyiknél a keverék keletkezett.") },
     { q: T("Miért nem elég a gyári keskenysávú szonda teljes gázos hangoláshoz?"), o: [T("Mert csak a λ = 1 körül ad használható jelet, 0,87-nél szinte semmit nem mond"), T("Mert túl lassú"), T("Mert csak alapjáraton működik")], a: 0, why: T("A keskenysávú szonda jele λ = 1 körül ugrik, attól távolabb alig változik. Dúsításnál nem tudod meg belőle, mennyire dús a keverék.") },
-    { q: T("Egy gázrúgás utáni elszegényedés kb. 200 ms-ig tart. Melyik mintavétel mutatja megbízhatóan?"), o: ['5 Hz', '20 Hz', T("Mindegy")], a: 1, why: T("5 Hz-en 200 ms-onként van egy sor, könnyen átugorja. 20 Hz-en kb. négy pont esik bele.") },
+    { q: T("Egy hirtelen gázadás utáni elszegényedés kb. 200 ms-ig tart. Melyik mintavétel mutatja megbízhatóan?"), o: ['5 Hz', '20 Hz', T("Mindegy")], a: 1, why: T("5 Hz-en 200 ms-onként van egy sor, könnyen átugorja. 20 Hz-en kb. négy pont esik bele.") },
   ],
   2: [
     { q: T("Az STFT +12%. Mit jelent ez?"), o: [T("Az ECU 12%-kal több benzint ad, mint amennyit a tábla mondana, mert a keverék szegény lenne"), T("A keverék 12%-kal dús"), T("A motor 12%-kal több levegőt szív")], a: 0, why: T("A pozitív korrekció benzint ad hozzá. Ott a tábla kevés levegőt becsül, vagyis a VE-érték kicsi.") },
@@ -133,17 +133,17 @@ const QUIZ = {
     { q: T("Teljes gázon, λ = 0,87-es célnál mi a helyzet a zárt hurokkal?"), o: [T("Nyitott: csak a tábla és az LTFT számít"), T("Zárt, és 0,87-re szabályoz"), T("Zárt, és 1,00-ra szabályoz")], a: 0, why: T("A hurok csak λ = 1 körül szabályoz. Dúsításnál nyitott, ezért kell jó tábla teljes gázon is.") },
   ],
   3: [
-    { q: T("Melyik becslés siet előre gázrúgáskor, mert a szívócső feltöltését is méri?"), o: ['Speed density', 'MAF', T("Egyik sem")], a: 1, why: T("A MAF a fojtószelep előtt méri a beáramló levegőt, és ebből egy rész előbb a szívócsövet tölti fel.") },
-    { q: T("2000 méteren melyik becslés téved a legtöbbet korrekció nélkül?"), o: ['Speed density', 'MAF', T("Alfa-N")], a: 2, why: T("Az alfa-N csak a szelepszöget és a fordulatot ismeri, a ritkább levegőt nem látja.") },
-    { q: T("Miért használnak alfa-N-t egyedi pillangós motoroknál?"), o: [T("Mert ott a MAP alig változik a terheléssel, a szelepszög viszont jól mutatja"), T("Mert olcsóbb"), T("Mert gyorsabb a MAF-nál")], a: 0, why: T("Hengerenkénti pillangónál nincs közös szívócső-vákuum, amiből jól lehetne olvasni a terhelést.") },
+    { q: T("Melyik becslés siet előre hirtelen gázadáskor, mert a szívócső feltöltését is méri?"), o: [T("Nyomásalapú"), 'MAF', T("Egyik sem")], a: 1, why: T("A MAF a fojtószelep előtt méri a beáramló levegőt, és ebből egy rész előbb a szívócsövet tölti fel.") },
+    { q: T("2000 méteren melyik becslés téved a legtöbbet korrekció nélkül?"), o: [T("Nyomásalapú"), 'MAF', T("Szelepszög-alapú")], a: 2, why: T("A szelepszög-alapú számítás csak a szelepszöget és a fordulatot ismeri, a ritkább levegőt nem látja.") },
+    { q: T("Miért használnak szelepszög-alapú számítást egyedi pillangós motoroknál?"), o: [T("Mert ott a MAP alig változik a terheléssel, a szelepszög viszont jól mutatja"), T("Mert olcsóbb"), T("Mert gyorsabb a MAF-nál")], a: 0, why: T("Hengerenkénti pillangónál nincs közös szívócső-vákuum, amiből jól lehetne olvasni a terhelést.") },
   ],
   4: [
     { q: T("A mért λ = 1,05, a cél 1,00, az STFT +3%. Mennyi a korrekció?"), o: ['+2%', '+5%', '+8%'], a: 2, why: T("1,05 / 1,00 × 1,03 ≈ 1,08. A VE-tábla abban a pontban kb. 8%-kal kevés.") },
     { q: T("Miért kell kiszűrni a gázelvételes sorokat?"), o: [T("Mert lekapcsoláskor nincs égés, utána a falfilm újratöltődik, és a lambda nem a VE-ről szól"), T("Mert túl kevés a minta"), T("Mert ott nincs szonda")], a: 0, why: T("Ezekben a sorokban a keveréket a lekapcsolás és a falfilm határozza meg, nem a VE-tábla.") },
-    { q: T("Javítottál a táblán. Ráeresztheted ugyanazt a naplót újra?"), o: [T("Nem: a napló a régi táblával készült, új kör kell"), T("Igen, így gyorsabb"), T("Csak ha a hiba nagy")], a: 0, why: T("A korrekció a naplózáskor érvényes táblához képest mutatja a hibát. A régi naplót az új táblára ráeresztve kétszer javítanál.") },
+    { q: T("Javítottál a táblán. Ráeresztheted ugyanazt a naplót újra?"), o: [T("Nem: a napló a régi táblával készült, új mérőút kell"), T("Igen, így gyorsabb"), T("Csak ha a hiba nagy")], a: 0, why: T("A korrekció a naplózáskor érvényes táblához képest mutatja a hibát. A régi naplót az új táblára ráeresztve kétszer javítanál.") },
   ],
   5: [
-    { q: T("Miért szegényedik el a keverék gázrúgáskor, ha az ECU pontosan tudja, mennyi levegő megy be?"), o: [T("Mert a befecskendezett többlet egy része a szívócső falára tapad, és csak később párolog el"), T("Mert a benzinszivattyú lassú"), T("Mert a lambdaszonda késik")], a: 0, why: T("A falfilm elnyeli a többlet egy részét. A szonda késése csak a mérést tolja el, a keveréket nem.") },
+    { q: T("Miért szegényedik el a keverék hirtelen gázadáskor, ha az ECU pontosan tudja, mennyi levegő megy be?"), o: [T("Mert a befecskendezett többlet egy része a szívócső falára tapad, és csak később párolog el"), T("Mert a benzinszivattyú lassú"), T("Mert a lambdaszonda késik")], a: 0, why: T("A falfilm elnyeli a többlet egy részét. A szonda késése csak a mérést tolja el, a keveréket nem.") },
     { q: T("Hideg motornál hogyan változik az X és a τ?"), o: [T("Mindkettő nő: több tapad le, és lassabban párolog"), T("Mindkettő csökken"), T("Nem változnak")], a: 0, why: T("Hideg falon a benzin rosszul párolog. Ezért kell hidegen nagyobb kompenzáció.") },
     { q: T("Mi a különbség a gyorsító dúsítás és az X-tau kompenzáció között?"), o: [T("A gyorsító dúsítás a szelepszög változására ad plusz benzint, az X-tau a falon lévő benzinmennyiséget modellezi"), T("Ugyanaz a kettő"), T("Az X-tau csak hidegen működik")], a: 0, why: T("A szelepszög-alapú dúsítás közelítés. Az X-tau számon tartja a falfilmet, ezért pontosabb.") },
   ],
@@ -180,32 +180,32 @@ const QUIZ = {
   12: [
     { q: T("Hosszabb szívócső melyik fordulaton ad ráadás-töltést?"), o: [T("Alacsonyabbon"), T("Magasabbon"), T("Nem számít a hossz")], a: 0, why: T("A hullámnak hosszabb az útja. Akkor ér vissza jókor, ha a ciklus is lassabb.") },
     { q: T("Mikor segít a visszavert nyomáshullám?"), o: [T("Ha a szívószelep zárása előtt ér vissza a szelephez"), T("Ha a szelep zárása után ér vissza"), T("Mindig")], a: 0, why: T("Zárás előtt még plusz levegőt nyom a hengerbe. Zárás után már a zárt szelepnek ütközik.") },
-    { q: T("Hol érdemes átkapcsolni a változó szívócsövet?"), o: [T("Ahol a hosszú és a rövid cső nyomatékgörbéje keresztezi egymást"), T("Mindig 3000/min-en"), T("A fordulatkorlátnál")], a: 0, why: T("Ott mindkét cső ugyanannyit ad, így az átkapcsolás nem hagy lyukat a görbén.") },
+    { q: T("Hol érdemes átkapcsolni a változó szívócsövet?"), o: [T("Ahol a hosszú és a rövid cső nyomatékgörbéje keresztezi egymást"), T("Mindig 3000/min-en"), T("A fordulatkorlátnál")], a: 0, why: T("Ott mindkét cső ugyanannyit ad, így az átkapcsolás nem okoz nyomatékbeesést.") },
   ],
   13: [
-    { q: T("Miért van a K20-as ECU-ban két VE-tábla?"), o: [T("Mert a két bütyökprofillal a motor másképp tölt, ezért mindkettőhöz külön tábla kell"), T("Mert két hengersora van"), T("Biztonsági másolatnak")], a: 0, why: T("A nagy bütyök felül több, alul kevesebb levegőt enged be. Egy közös tábla legalább az egyik profilnál téved.") },
-    { q: T("Hol a legjobb a VTEC-átkapcsolás?"), o: [T("Ahol a kis és a nagy bütyök nyomatékgörbéje metszi egymást"), T("A lehető legkorábban"), T("Mindig 5800/min-en")], a: 0, why: T("Ott mindkét profil ugyanannyit ad, így a váltás nem hagy lyukat, és nem rándul a motor.") },
-    { q: T("A nagy bütyök VE-táblája a kicsi másolata. Mi történik teljes gázon a váltás fölött?"), o: [T("Elszegényedik, mert a nagy bütyök több levegőt enged be, mint amennyivel az ECU számol"), T("Semmi"), T("Bedúsul a váltás alatt")], a: 0, why: T("A váltás fölött a nagy profil a jobb, több levegővel. A kis bütyök táblájával számolva ehhez kevés a benzin.") },
+    { q: T("Miért van a K20-as ECU-ban két VE-tábla?"), o: [T("Mert a két bütyökprofillal a motor másképp tölt, ezért mindkettőhöz külön tábla kell"), T("Mert két hengersora van"), T("Biztonsági másolatnak")], a: 0, why: T("A VTEC-profil felül több, alul kevesebb levegőt enged be. Egy közös tábla legalább az egyik profilnál téved.") },
+    { q: T("Hol a legjobb a VTEC-átkapcsolás?"), o: [T("Ahol az alapprofil és a VTEC-profil nyomatékgörbéje metszi egymást"), T("A lehető legkorábban"), T("Mindig 5800/min-en")], a: 0, why: T("Ott mindkét profil ugyanannyit ad, így a váltás nem okoz nyomatékbeesést, és nem rándul a motor.") },
+    { q: T("A VTEC-profil VE-táblája az alapprofilé másolata. Mi történik teljes gázon a váltás fölött?"), o: [T("Elszegényedik, mert a VTEC-profil több levegőt enged be, mint amennyivel az ECU számol"), T("Semmi"), T("Bedúsul a váltás alatt")], a: 0, why: T("A váltás fölött a nagy profil a jobb, több levegővel. Az alapprofil táblájával számolva ehhez kevés a benzin.") },
   ],
   14: [
-    { q: T("Miért kell VE-tábla a standalone ECU-hoz, ha a gyári ECU-ban nem volt?"), o: [T("Mert a gyári ECU MAF-fal mérte a levegőt, a standalone speed densityvel becsüli"), T("Mert a standalone ECU gyorsabb"), T("Nem kell")], a: 0, why: T("Speed densitynél a VE-tábla mondja meg, mennyi levegő megy be egy adott MAP-nál és fordulaton.") },
+    { q: T("Miért kell VE-tábla az utólagos vezérlőhöz, ha a gyári ECU-ban nem volt?"), o: [T("Mert a gyári ECU MAF-fal mérte a levegőt, az utólagos vezérlő nyomásalapú számítással becsüli"), T("Mert az utólagos vezérlő gyorsabb"), T("Nem kell")], a: 0, why: T("Nyomásalapú számításnál a VE-tábla mondja meg, mennyi levegő megy be egy adott MAP-nál és fordulaton.") },
     { q: T("Mit lehet kiszámolni a gyári ECU-val felvett MAF-os naplóból?"), o: [T("Cellánként a VE-t, a mért levegőből, a MAP-ból és a fordulatból"), T("Az injektor holtidejét"), T("A gyújtástáblát")], a: 0, why: T("VE = mért levegő / (sűrűség · lökettérfogat · n/120 · MAP/100). Ez jó kiinduló tábla.") },
-    { q: T("Miért kell a MAF-os naplóból számolt tábla után még lambdával finomítani?"), o: [T("Mert vannak le nem fedett cellák, és a MAF saját hibái (például pulzáláskor) is bekerültek"), T("Nem kell"), T("Mert a lambda pontosabb a MAF-nál mindenhol")], a: 0, why: T("A kitöltött cellák csak becslések, és a MAF túlmérése is a táblába került. Egy-két lambdás kör ezt rendbe teszi.") },
+    { q: T("Miért kell a MAF-os naplóból számolt tábla után még lambdával finomítani?"), o: [T("Mert vannak le nem fedett cellák, és a MAF saját hibái (például pulzáláskor) is bekerültek"), T("Nem kell"), T("Mert a lambda pontosabb a MAF-nál mindenhol")], a: 0, why: T("A kitöltött cellák csak becslések, és a MAF túlmérése is a táblába került. Egy-két lambdás mérőút ezt rendbe teszi.") },
   ],
   15: [
     { q: T("Miért gyenge terhelésjel a MAP egyedi pillangós motoron?"), o: [T("Mert erősen pulzál, és kis szelepállásnál már majdnem légköri"), T("Mert nincs MAP-szenzor"), T("Mert túl lassú")], a: 0, why: T("A pillangó mögötti kis térfogatban a nyomás minden szívóütemmel leng, fölötte alig változik a terheléssel.") },
     { q: T("Mit használ terhelésjelnek a gyári S54 (E46 M3)?"), o: [T("A szelepszöget és egy hőfilmes légtömegmérőt együtt"), T("Csak a MAP-ot"), T("Csak a fordulatot")], a: 0, why: T("A szelepszög gyors és sima, a légtömegmérő hosszú távon pontos. A kettő együtt jól kiegészíti egymást.") },
-    { q: T("Mi a gond a tiszta alfa-N-nel magasan?"), o: [T("A ritkább levegőt nem látja, légköri korrekció nélkül dúsan jár"), T("Semmi"), T("Szegényen jár")], a: 0, why: T("Az alfa-N a szelepszögből tengerszinti levegővel számol. Fent kevesebb levegő megy be, a benzin pedig ugyanannyi marad.") },
+    { q: T("Mi a gond a tiszta szelepszög-alapú számítással magasan?"), o: [T("A ritkább levegőt nem látja, légköri korrekció nélkül dúsan jár"), T("Semmi"), T("Szegényen jár")], a: 0, why: T("A szelepszög-alapú számítás a szelepszögből tengerszinti levegővel számol. Fent kevesebb levegő megy be, a benzin pedig ugyanannyi marad.") },
   ],
   16: [
-    { q: T("Miért bizonytalan nagy bütyökkel az alapjárat?"), o: [T("A nagy átfedés alatt sok égett gáz áramlik vissza, a töltet hígul, az égés szór"), T("Mert kevés a benzin"), T("Mert a gyújtás túl korai")], a: 0, why: T("Alapjáraton nagy a vákuum, ezért a nagy átfedés sok belső EGR-t ad. Ettől nő az égésszórás.") },
-    { q: T("Mit kell tenni nagy bütyök után az alapjárattal?"), o: [T("Magasabb cél-fordulat, több alapjárati levegő és több tartalék"), T("Semmit"), T("Lejjebb venni a fordulatot")], a: 0, why: T("Magasabb fordulaton kevesebb idő jut a visszaáramlásra, és több levegő stabilabb égést ad.") },
-    { q: T("Miért teszik át sok LS-motoron a MAF helyett speed densityre a nagy bütyök után?"), o: [T("Mert a nagy átfedés miatt a levegő visszalökődik a MAF-on, a jele ugrál"), T("Mert a MAF drága"), T("Mert a speed density erősebb")], a: 0, why: T("A pulzáló, visszaáramló levegőt a MAF rosszul méri. A VE-táblás működés ilyenkor kiszámíthatóbb.") },
+    { q: T("Miért bizonytalan éles vezérműtengellyel az alapjárat?"), o: [T("A nagy átfedés alatt sok égett gáz áramlik vissza, a töltet hígul, az égés szór"), T("Mert kevés a benzin"), T("Mert a gyújtás túl korai")], a: 0, why: T("Alapjáraton nagy a vákuum, ezért a nagy átfedés sok belső EGR-t ad. Ettől nő az égésszórás.") },
+    { q: T("Mit kell tenni éles vezérműtengely után az alapjárattal?"), o: [T("Magasabb cél-fordulat, több alapjárati levegő és több tartalék"), T("Semmit"), T("Lejjebb venni a fordulatot")], a: 0, why: T("Magasabb fordulaton kevesebb idő jut a visszaáramlásra, és több levegő stabilabb égést ad.") },
+    { q: T("Miért teszik át sok LS-motoron a MAF helyett nyomásalapú számításra az éles vezérműtengely után?"), o: [T("Mert a nagy átfedés miatt a levegő visszalökődik a MAF-on, a jele ugrál"), T("Mert a MAF drága"), T("Mert a nyomásalapú számítás erősebb")], a: 0, why: T("A pulzáló, visszaáramló levegőt a MAF rosszul méri. A VE-táblás működés ilyenkor kiszámíthatóbb.") },
   ],
   B: [
     { q: T("Miért bírja az ND motorja a 13:1-es kompressziót?"), o: [T("Mert a szívóütemben befecskendezett benzin párolgása hűti a töltetet, és feljebb tolja a kopogási határt"), T("Mert turbós"), T("Mert csak 98-as benzinnel megy")], a: 0, why: T("A hűvösebb töltet később gyullad magától, így nagyobb kompresszió fér bele.") },
     { q: T("Mi történik, ha a befecskendezés túl korán, a szívóütem elején indul?"), o: [T("A sugár a dugattyú tetejére csapódik, korom keletkezik"), T("Erősebb lesz a motor"), T("Semmi")], a: 0, why: T("A felső holtpont közelében a dugattyú még közel van a befecskendezőhöz. A rácsapódó benzin elégetlenül marad.") },
-    { q: T("Miért nincs közvetlen befecskendezésnél falfilm-probléma?"), o: [T("Mert a benzin nem a szívócsőbe, hanem egyenesen a hengerbe kerül"), T("Mert melegebb a motor"), T("Mert kevesebb a benzin")], a: 0, why: T("A szívócső falára nem kerül benzin, ezért nincs mit „elnyelnie” gázrúgáskor.") },
+    { q: T("Miért nincs közvetlen befecskendezésnél falfilm-probléma?"), o: [T("Mert a benzin nem a szívócsőbe, hanem egyenesen a hengerbe kerül"), T("Mert melegebb a motor"), T("Mert kevesebb a benzin")], a: 0, why: T("A szívócső falára nem kerül benzin, ezért nincs mit „elnyelnie” hirtelen gázadáskor.") },
   ],
   17: [
     { q: T("Milyen sorrendben érdemes egy új motort hangolni?"), o: [T("Keverékcél és VE-tábla, aztán vezérlés, gyújtás, végül ellenőrzés vezetés közben"), T("Gyújtás, aztán minden más"), T("Mindegy")], a: 0, why: T("Amíg a benzinmennyiség nem pontos, a gyújtás és a vezérlés hatását sem lehet tisztán mérni. A gyújtás jön utoljára, mert minden más elmozdítja az MBT-t és a kopogási határt. Ha az injektor is új, annak adatai mindennél előbb jönnek (11. fejezet).") },
@@ -442,7 +442,7 @@ function liveLoop(view, stepFn) {
       const cls = v => Math.abs(v) < 3 ? 'state-good' : Math.abs(v) > 8 ? 'state-bad' : '';
       const a = pe(p.sd, p.tru), b = pe(p.maf, p.tru), c = pe(p.an, p.tru);
       $('l3-tiles').innerHTML = tile(T("Valódi levegő"), fmt(p.tru, 1), 'g/s', T("MAP {0} kPa, légkör {1} kPa", fmt(st.MAP, 0), fmt(S.e.env.baro, 0))) +
-        tile('Speed density', sgn(a), '%', T("hiba"), cls(a)) + tile('MAF', sgn(b), '%', T("hiba"), cls(b)) + tile(T("Alfa-N"), sgn(c), '%', T("hiba"), cls(c));
+        tile(T("Nyomásalapú"), sgn(a), '%', T("hiba"), cls(a)) + tile('MAF', sgn(b), '%', T("hiba"), cls(b)) + tile(T("Szelepszög-alapú"), sgn(c), '%', T("hiba"), cls(c));
     }
     $('l3-pedv').innerHTML = `${$('l3-ped').value} <small>%</small>`;
     $('l3-rpmv').innerHTML = `${$('l3-rpm').value} <small>1/min</small>`;
@@ -457,7 +457,7 @@ function liveLoop(view, stepFn) {
   DRAW['fejezet-3'] = () => { draw(); loop.start(); };
 }
 
-// =========================== 4. FEJEZET: VE-tábla logból
+// =========================== 4. FEJEZET: VE-tábla naplóból
 {
   const S = { seed: 5, ve: null, log: null, res: null, round: 0, hist: [], truth: false, applied: true };
   function newCar() {
@@ -498,11 +498,11 @@ function liveLoop(view, stepFn) {
       ? T("<span>A valódi hiba: ennyivel kellene módosítani a VE-t, hogy pontos legyen. A valóságban ezt nem látod, csak a napló mutatja.</span>")
       : T("<span><i style=\"background:var(--ign)\"></i>a tábla kevés: több VE kell (szegény volt)</span><span><i style=\"background:var(--afr)\"></i>a tábla sok: kevesebb VE kell (dús volt)</span><span>· van minta, de a súlya kicsi</span>");
     const last = S.hist.length ? S.hist[S.hist.length - 1] : null;
-    $('l4-tiles').innerHTML = tile(T("Kör"), S.round, '', S.applied && S.round ? T("javítás beírva, vezess újra") : S.round ? T("javaslat kész") : T("még nem vezettél")) +
+    $('l4-tiles').innerHTML = tile(T("Mérőút"), S.round, '', S.applied && S.round ? T("javítás alkalmazva, tegyél újabb mérőutat") : S.round ? T("javaslat kész") : T("még nem vezettél")) +
       tile(T("Lefedett cellák"), res && !S.applied ? covered : '–', T("/ {0}", TB.rax.length * TB.max.length)) +
       tile(T("Keverékhiba a naplóban"), last == null ? '–' : fmt(last * 100, 1), '%', T("a szűrt sorok átlagos eltérése"), last != null && last < 0.02 ? 'state-good' : '') +
       tile(T("Felhasznált sorok"), res ? res.used : '–', res ? T("/ {0}", res.total) : '');
-    $('l4-hist').textContent = S.hist.length ? T("Keverékhiba körönként: {0}", S.hist.map((x, i) => T("{0}. kör {1}%", i + 1, fmt(x * 100, 1))).join(' → ')) : T("Vezess egy kört: kb. 4 perc szimulált vezetés, egy pillanat alatt.");
+    $('l4-hist').textContent = S.hist.length ? T("Keverékhiba mérőútonként: {0}", S.hist.map((x, i) => T("{0}. mérőút {1}%", i + 1, fmt(x * 100, 1))).join(' → ')) : T("Tegyél egy mérőutat: kb. 4 perc szimulált vezetés, egy pillanat alatt.");
     $('l4-apply').disabled = !res || S.applied;
     $('l4-csv').disabled = !S.log;
     $('l4-delv').innerHTML = `${$('l4-del').value} <small>ms</small>`;
@@ -520,7 +520,7 @@ function liveLoop(view, stepFn) {
     $('l4-csv').onclick = () => {
       if (!S.log) return;
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.log.toCSV()], { type: 'text/csv' }));
-      a.download = T("napló-{0}-kör.csv", S.round); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      a.download = T("naplo-{0}-merout.csv", S.round); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     };
   };
   DRAW['fejezet-4'] = render;
@@ -569,7 +569,7 @@ function liveLoop(view, stepFn) {
     });
     const goal = S.ect === 90 ? 0.08 : 0.12, lm = S.lastMax, b = S.best[S.ect];
     $('l5-tiles').innerHTML =
-      tile(T("Legnagyobb eltérés"), lm == null ? '–' : fmt(lm * 100, 1), '%', T("az utolsó gázrúgás-elvétel alatt"), lm != null && lm < goal ? 'state-good' : '') +
+      tile(T("Legnagyobb eltérés"), lm == null ? '–' : fmt(lm * 100, 1), '%', T("az utolsó gázadás és gázelvétel alatt"), lm != null && lm < goal ? 'state-good' : '') +
       tile(T("Cél"), '±' + fmt(goal * 100, 0), '%', S.ect === 90 ? T("meleg motor") : T("hideg motor")) +
       tile(T("Legjobb melegen"), S.best[90] == null ? '–' : fmt(S.best[90] * 100, 1), '%', S.best[90] != null && S.best[90] < 0.08 ? T("teljesítve") : '', S.best[90] != null && S.best[90] < 0.08 ? 'state-good' : '') +
       tile(T("Legjobb hidegen"), S.best[20] == null ? '–' : fmt(S.best[20] * 100, 1), '%', S.best[20] != null && S.best[20] < 0.12 ? T("teljesítve") : '', S.best[20] != null && S.best[20] < 0.12 ? 'state-good' : '');
@@ -1092,14 +1092,14 @@ function liveLoop(view, stepFn) {
     d.N.forEach((n, i) => { if (n >= 3000) { sum += act[i]; best += Math.max(d.lo[i], d.hi[i]); n3++; } gap = Math.max(gap, Math.max(d.lo[i], d.hi[i]) - act[i]); lamMax = Math.max(lamMax, Math.abs(lam[i] / (d.afr[i] / 14.7) - 1)); });
     const loss = (1 - sum / best) * 100;
     $('l13-tiles').innerHTML = tile(T("Elvesztett nyomaték"), fmt(loss, 1), '%', T("3000/min fölött, a két görbe felső burkolójához képest"), loss < 0.3 ? 'state-good' : loss > 2 ? 'state-bad' : '') +
-      tile(T("Legnagyobb lyuk"), fmt(gap, 0), 'Nm', T("a jobbik profilhoz képest")) +
-      tile(T("Keverékhiba a váltás fölött"), fmt(lamMax * 100, 1), '%', S.copy ? T("a nagy bütyök táblája másolt") : T("a nagy bütyök táblája hangolt"), lamMax < 0.02 ? 'state-good' : 'state-bad') +
+      tile(T("Legnagyobb nyomatékbeesés"), fmt(gap, 0), 'Nm', T("a jobbik profilhoz képest")) +
+      tile(T("Keverékhiba a váltás fölött"), fmt(lamMax * 100, 1), '%', S.copy ? T("a VTEC-profil táblája másolt") : T("a VTEC-profil táblája hangolt"), lamMax < 0.02 ? 'state-good' : 'state-bad') +
       tile(T("A görbék metszéspontja"), d.cross, '1/min');
     $('l13-swv').innerHTML = `${sw} <small>1/min</small>`;
   }
   INIT['fejezet-13'] = () => {
     $('l13-sw').oninput = draw;
-    $('l13-copy').onclick = () => { S.copy = !S.copy; press($('l13-copy'), S.copy); $('l13-copy').textContent = S.copy ? T("Nagy bütyök VE-táblája: a kicsi másolata") : T("Nagy bütyök VE-táblája: külön hangolt"); draw(); };
+    $('l13-copy').onclick = () => { S.copy = !S.copy; press($('l13-copy'), S.copy); $('l13-copy').textContent = S.copy ? T("VTEC-profil VE-táblája: az alapprofilé másolata") : T("VTEC-profil VE-táblája: külön hangolt"); draw(); };
   };
   DRAW['fejezet-13'] = draw;
 }
@@ -1150,10 +1150,10 @@ function liveLoop(view, stepFn) {
     const tErr = n ? Math.sqrt(err2 / n) : null, last = S.hist.length ? S.hist[S.hist.length - 1] : null;
     $('l14-tiles').innerHTML =
       tile(T("Kiindulás"), S.from === 'maf' ? T("gyári napló") : S.from === 'flat' ? T("becsült tábla") : '–', '', S.from === 'maf' ? T("{0} cella mérve", S.cover.flat().filter(Boolean).length) : '') +
-      tile(T("Standalone körök"), S.round, '') +
-      tile(T("Keverékhiba a naplóban"), last == null ? '–' : fmt(last * 100, 1), '%', T("az utolsó standalone körben"), last != null && last < 0.02 ? 'state-good' : last != null && last > 0.06 ? 'state-bad' : '') +
+      tile(T("Mérőutak az utólagos vezérlővel"), S.round, '') +
+      tile(T("Keverékhiba a naplóban"), last == null ? '–' : fmt(last * 100, 1), '%', T("az utolsó mérőúton"), last != null && last < 0.02 ? 'state-good' : last != null && last > 0.06 ? 'state-bad' : '') +
       tile(T("Valódi VE-hiba"), tErr == null ? '–' : fmt(tErr, 1), '%', T("csak a szimulátor tudja, a teljes táblára"));
-    $('l14-hist').textContent = S.hist.length ? T("Keverékhiba körönként: {0}", S.hist.map((x, i) => T("{0}. kör {1}%", i + 1, fmt(x * 100, 1))).join(' → ')) : T("Kezdd a gyári napló felvételével, vagy próbáld ki, milyen becsült táblával indulni.");
+    $('l14-hist').textContent = S.hist.length ? T("Keverékhiba mérőútonként: {0}", S.hist.map((x, i) => T("{0}. mérőút {1}%", i + 1, fmt(x * 100, 1))).join(' → ')) : T("Kezdd a gyári napló felvételével, vagy próbáld ki, milyen becsült táblával indulni.");
     $('l14-drive').disabled = !S.ve; $('l14-apply').disabled = !res;
   }
   INIT['fejezet-14'] = () => {
@@ -1228,7 +1228,7 @@ function liveLoop(view, stepFn) {
     const cls = (m, s) => m == null ? '' : Math.abs(m) < 3 && s < 3 ? 'state-good' : Math.abs(m) > 8 || s > 8 ? 'state-bad' : '';
     const sdM = mean(p => p.sd), sdS = sdev(p => p.sd), anM = mean(p => p.an), anS = sdev(p => p.an), blM = mean(p => p.bl), blS = sdev(p => p.bl);
     $('l15-tiles').innerHTML = tile(T("MAP"), fmt(st.MAP, 0), 'kPa', T("szelep {0}%", fmt(st.thr * 100, 0))) +
-      tile('Speed density', sgn(sdM, 1), '%', T("ingadozás ±{0}%", fmt(sdS, 1)), cls(sdM, sdS)) +
+      tile(T("Nyomásalapú"), sgn(sdM, 1), '%', T("ingadozás ±{0}%", fmt(sdS, 1)), cls(sdM, sdS)) +
       tile(T("Csak szelepszög"), sgn(anM, 1), '%', T("ingadozás ±{0}%", fmt(anS, 1)), cls(anM, anS)) +
       tile(T("Szelepszög + légtömeg"), sgn(blM, 1), '%', T("ingadozás ±{0}%", fmt(blS, 1)), cls(blM, blS));
     $('l15-pedv').innerHTML = `${$('l15-ped').value} <small>%</small>`; $('l15-rpmv').innerHTML = `${$('l15-rpm').value} <small>1/min</small>`;

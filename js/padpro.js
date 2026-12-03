@@ -1,4 +1,4 @@
-// Hangolópad Pro (17. fejezet): motorválasztó, táblaszerkesztő, élő fékpad, vezetési kör, logelemző, saját CSV.
+// Hangolópad Pro (17. fejezet): motorválasztó, táblaszerkesztő, élő fékpad, vezetési kör, naplóelemző, saját CSV.
 // Tuning Bench Pro (chapter 17). Registers itself with advanced.js through window.ADV_EXT.
 (window.ADV_EXT = window.ADV_EXT || []).push(function (A) {
   'use strict';
@@ -19,9 +19,9 @@
     const sp = curB().spec;
     return {
       ve: { lab: T("VE"), unit: '%', step: 0.01, dec: 0, scale: 100, lo: 0.4, hi: 1.1 },
-      ve1: { lab: T("VE (nagy bütyök)"), unit: '%', step: 0.01, dec: 0, scale: 100, lo: 0.4, hi: 1.1 },
+      ve1: { lab: T("VE (VTEC-profil)"), unit: '%', step: 0.01, dec: 0, scale: 100, lo: 0.4, hi: 1.1 },
       ign: { lab: T("Gyújtás"), unit: '°', step: 0.5, dec: 1, scale: 1, lo: 0, hi: 50 },
-      ign1: { lab: T("Gyújtás (nagy bütyök)"), unit: '°', step: 0.5, dec: 1, scale: 1, lo: 0, hi: 50 },
+      ign1: { lab: T("Gyújtás (VTEC-profil)"), unit: '°', step: 0.5, dec: 1, scale: 1, lo: 0, hi: 50 },
       afr: { lab: T("Keverék"), unit: 'AFR', step: 0.1, dec: 1, scale: 1, lo: 11.5, hi: 15.5 },
       cin: { lab: T("Szívó vezérlés"), unit: '°', step: 2.5, dec: 1, scale: 1, lo: sp.cam.in.min, hi: sp.cam.in.max },
       cex: { lab: T("Kipufogó vezérlés"), unit: '°', step: 2.5, dec: 1, scale: 1, lo: sp.cam.ex.min, hi: sp.cam.ex.max },
@@ -107,7 +107,7 @@
   }
   const inSel = (mi, ri) => { const { a, b } = S.sel; return mi >= Math.min(a[0], b[0]) && mi <= Math.max(a[0], b[0]) && ri >= Math.min(a[1], b[1]) && ri <= Math.max(a[1], b[1]); };
   function overlayFor(k) {
-    // a logelemzés javaslatai a VE-fülön, kopogás a gyújtás-fülön / suggestions on VE tabs, knock on spark tabs
+    // a naplóelemzés javaslatai a VE-fülön, kopogás a gyújtás-fülön / suggestions on VE tabs, knock on spark tabs
     const src = S.csv && S.csv.res ? { res: S.csv.res } : S.lap;
     if (!S.overlay || !src) return null;
     if (k === 've') return { kind: 'corr', res: src.res };
@@ -137,7 +137,7 @@
     const sel = selCells(), v0 = S.tb[k][sel[0][0]][sel[0][1]];
     $('pp-step').textContent = T("lépés {0} {1} · {2} cella kijelölve", fmt(m.step * m.scale, m.dec || (m.step < 1 ? 1 : 0)), m.unit, sel.length);
     $('pp-legend').innerHTML = ov && ov.kind === 'corr'
-      ? T("<span><i style=\"background:var(--ign)\"></i>javaslat: több VE kell</span><span><i style=\"background:var(--afr)\"></i>kevesebb VE kell</span><span>a cellában a javasolt változás %-ban; a „Javaslat beírása” gomb írja be</span>")
+      ? T("<span><i style=\"background:var(--ign)\"></i>javaslat: több VE kell</span><span><i style=\"background:var(--afr)\"></i>kevesebb VE kell</span><span>a cellában a javasolt változás %-ban; a „Javaslat alkalmazása” gomb írja be</span>")
       : ov && ov.kind === 'knock' ? T("<span style=\"color:var(--bad)\">piros keret: a naplóban kopogás-visszavétel volt ebben a cellában</span>")
         : T("<span>Kattints vagy húzz a kijelöléshez · +/− lépés · szám és Beállít · a kurzor az élő fékpad munkapontja</span>");
     if (document.activeElement !== $('pp-val')) $('pp-val').placeholder = fmt(v0 * m.scale, m.dec);
@@ -177,7 +177,7 @@
     if (isNaN(v)) return; edit(() => v / m.scale); $('pp-val').value = '';
   }
 
-  // ---- vezetési kör és logelemzés / drive lap and log analysis
+  // ---- vezetési kör és naplóelemzés / drive lap and log analysis
   function driveLap() {
     const B = curB(), kn = EngineKnock.makeKnock(B.eng, { seed: 3 + S.laps.length });
     const ecu = EngineKnock.withKnock(EngineEcu.sdEcu(B.eng, S.tb, { dfco: true, cl: { learn: 0 } }), kn);
@@ -202,7 +202,7 @@
       }
       prev = ret;
     }
-    // teljesítmény: a teljes gázos húzás legnagyobb gyorsulása helyett a kör ideje / lap time as an overall measure
+    // teljesítmény: a teljes gázos gyorsítás legnagyobb gyorsulása helyett a kör ideje / lap time as an overall measure
     S.lap = { log, res, res1, knock, kRows, maxRet, dur: log.duration };
     const kc = ProMaps.countKnock(log);
     S.lastLap[S.id] = { rms: res.rms, rms1: res1 && res1.used > 30 ? res1.rms : null, k: kc.k, maxRet: kc.maxRet };
@@ -229,11 +229,11 @@
     const L = S.lap, last = S.laps[S.laps.length - 1];
     const kCells = L ? L.knock.flat().filter(x => x > 0).length : null;
     $('pp-ltiles').innerHTML =
-      tile(T("Körök"), S.laps.length, '', L ? T("{0} s, {1} sor", fmt(L.dur, 0), L.log.rows.length) : T("még nem vezettél")) +
-      tile(T("Keverékhiba"), L ? fmt(L.res.rms * 100, 1) : '–', '%', L && L.res1 ? T("nagy bütyök: {0}%", fmt(L.res1.rms * 100, 1)) : T("a szűrt sorokon"), L ? (L.res.rms < 0.02 ? 'state-good' : L.res.rms > 0.05 ? 'state-bad' : '') : '') +
+      tile(T("Mérőutak"), S.laps.length, '', L ? T("{0} s, {1} sor", fmt(L.dur, 0), L.log.rows.length) : T("még nem vezettél")) +
+      tile(T("Keverékhiba"), L ? fmt(L.res.rms * 100, 1) : '–', '%', L && L.res1 ? T("VTEC-profil: {0}%", fmt(L.res1.rms * 100, 1)) : T("a szűrt sorokon"), L ? (L.res.rms < 0.02 ? 'state-good' : L.res.rms > 0.05 ? 'state-bad' : '') : '') +
       tile(T("Kopogás"), L ? L.kRows : '–', T("esemény"), L ? T("{0} cellában, legnagyobb visszavétel {1}°", kCells, fmt(L.maxRet, 1)) : '', L ? (L.kRows < 20 ? 'state-good' : L.kRows > 80 ? 'state-bad' : '') : '') +
       tile(T("Javaslatok"), L ? L.res.cells.flat().filter(c => c.w >= 2).length : '–', T("cella"), T("a VE-fülön látszanak"));
-    $('pp-hist').textContent = S.laps.length ? T("Körönként: {0}", S.laps.map((l, i) => T("{0}. kör: {1}% keverékhiba, {2} kopogás", i + 1, fmt(l.rms * 100, 1), l.k)).join(' → ')) : T("Egy kör kb. 4 perc szimulált vezetés: városi forgalom, országút, emelkedők, egy teljes gázos húzás.");
+    $('pp-hist').textContent = S.laps.length ? T("Mérőútonként: {0}", S.laps.map((l, i) => T("{0}. mérőút: {1}% keverékhiba, {2} kopogás", i + 1, fmt(l.rms * 100, 1), l.k)).join(' → ')) : T("Egy mérőút kb. 4 perc szimulált vezetés: városi forgalom, országút, emelkedők, egy teljes gázos gyorsítás.");
     $('pp-apply').disabled = !(S.lap || (S.csv && S.csv.res));
     $('pp-dl').disabled = !S.lap;
   }
@@ -253,7 +253,7 @@
     for (const k of Object.keys(ProMaps.PARTS)) $('pp-p-' + k).onchange = e => { S.parts[S.id][k] = e.target.value; rebuild(); };
     $('pp-inj').value = Math.round(S.tb.injEcu * 100); $('pp-injv').innerHTML = `${Math.round(S.tb.injEcu * 100)} <small>%</small>`;
     const changed = Object.keys(ProMaps.STOCK).filter(k => p[k] !== ProMaps.STOCK[k]);
-    $('pp-bnote').textContent = changed.length ? T("Módosítva: {0}. A táblák nem változtak, a motor igen: vezess egy kört, és nézd meg, mi romlott el.", changed.map(k => PART_TXT[k][0].toLowerCase()).join(', ')) : T("Gyári motor.");
+    $('pp-bnote').textContent = changed.length ? T("Módosítva: {0}. A táblák nem változtak, a motor igen: tegyél egy mérőutat, és nézd meg, mi romlott el.", changed.map(k => PART_TXT[k][0].toLowerCase()).join(', ')) : T("Gyári motor.");
   }
   function rebuild() {
     S.lap = null; S.lastLap[S.id] = null; buildSim(); save(); renderGrid(); renderLap(); renderParts(); renderGoalsSoon();
@@ -261,16 +261,16 @@
 
   // ---- feladatok / goals
   const GOAL_TXT = {
-    mix: g => T("Keverék: egy kör keverékhibája {0}% alatt", fmt(g.goal * 100, 1)) + (S.tb.ve1 ? T(", a nagy bütyökre 3% alatt") : ''),
-    knock: g => T("Kopogás: egy körben legfeljebb {0} kopogási esemény és 3° visszavétel", g.ref != null ? Math.round(g.ref * 1.25 + 3) : '…'),
+    mix: g => T("Keverék: egy mérőút keverékhibája {0}% alatt", fmt(g.goal * 100, 1)) + (S.tb.ve1 ? T(", a VTEC-profilra 3% alatt") : ''),
+    knock: g => T("Kopogás: egy mérőúton legfeljebb {0} kopogási esemény és 3° visszavétel", g.ref != null ? Math.round(g.ref * 1.25 + 3) : '…'),
     afr: () => T("Teljes gázos keverék: 95–100 kPa-on 12,5–13,1 AFR"),
     wot: () => T("Teljes gáz: a nyomaték a lehetséges 97%-a fölött, kopogó pont nélkül"),
     cruise: () => T("Utazás: a fogyasztás négy utazó munkapontban legfeljebb 2%-kal rosszabb a legjobbnál"),
     vtec: () => T("VTEC: az átkapcsolás a két görbe metszéspontjától ±300/min-en belül"),
   };
   const GOAL_NOW = {
-    mix: g => g.val == null ? T("vezess egy kört") : T("most: {0}%", fmt(g.val * 100, 1)) + (g.val1 != null ? T(", nagy bütyök {0}%", fmt(g.val1 * 100, 1)) : ''),
-    knock: g => g.val == null ? T("vezess egy kört") : T("most: {0} esemény, legnagyobb visszavétel {1}°", g.val, fmt(g.maxRet, 1)),
+    mix: g => g.val == null ? T("tegyél egy mérőutat") : T("most: {0}%", fmt(g.val * 100, 1)) + (g.val1 != null ? T(", VTEC-profil {0}%", fmt(g.val1 * 100, 1)) : ''),
+    knock: g => g.val == null ? T("tegyél egy mérőutat") : T("most: {0} esemény, legnagyobb visszavétel {1}°", g.val, fmt(g.maxRet, 1)),
     afr: g => g.ok ? T("rendben") : T("nézd meg a 95 és 100 kPa-os sorokat"),
     wot: g => T("most: {0}%", fmt(g.val * 100, 1)) + (g.knocking ? T(", {0} kopogó pont", g.knocking) : ''),
     cruise: g => T("most: {0}%", sgn((g.val - 1) * 100, 1)),
@@ -344,7 +344,7 @@
     $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
     $('pp-inj').oninput = e => { S.tb.injEcu = +e.target.value / 100; $('pp-injv').innerHTML = `${e.target.value} <small>%</small>`; save(); };
     $('pp-ov').onclick = () => { S.overlay = !S.overlay; press($('pp-ov'), S.overlay); renderGrid(); };
-    $('pp-dl').onclick = () => { if (!S.lap) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.lap.log.toCSV()], { type: 'text/csv' })); a.download = T("hangolopad-{0}-{1}-kor.csv", S.id, S.laps.length); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $('pp-dl').onclick = () => { if (!S.lap) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.lap.log.toCSV()], { type: 'text/csv' })); a.download = T("hangolopad-{0}-{1}-merout.csv", S.id, S.laps.length); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
     $('pp-file').onchange = e => { const f = e.target.files[0]; if (f) loadCsv(f); };
     $('pp-rpm').oninput = () => renderLive(); $('pp-ped').oninput = () => renderLive();
     bindGrid();

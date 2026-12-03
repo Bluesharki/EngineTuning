@@ -32,7 +32,7 @@
   </div>
   <div class="road" id="road"></div>
   <div class="callout" style="margin-top:24px"><span class="lab">A motor, amivel dolgozunk</span><p>Kitalált, de valósághű 2,0 literes, négyhengeres szívómotor: 86 × 86 mm furat és löket, 11:1 sűrítési viszony, hengerenként négy szelep. Minden fejezet ugyanazt a modellt használja, ezért a számok a tanfolyam végéig összeillenek.</p></div>
-  <div class="callout why" style="margin-top:12px"><span class="lab">Folytatás: haladó tanfolyam</span><p>Ha végeztél az alapokkal, a <a href="../halado/hu/">Motorhangolás haladóknak</a> tanfolyamon naplóból hangolsz: zárt hurok, terhelésmérés, VE-tábla logból. Mind a tizenhat fejezet, a bónuszfejezet és a záró Hangolópad Pro elérhető.</p></div>
+  <div class="callout why" style="margin-top:12px"><span class="lab">Folytatás: haladó tanfolyam</span><p>Ha végeztél az alapokkal, a <a href="../halado/hu/">Motorhangolás haladóknak</a> tanfolyamon naplóból hangolsz: zárt hurok, terhelésmérés, VE-tábla naplóból. Mind a tizenhat fejezet, a bónuszfejezet és a záró Hangolópad Pro elérhető.</p></div>
 </section>
 
 <!-- ============ 1. FEJEZET ============ -->
@@ -154,7 +154,7 @@
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
     <li>A motor légszivattyú: két fordulat alatt legfeljebb a lökettérfogatnyi levegőt szívja be.</li>
     <li>A töltési fok (VE) mutatja, hogy ebből mennyi jut be valójában. Fordulatfüggő, a közepén a legnagyobb.</li>
-    <li>A nyomaték a VE-t követi, a teljesítmény a nyomaték és a fordulat szorzata, ezért később csúcsosodik.</li></ul></div>
+    <li>A nyomaték a VE-t követi, a teljesítmény a nyomaték és a fordulat szorzata, ezért később éri el a csúcsát.</li></ul></div>
   <nav class="pager"><a href="#fejezet-1"><span class="lab">Előző</span>1. A négyütemű motor</a><a class="next" href="#fejezet-3"><span class="lab">Következő</span>3. Fojtószelep és terhelés</a></nav>
 </section>
 
@@ -280,7 +280,7 @@
         <div class="legend"><span><i style="background:var(--ign)"></i>nyomás égéssel</span><span><i style="background:var(--muted)"></i>csak sűrítés (égés nélkül)</span><span style="color:var(--bad)">■ a dugattyú ellen dolgozik</span><span style="color:var(--good)">■ hasznos munka</span></div></div>
     </div>
     <div class="tiles" id="g-tiles"></div>
-    <div><div class="lab" style="margin-bottom:4px">Nyomaték az előgyújtás függvényében (gyújtás-söprés)</div><canvas class="cv" id="cGS" height="220"></canvas>
+    <div><div class="lab" style="margin-bottom:4px">Nyomaték az előgyújtás függvényében (gyújtásszög-sorozat)</div><canvas class="cv" id="cGS" height="220"></canvas>
       <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték (Nm)</span><span><i style="background:var(--muted)"></i>EGT (°C, jobb tengely)</span></div></div>
   </div>
 
@@ -292,7 +292,7 @@
       <li><b>Túl korai gyújtás:</b> a nyomás már a felső holtpont előtt nagyra nő, és a felfelé jövő dugattyú ellen dolgozik. Ez is nyomatékot veszít, és (6. fejezet) kopogáshoz vezethet.</li>
       <li><b>MBT</b> (minimum advance for best torque): az a legkisebb előgyújtás, amelynél a nyomaték a legnagyobb. Ilyenkor a nyomáscsúcs kb. 10–15°-kal a felső holtpont után van, és a keverék fele kb. a felső holtpontnál ég el.</li>
     </ul>
-    <p>Figyeld meg a söprés-grafikonon, hogy a csúcs körül a görbe lapos. 2–3° eltérés alig számít, 10° már néhány százalék nyomatékot visz el.</p>
+    <p>Figyeld meg a gyújtásszög-sorozat grafikonján, hogy a csúcs körül a görbe lapos. 2–3° eltérés alig számít, 10° már néhány százalék nyomatékot visz el.</p>
     <h2>Mitől függ az MBT?</h2>
     <p><b>Fordulatszám:</b> nagyobb fordulaton ugyanannyi ezredmásodperc több fokot jelent, ezért több előgyújtás kell. Nem arányosan több, mert a gyorsabban áramló keverék örvénylése az égést is gyorsítja. Az MBT ezért alul meredeken, felül lassan emelkedik.</p>
     <p><b>Terhelés:</b> kis MAP-nál a töltet ritkább, és arányosan több benne a maradék égéstermék, ezért lassabban ég. Részterhelésen ezért sokkal több előgyújtás kell (35–40°), mint teljes gázon (20–30°).</p>
@@ -333,7 +333,7 @@
     </div>
     <div class="tiles" id="k-tiles"></div>
     <div class="split">
-      <div><div class="lab" style="margin-bottom:4px">Gyújtás-söprés kopogási határral</div><canvas class="cv" id="cKS" height="230"></canvas>
+      <div><div class="lab" style="margin-bottom:4px">Gyújtásszög-sorozat kopogási határral</div><canvas class="cv" id="cKS" height="230"></canvas>
         <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték</span><span style="color:var(--bad)">■ kopogási zóna</span><span>● beállított gyújtás</span></div></div>
       <div><div class="lab" style="margin-bottom:4px">Hol kopogáskorlátos a motor?</div><canvas class="cv" id="cKM" height="230"></canvas>
         <div class="legend"><span><i style="background:var(--good)"></i>MBT elérhető</span><span><i style="background:var(--warn)"></i>kopogáskorlátos (sötétebb = több fok hiányzik)</span><span>○ a munkapont</span></div></div>
@@ -455,7 +455,7 @@
   <div class="quiz" data-quiz="8"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
     <li>A VVT a vezérműtengelyt forgatja el. A szelep nyitásának hossza és emelése nem változik, csak az időzítése.</li>
-    <li>Alacsony fordulaton a korai szívószelep-zárás, magas fordulaton a késői zárás tölt jobban.</li>
+    <li>Alacsony fordulaton a korai szívószelep-zárás, magas fordulaton a késői zárással jobb a töltés.</li>
     <li>A szívó vezérlés előre állítása alacsony fordulaton csökkenti a kopogási határt.</li></ul></div>
   <nav class="pager"><a href="#fejezet-7"><span class="lab">Előző</span>7. Az első tábla</a><a class="next" href="#fejezet-9"><span class="lab">Következő</span>9. Átfedés és belső EGR</a></nav>
 </section>
@@ -549,22 +549,22 @@
     </ol>
     <h2>Adatnaplózás és kopogásnapló</h2>
     <p>A valódi hangolás mérésekből áll. Az ECU vagy egy külső eszköz rögzíti, melyik cellában járt a motor, mennyi volt a lambda, és jelzett-e a kopogásérzékelő. A <b>kopogásnapló</b> azokat a cellákat jelöli meg, ahol kopogás volt. Ezeket kell elsőként rendbe tenni. A Hangolópadon ezt a táblák sarkában piros jel mutatja.</p>
-    <div class="callout why"><span class="lab">Most jön a gyakorlat</span><p>A következő fejezet a teljes Hangolópad: 15 × 10-es táblák, fékpad, dinó-futás és úton vezetés. Az alaptérkép szándékosan rossz. Mindent tudsz, ami a rendbetételéhez kell.</p></div>
+    <div class="callout why"><span class="lab">Most jön a gyakorlat</span><p>A következő fejezet a teljes Hangolópad: 15 × 10-es táblák, fékpad, teljesítménymérés és úton vezetés. Az alaptérkép szándékosan rossz. Mindent tudsz, ami a rendbetételéhez kell.</p></div>
   </div>
   <div class="quiz" data-quiz="10"></div>
   <div class="learned"><span class="lab">Mit tanultál</span><ul>
     <li>A négy tábla egymásra hat: a keverék és a vezérlés eltolja az MBT-t és a kopogási határt.</li>
     <li>Sorrend: keverék, vezérlés, gyújtás, végül ellenőrzés naplóval és úton.</li>
     <li>Ha egy táblán változtatsz, a gyújtást mindig újra kell nézni.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-9"><span class="lab">Előző</span>9. Átfedés és belső EGR</a><a class="next" href="#fejezet-11"><span class="lab">Következő</span>11. Dinó és út: Hangolópad</a></nav>
+  <nav class="pager"><a href="#fejezet-9"><span class="lab">Előző</span>9. Átfedés és belső EGR</a><a class="next" href="#fejezet-11"><span class="lab">Következő</span>11. Fékpad és út: Hangolópad</a></nav>
 </section>
 
 <!-- ============ 11. FEJEZET ============ -->
 <section data-view="fejezet-11" hidden>
-  <div class="eyebrow">11. fejezet · gyakorlótér: fékpad, dinó és út</div>
-  <h1>Dinó és út: Hangolópad</h1>
+  <div class="eyebrow">11. fejezet · gyakorlótér: fékpad, teljesítménymérés és út</div>
+  <h1>Fékpad és út: Hangolópad</h1>
   <div class="prose">
-    <p class="lede">Itt minden együtt van: négy 15 × 10-es tábla, fékpad, dinó-futás és egy autó, amellyel úton is kipróbálhatod a térképet. Az alaptérkép szándékosan rossz. Kopog, a vezérlés alapállásban van, a keverék sincs a célon.</p>
+    <p class="lede">Itt minden együtt van: négy 15 × 10-es tábla, fékpad, teljesítménymérés és egy autó, amellyel úton is kipróbálhatod a térképet. Az alaptérkép szándékosan rossz. Kopog, a vezérlés alapállásban van, a keverék sincs a célon.</p>
     <h2>Javasolt menet</h2>
     <ol>
       <li><b>Keverék:</b> a Keverék fülön állítsd a részterhelési sorokat 14,7-re, a 95–100 kPa-os sorokat 12,6–13,0 közé (4. fejezet).</li>
@@ -672,7 +672,7 @@
       <ul class="insights" id="insights"></ul>
     </section>
     <section class="panel">
-      <div class="chead"><h2>Előgyújtás-söprés</h2><span class="muted mono" style="font-size:12px" id="sweepinfo"></span></div>
+      <div class="chead"><h2>Gyújtásszög-sorozat</h2><span class="muted mono" style="font-size:12px" id="sweepinfo"></span></div>
       <canvas class="chart" id="cSweep" height="260"></canvas>
       <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték</span><span><i style="background:var(--muted)"></i>EGT (jobb tengely)</span><span><i style="background:var(--bad)"></i>kopogási zóna</span><span>● tábla szerinti érték</span></div>
     </section>
@@ -690,7 +690,7 @@
 </div>
 
 <section class="panel">
-  <div class="chead"><h2>Dinó-futás</h2><div class="bar" style="margin:0"><button class="btn" id="dwot" aria-pressed="true">Teljes gáz</button><button class="btn" id="dcur" aria-pressed="false">Aktuális pedál</button></div></div>
+  <div class="chead"><h2>Teljesítménymérés</h2><div class="bar" style="margin:0"><button class="btn" id="dwot" aria-pressed="true">Teljes gáz</button><button class="btn" id="dcur" aria-pressed="false">Aktuális pedál</button></div></div>
   <div class="muted mono" style="font-size:12px;margin:-2px 0 8px" id="dynoinfo"></div>
   <canvas class="chart" id="cDyno" height="300"></canvas>
   <div class="legend"><span><i style="background:var(--ign)"></i>nyomaték (Nm) – a te térképed</span><span><i style="background:var(--afr)"></i>teljesítmény (kW) – a te térképed</span><span><i style="background:var(--muted)"></i>szaggatott: optimális térkép</span><span style="color:var(--bad)">● kopogás</span></div>
