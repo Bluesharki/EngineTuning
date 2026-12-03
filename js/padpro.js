@@ -9,7 +9,7 @@
   const S = {
     id: 'k20', B: {}, tb: null, tab: 've', sel: { a: [0, 0], b: [0, 0] }, undo: [],
     sim: null, kn: null, ecu: null, lap: null, csv: null, overlay: true, laps: [], won: {}, lastLap: {}, parts: {},
-    shop: false, meter: null, runs: [], sw: null, mseed: 1,
+    shop: false, meter: null, runs: [], sw: null, mseed: 1, exam: {},
   };
   // motorpéldányok: gyári (az alaptérképhez) és a választott alkatrészekkel / stock build for the base map, current build with parts
   function stockB(id) { const k = id + '|stock'; return S.B[k] || (S.B[k] = ProMaps.build(SPECS, id, 1)); }
@@ -40,7 +40,7 @@
   const cloneT = t => t.map(r => r.slice());
   function loadSaved() { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } }
   function save() {
-    try { const all = loadSaved(); const t = S.tb; all[S.id] = { won: S.won[S.id] || {}, parts: S.parts[S.id], injEcu: S.tb.injEcu, ve: t.ve, ign: t.ign, afr: t.afr, cin: t.cin, cex: t.cex, ve1: t.ve1, ign1: t.ign1, vtecOn: t.vtec ? t.vtec.on : null }; localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { }
+    try { const all = loadSaved(); const t = S.tb; all[S.id] = { exam: S.exam[S.id] != null ? S.exam[S.id] : (all[S.id] || {}).exam, won: S.won[S.id] || {}, parts: S.parts[S.id], injEcu: S.tb.injEcu, ve: t.ve, ign: t.ign, afr: t.afr, cin: t.cin, cex: t.cex, ve1: t.ve1, ign1: t.ign1, vtecOn: t.vtec ? t.vtec.on : null }; localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { }
   }
   function useEngine(id, fresh) {
     S.id = id;
@@ -60,6 +60,7 @@
     if (sp.vtec) $('pp-vtec').value = S.tb.vtec.on;
     for (const e of ProMaps.PRO_ENGINES) press($('pp-e-' + e), e === id);
     buildSim(); renderTabs(); renderGrid(); renderLap(); renderCsvMap(); renderGoals(); renderParts(); renderRuns(); renderSweep();
+    $('pp-examr').innerHTML = '';
   }
 
   // ---- élő fékpad / live dyno
@@ -436,12 +437,39 @@
     const blind = g => S.shop && SHOP_HIDDEN.includes(g.id) && !won[g.id];
     for (const g of gs) if (g.ok && !blind(g)) won[g.id] = true;
     $('pp-goals').innerHTML = gs.map(g => blind(g)
-      ? `<li class="blind"><span class="ck">?</span><span class="t">${GOAL_TXT[g.id](g)}<small>${T("műhely mód: itt nincs mihez mérni, a saját méréseidre hagyatkozol")}</small></span></li>` : `<li class="${won[g.id] ? 'done' : ''}"><span class="ck">${won[g.id] ? '✓' : ''}</span><span class="t">${GOAL_TXT[g.id](g)}<small>${GOAL_NOW[g.id](g)}${won[g.id] && !g.ok ? ' · ' + T("korábban teljesítve") : ''}</small></span></li>`).join('');
+      ? `<li class="blind"><span class="ck">?</span><span class="t">${GOAL_TXT[g.id](g)}<small>${T("műhely mód: itt nincs mihez mérni, az átadáskor derül ki")}</small></span></li>` : `<li class="${won[g.id] ? 'done' : ''}"><span class="ck">${won[g.id] ? '✓' : ''}</span><span class="t">${GOAL_TXT[g.id](g)}<small>${GOAL_NOW[g.id](g)}${won[g.id] && !g.ok ? ' · ' + T("korábban teljesítve") : ''}</small></span></li>`).join('');
     const n = Object.keys(won).length, all = gs.length;
     const per = ProMaps.PRO_ENGINES.map(e => `${NAMES[e]} ${Object.keys(S.won[e] || (loadSaved()[e] || {}).won || {}).length}`).join(' · ');
     $('pp-gsum').textContent = T("{0} / {1} feladat ennél a motornál. Motoronként: {2}", n, all, per);
     save();
     if (n >= 3) markDone(17);
+  }
+
+  // ---- átadási vizsga / handover exam
+  const EXAM_TXT = {
+    mix: i => T("Keverék meleg napon: {0}% hiba a mérőúton", fmt(i.val * 100, 1)),
+    knock: i => T("Kopogás meleg napon, gyengébb benzinnel: {0} esemény, legnagyobb visszavétel {1}° (egy profi térképpel: {2} esemény, {3}°)", i.val, fmt(i.maxRet, 1), i.ref, fmt(i.refRet, 1)),
+    afr: i => i.afrMin === i.afrMax ? T("Teljes gázos keverék: {0} AFR", fmt(i.afrMin, 1)) : T("Teljes gázos keverék: {0}–{1} AFR", fmt(i.afrMin, 1), fmt(i.afrMax, 1)),
+    wot: i => T("Teljes gázos nyomaték: a lehetséges {0}%-a", fmt(i.val * 100, 1)) + (i.knocking ? T(", {0} fordulatponton kopog", i.knocking) : ''),
+    cruise: i => T("Utazó fogyasztás: a legrosszabb pont {0}% a legjobbhoz képest", sgn((i.val - 1) * 100, 1)),
+    vtec: i => T("VTEC: {0}/min, a görbék metszéspontja {1}/min", i.val, i.ref),
+  };
+  const grade = sc => sc >= 90 ? T("Kiváló: az ügyfél boldog, a motor biztonságban.") : sc >= 75 ? T("Kiadható, de van még benne javítanivaló.") : sc >= 50 ? T("Visszajön: az ügyfél panaszkodni fog.") : T("Nem adható ki.");
+  function exam() {
+    $('pp-exam').disabled = true; $('pp-examr').innerHTML = `<p class="note">${T("Az ügyfél vezeti az autót…")}</p>`;
+    setTimeout(() => {
+      const B = curB(), h = ProMaps.handover(B, S.tb);
+      const all = loadSaved(), sv = all[S.id] || {};
+      const best = Math.max(h.score, (S.exam[S.id] != null ? S.exam[S.id] : sv.exam) || 0); S.exam[S.id] = best;
+      // a vizsga felfedi a rejtett feladatokat is / the exam also reveals the hidden tasks
+      const won = S.won[S.id] = S.won[S.id] || {};
+      for (const g of ProMaps.goals(B, S.tb, null)) if (g.ok && SHOP_HIDDEN.includes(g.id)) won[g.id] = true;
+      const cls = h.score >= 75 ? 'state-good' : h.score < 50 ? 'state-bad' : '';
+      $('pp-examr').innerHTML = `<div class="tiles">${tile(T("Pontszám"), h.score, T("/ 100"), grade(h.score), cls)}${tile(T("Legjobb"), best, T("/ 100"), NAMES[S.id])}${tile(T("Vizsganap"), fmt(h.hot.iat, 0), '°C', T("{0} oktános benzin", h.hot.oct))}</div>
+        <ul class="goals" style="margin-top:14px">${h.items.map(i => { const f = i.pts / i.max; return `<li class="${f >= 0.95 ? 'done' : ''}"><span class="ck">${f >= 0.95 ? '✓' : ''}</span><span class="t">${EXAM_TXT[i.id](i)}<small>${T("{0} / {1} pont", Math.round(i.pts), i.max)}</small></span></li>`; }).join('')}</ul>`;
+      $('pp-exam').disabled = false;
+      save(); renderGoals();
+    }, 30);
   }
 
   // ---- saját CSV / own CSV
@@ -496,6 +524,7 @@
     $('pp-vtec').oninput = e => { S.tb.vtec.on = +e.target.value; S.tb.vtec.off = S.tb.vtec.on - 200; $('pp-vtecv').innerHTML = `${S.tb.vtec.on} <small>1/min</small>`; save(); renderGoalsSoon(); };
     $('pp-shop').onclick = () => setShop(!S.shop);
     $('pp-ear').onclick = () => earOn(!EAR.on);
+    $('pp-exam').onclick = exam;
     $('pp-run').onclick = dynoRun; $('pp-sweep').onclick = sparkSweep; $('pp-runclr').onclick = () => { S.runs = []; S.sw = null; renderRuns(); renderSweep(); };
     $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
     $('pp-inj').oninput = e => { S.tb.injEcu = +e.target.value / 100; $('pp-injv').innerHTML = `${e.target.value} <small>%</small>`; save(); };
@@ -514,6 +543,7 @@
     if (/demo=[^&]*ear/.test(location.search)) { EAR.on = true; press($('pp-ear'), true); $('pp-earn').hidden = false; }
     if (/demo=build/.test(location.search)) { S.parts[S.id] = { cam: 'race', intake: 'short', exhaust: 'header', cr: 'high', inj: 'big', fuel: '98' }; rebuild(); }
     driveLap();
+    if (/demo=[^&]*exam/.test(location.search)) exam();
     if (/demo=[^&]*dyno/.test(location.search)) { dynoRun(); S.tb.ign = S.tb.ign.map(r => r.map(v => v - 3)); dynoRun(); $('pp-ped').value = 60; $('pp-rpm').value = 3000; sparkSweep(); }
     // ?demo=csv: a kör naplóját a CSV-betöltőn át visszatölti és elemzi / round-trips the lap log through the CSV loader
     if (/demo=csv/.test(location.search)) { const csv = S.lap.log.toCSV().replace(/,/g, ';'); loadCsv(new File([csv], 'proba.csv')); setTimeout(analyzeCsv, 300); }

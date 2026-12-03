@@ -101,10 +101,11 @@
     return B.cross;
   }
   // Egy kör kopogása a jó térképpel, viszonyítási alapnak / reference knock count for one lap with ideal maps
-  function lapKnock(B, tb, seed) {
-    const KN = KNm(), kn = KN.makeKnock(B.eng, { seed: 3 });
-    const ecu = KN.withKnock(ECU.sdEcu(B.eng, tb, { dfco: true, cl: { learn: 0 } }), kn);
-    const log = GEN.generate({ eng: B.eng, ecu, cycle: 'mixed', seed, onStep: st => { if (st.r) kn.update(st, 0.004, st.advBase, st.r.kl); st.knockRet = kn.meanRetard(); } });
+  function lapKnock(B, tb, seed, eng) {
+    eng = eng || B.eng;
+    const KN = KNm(), kn = KN.makeKnock(eng, { seed: 3 });
+    const ecu = KN.withKnock(ECU.sdEcu(eng, tb, { dfco: true, cl: { learn: 0 } }), kn);
+    const log = GEN.generate({ eng, ecu, cycle: 'mixed', seed, onStep: st => { if (st.r) kn.update(st, 0.004, st.advBase, st.r.kl); st.knockRet = kn.meanRetard(); } });
     return { log, ...countKnock(log) };
   }
   function countKnock(log) {
@@ -138,7 +139,43 @@
     return out;
   }
 
-  const API = { build, PRO_ENGINES, clone, PARTS, STOCK, partsKey, applyParts, goals, lapKnock, countKnock, refKnock, wotCurve, crossover };
+  /*
+   * Átadási vizsga / handover exam. Meleg nap (45 °C beszívott levegő) és 2 oktánnal gyengébb benzin:
+   * a kopogási tartalék itt derül ki. A teljesítményt, a fogyasztást és a VTEC-et a rejtett legjobb térképhez méri.
+   * Hot day and a weaker fuel batch; power, economy and VTEC are scored against the hidden best map.
+   * handover(B, tb) → { items: [{ id, pts, max, val, ... }], score, hot: { iat, oct } }
+   */
+  const lin = (x, good, bad) => clamp01((bad - x) / (bad - good));
+  const clamp01 = x => Math.min(1, Math.max(0, x));
+  function hotEngine(B) {
+    if (!B.hot) { const oct = +((B.spec.parts && B.spec.parts.fuel) || 95) - 2; B.hot = EM.makeEngine(B.spec, { oct, iat: 45 }); }
+    return B.hot;
+  }
+  function handover(B, tb, seed = 77) {
+    const hot = hotEngine(B), items = [];
+    if (B.refHot == null) { const R = lapKnock(B, B.ideal, seed, hot); B.refHot = R.k; B.refHotRet = R.maxRet; }
+    const L = lapKnock(B, tb, seed, hot), X = L.log.idx, two = !!tb.ve1;
+    const AN = ANm();
+    const res = AN.analyze(L.log, tb, { delay: 0.15, filter: two ? r => r[X.cam_lobe] === 0 : null });
+    const res1 = two ? AN.analyze(L.log, tb, { delay: 0.15, filter: r => r[X.cam_lobe] === 1 }) : null;
+    const rms = Math.max(res.rms, res1 && res1.used > 30 ? res1.rms - 0.01 : 0);
+    const mg = { s54: 0.025, ls3: 0.03 }[B.id] || 0.02;
+    items.push({ id: 'mix', max: 20, pts: 20 * lin(rms, mg, mg + 0.04), val: rms });
+    const ref = B.refHot, refRet = B.refHotRet, kS = lin(L.k, ref * 1.25 + 3, ref * 3 + 15), rS = lin(L.maxRet, refRet + 0.5, refRet + 3.5);
+    items.push({ id: 'knock', max: 25, pts: 25 * Math.min(kS, rS), val: L.k, ref, maxRet: L.maxRet, refRet });
+    let afrMax = 0, afrMin = 99; tb.max.forEach((M, mi) => { if (M >= 95) tb.afr[mi].forEach(v => { afrMax = Math.max(afrMax, v); afrMin = Math.min(afrMin, v); }); });
+    items.push({ id: 'afr', max: 10, pts: 10 * Math.min(lin(afrMax, 13.1, 13.6), lin(-afrMin, -12.5, -11.8)), afrMin, afrMax });
+    const cur = wotCurve(B, tb), best = wotCurve(B, B.ideal);
+    const ratio = cur.reduce((a, r) => a + r.T, 0) / best.reduce((a, r) => a + r.T, 0), knocking = cur.filter(r => r.kn > 0).length;
+    items.push({ id: 'wot', max: 25, pts: 25 * lin(ratio, 0.98, 0.90) * (knocking ? 0.5 : 1), val: ratio, knocking });
+    const bc = cruiseBsfc(B, tb), bb = cruiseBsfc(B, B.ideal), worst = Math.max(...bc.map((v, i) => v / bb[i]));
+    items.push({ id: 'cruise', max: 20, pts: 20 * lin(worst, 1.02, 1.10), val: worst });
+    if (tb.vtec && B.ideal.ve1) { const x = crossover(B), d = Math.abs(tb.vtec.on - x); items.push({ id: 'vtec', max: 15, pts: 15 * lin(d, 300, 1200), val: tb.vtec.on, ref: x }); }
+    const max = items.reduce((a, i) => a + i.max, 0), got = items.reduce((a, i) => a + i.pts, 0);
+    return { items, score: Math.round(got / max * 100), hot: { iat: hot.env.iat, oct: hot.env.oct }, lap: L };
+  }
+
+  const API = { handover, build, PRO_ENGINES, clone, PARTS, STOCK, partsKey, applyParts, goals, lapKnock, countKnock, refKnock, wotCurve, crossover };
   root.ProMaps = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -391,5 +391,15 @@ console.log('12. Kopogáshallgató: téves jelzés szelepzajból csak magas ford
   ok(lo.fals === 0 && off.fals === 0, `3500/min-en és szelepzaj nélkül nincs téves jelzés (${lo.fals}, ${off.fals})`);
 }
 
+console.log('13. Átadási vizsga: meleg nap, gyengébb benzin');
+for (const id of PM.PRO_ENGINES) {
+  const B = PM.build(SPECS, id, 1);
+  const plus = (tb, d) => Object.assign({}, tb, { ign: tb.ign.map(r => r.map(v => v + d)), ign1: tb.ign1 && tb.ign1.map(r => r.map(v => v + d)) });
+  const hi = PM.handover(B, B.ideal), edge = PM.handover(B, plus(B.ideal, 2)), lo = PM.handover(B, B.start);
+  const kp = h => h.items.find(i => i.id === 'knock').pts;
+  ok(hi.score >= 95 && edge.score < hi.score - 10 && kp(edge) < kp(hi) && lo.score < 60,
+    `${B.spec.name}: jó térkép ${hi.score}, kopogási határra hangolt ${edge.score}, alaptérkép ${lo.score} pont`);
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);
