@@ -26,7 +26,8 @@ js/model/ecu.js       haladó tanfolyam: VE-táblás ECU zárt hurokkal, tranzie
 js/model/knock.js     hengerenkénti kopogás és kopogásszabályzó
 js/model/ctrl.js      nyomatékalapú ECU (e-gáz), alapjárat-szabályzó, hidegindítási dúsítás
 js/model/hw.js        injektorok (holtidő, rövid impulzus) és szívó-/kipufogó-rezonancia
-js/model/maps.js, js/model/dyno.js      Hangolópad Pro: motoronkénti rossz alaptérképek
+js/model/maps.js      Hangolópad Pro: motoronkénti rossz alaptérképek, feladatok
+js/model/dyno.js      fékpados mérések: zajos mérőműszer, teljes gázos futás, gyújtássöprés
 js/padpro.js          Hangolópad Pro (17. fejezet): táblaszerkesztő, élő fékpad, vezetési kör, logelemző, saját CSV
 js/log/gen.js         mintalog-generátor (vezetési ciklusok, beépített hibák)
 js/log/analyze.js     logelemző: cellakorrekció, szűrők, CSV-beolvasás
