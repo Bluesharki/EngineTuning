@@ -33,6 +33,7 @@
     let used = 0, sumE2 = 0, sumW = 0;
     for (let i = 1; i < rows.length - 1; i++) {
       const r = rows[i], t = r[X.time_s], N = r[X.rpm], MAP = r[X.map_kpa];
+      if (opt.filter && !opt.filter(r, X)) continue; // pl. csak a nagy bütyökös sorok / e.g. high-cam rows only
       if (has('fuel_cut') && r[X.fuel_cut]) continue;
       if (has('ect_c') && r[X.ect_c] < opt.ectMin) continue;
       if (N < 600) continue;
@@ -52,7 +53,7 @@
       const lam = at(rows, X.time_s, X.lambda, t + opt.delay);
       const lamT = r[X.lambda_target];
       const trim = (has('stft_pct') ? r[X.stft_pct] : 0) / 100 + (has('ltft_pct') ? r[X.ltft_pct] : 0) / 100;
-      if (!(lam > 0.5 && lam < 2)) continue;
+      if (!(lam > 0.5 && lam < (opt.maxLam || 2))) continue; // lekapcsolás körüli sorok / rows around fuel cut
       // ha a cél időközben változott (pl. dúsítás), kihagyjuk / skip when the target changed meanwhile
       if (Math.abs(at(rows, X.time_s, X.lambda_target, t + opt.delay) - lamT) > 0.01) continue;
       const corr = lam / lamT * (1 + trim);

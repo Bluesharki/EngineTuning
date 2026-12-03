@@ -153,9 +153,15 @@
       }
       // égésenkénti szórás (kapcsolható): rossz égésnél a nyomaték ingadozik / optional cycle-to-cycle torque scatter
       if (opts.combNoise && st.r) {
-        const sd = st.r.cov / 100 * 1.4;
-        let u = 0, v = 0; while (!u) u = rand(); v = rand();
-        T *= 1 + sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+        // égésenként új érték, az égés idejére tartva / a new value per combustion event, held for that event
+        st.noiseT = (st.noiseT || 0) - dt;
+        if (st.noiseT <= 0) {
+          st.noiseT += 120 / Math.max(st.N, 300) / S.cyl;
+          let u = 0, v = 0; while (!u) u = rand(); v = rand();
+          st.noiseZ = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+        }
+        // a szórás az indikált (égésből jövő) nyomatékra vonatkozik / scatter applies to indicated torque
+        T += st.r.imep * S.disp * 100 / (4 * Math.PI) * st.r.cov / 100 * st.noiseZ;
       }
       st.T = T; st.P = T * st.N / 9549;
 

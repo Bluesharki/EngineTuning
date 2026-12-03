@@ -94,7 +94,7 @@ const CH = [
   { n: 15, t: 'BMW S54', d: T("Egyedi pillangók, szelepszög és légtömegmérő, dupla VANOS."), add: T("egyedi pillangók · VANOS"), ready: true },
   { n: 16, t: 'GM LS3 V8', d: T("Tolórudas motor, bütyökcsere, két hengersor."), add: T("bütyökcsere"), ready: true },
   { n: 'B', t: T("Bónusz: Mazda MX-5 ND"), d: T("Közvetlen befecskendezés."), add: T("közvetlen befecskendezés"), ready: true },
-  { n: 17, t: T("Hangolópad Pro"), d: T("Minden együtt, bármelyik motorral."), add: T("gyakorlótér") },
+  { n: 17, t: T("Hangolópad Pro"), d: T("Minden együtt, bármelyik motorral."), add: T("gyakorlótér"), ready: true },
 ];
 const LS = 'motor-halado-v1';
 let P = { done: {}, ans: {} };
@@ -207,6 +207,11 @@ const QUIZ = {
     { q: T("Mi történik, ha a befecskendezés túl korán, a szívóütem elején indul?"), o: [T("A sugár a dugattyú tetejére csapódik, korom keletkezik"), T("Erősebb lesz a motor"), T("Semmi")], a: 0, why: T("A felső holtpont közelében a dugattyú még közel van a befecskendezőhöz. A rácsapódó benzin elégetlenül marad.") },
     { q: T("Miért nincs közvetlen befecskendezésnél falfilm-probléma?"), o: [T("Mert a benzin nem a szívócsőbe, hanem egyenesen a hengerbe kerül"), T("Mert melegebb a motor"), T("Mert kevesebb a benzin")], a: 0, why: T("A szívócső falára nem kerül benzin, ezért nincs mit „elnyelnie” gázrúgáskor.") },
   ],
+  17: [
+    { q: T("Milyen sorrendben érdemes egy új motort hangolni?"), o: [T("Keverékcél és VE-tábla, aztán vezérlés, gyújtás, végül ellenőrzés vezetés közben"), T("Gyújtás, aztán minden más"), T("Mindegy")], a: 0, why: T("Amíg a benzinmennyiség nem pontos, a gyújtás és a vezérlés hatását sem lehet tisztán mérni. A gyújtás jön utoljára, mert minden más elmozdítja az MBT-t és a kopogási határt. Ha az injektor is új, annak adatai mindennél előbb jönnek (11. fejezet).") },
+    { q: T("A naplóban egy cellában rendszeresen kopogás-visszavétel van. Mit javítasz?"), o: [T("A gyújtástáblát abban a cellában"), T("A VE-táblát"), T("A kopogásszabályzó küszöbét")], a: 0, why: T("A visszavétel azt mutatja, hogy a tábla gyújtása ott a kopogási határ fölött van (6. fejezet).") },
+    { q: T("Saját naplót töltesz be. Mire figyelj az oszlopoknál?"), o: [T("A lambda lehet AFR-ben is, és a cél-lambda nélkül 1,00-val számol az elemzés"), T("Semmire"), T("Csak a fordulat számít")], a: 0, why: T("Más ECU-k más egységekben naplóznak. Ha a cél nincs a naplóban, a dúsított cellák javaslata félrevisz.") },
+  ],
 };
 function renderQuiz(n) {
   const el = document.querySelector(`[data-quiz="${n}"]`), qs = QUIZ[n], ans = P.ans[n] || {};
@@ -228,7 +233,7 @@ function renderQuiz(n) {
 }
 
 // ---- útválasztó / router
-const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8', 'fejezet-9', 'fejezet-10', 'fejezet-11', 'fejezet-12', 'fejezet-13', 'fejezet-14', 'fejezet-15', 'fejezet-16', 'fejezet-B'];
+const VIEWS = ['attekintes', 'fejezet-1', 'fejezet-2', 'fejezet-3', 'fejezet-4', 'fejezet-5', 'fejezet-6', 'fejezet-7', 'fejezet-8', 'fejezet-9', 'fejezet-10', 'fejezet-11', 'fejezet-12', 'fejezet-13', 'fejezet-14', 'fejezet-15', 'fejezet-16', 'fejezet-B', 'fejezet-17'];
 let cur = null;
 const INIT = {}, DRAW = {}, LEAVE = {};
 function route() {
@@ -1355,6 +1360,9 @@ function liveLoop(view, stepFn) {
   DRAW['fejezet-B'] = draw;
 }
 function rgba(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
+
+// ---- bővítmények (pl. Hangolópad Pro) / extensions such as Tuning Bench Pro
+(window.ADV_EXT || []).forEach(f => f({ $, fmt, sgn, tile, press, rgba, C, tchart, prep, niceTicks, INIT, DRAW, DEMO_ACT, liveLoop, clamp }));
 
 // ---- indítás / start
 readTokens();

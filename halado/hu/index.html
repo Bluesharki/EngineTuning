@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Kezdés: 1. fejezet</a><span class="note">Az alap tanfolyamra épül. A haladásod ebben a böngészőben megmarad.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Mind a négy rész kész, benne a négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről. Már csak a záró Hangolópad Pro van hátra.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">Mi jön még?</span><p>Mind a négy rész kész, benne a négy valódi motor: Honda K20, Mazda MX-5, BMW S54 és GM LS3 V8, plusz egy bónuszfejezet a közvetlen befecskendezésről. A végén a Hangolópad Pro gyakorlótérben mind az öt motort hangolhatod.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">A motor, amivel dolgozunk</span><p>Az I–III. részben ugyanaz a 2,0 literes négyhengeres szívómotor jár, mint az alapokban. Az új modell állandósult állapotban pontosan ugyanazt adja, de már időben is szimulál: töltődik a szívócső, a benzin a falra tapad, a lambdaszonda késik, a szabályzók reagálnak.</p></div>
 </section>
 
@@ -812,7 +812,66 @@
     <li>Közvetlen befecskendezésnél nincs falfilm, és a párolgás hűti a töltetet.</li>
     <li>A hűtés feljebb tolja a kopogási határt: ezért bírja a motor a 13:1-es kompressziót.</li>
     <li>A befecskendezés időpontja új hangolási dimenzió: túl korán és túl későn is korom keletkezik.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-16"><span class="lab">Előző</span>16. GM LS3 V8</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
+  <nav class="pager"><a href="#fejezet-16"><span class="lab">Előző</span>16. GM LS3 V8</a><a class="next" href="#fejezet-17"><span class="lab">Következő</span>17. Hangolópad Pro</a></nav>
+</section>
+
+<!-- ============ 17. FEJEZET ============ -->
+<section data-view="fejezet-17" hidden>
+  <div class="eyebrow">17. fejezet · záró gyakorlótér: öt motor, élő fékpad, vezetési kör, logelemzés</div>
+  <h1>Hangolópad Pro</h1>
+  <div class="prose">
+    <p class="lede">Itt minden együtt van. Válassz motort: mindegyik szándékosan rossz alaptérképpel indul. A VE-tábla téved, a gyújtás alul kopog, teljes gázon a keverék szegény, a vezérlés alapállásban van, a K20-nál pedig korai a VTEC, és a nagy bütyök táblái a kicsi másolatai. Hangold be fékpadon és vezetve, naplóból.</p>
+    <h2>Javasolt menet</h2>
+    <ol>
+      <li><b>Keverékcél:</b> a Keverék fülön teljes gázon (95–100 kPa) 12,6–13,0 AFR, részterhelésen 14,7 (az alapok 4. fejezete).</li>
+      <li><b>VE vezetésből:</b> vezess egy kört, és írd be a javaslatokat. 2–3 kör után a keverékhiba 2% alá megy (4. fejezet).</li>
+      <li><b>Vezérlés:</b> a fékpadon keresd a nagyobb nyomatékot teljes gázon, és a jobb fogyasztást részterhelésen (8. és 9. fejezet az alapokban). A K20-nál állítsd a VTEC-et a görbék metszéspontjához (13. fejezet).</li>
+      <li><b>Gyújtás:</b> a kopogásos cellákban vedd vissza, máshol közelíts az MBT-hez. A naplóban a kopogó cellák piros keretet kapnak (6. fejezet).</li>
+      <li><b>Ellenőrzés:</b> újra kör, és újra a napló. Ha a vezérlést vagy a gyújtást állítottad, a VE is elmozdulhatott.</li>
+    </ol>
+    <p class="note">A Hangolópad Pro minden motort speed density ECU-val hajt, mint egy standalone ECU. A táblák motoronként ebben a böngészőben mentődnek.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Motor és élő fékpad</h3>
+      <div class="bar"><button class="btn" id="pp-e-k20">Honda K20</button><button class="btn" id="pp-e-nb">Mazda MX-5 NB</button><button class="btn" id="pp-e-s54">BMW S54</button><button class="btn" id="pp-e-ls3">GM LS3</button><button class="btn" id="pp-e-nd">Mazda MX-5 ND</button><button class="btn danger" id="pp-reset">Alaptérkép</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="pp-rpm">Fordulatszám</label><span class="val" id="pp-rpmv"></span></div><input type="range" id="pp-rpm" min="800" max="8250" step="50" value="3000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="pp-ped">Pedál</label><span class="val" id="pp-pedv"></span></div><input type="range" id="pp-ped" min="0" max="100" step="1" value="30" style="accent-color:var(--afr)"></div>
+      <div class="ctl" id="pp-vtecc" hidden><div class="row"><label class="lab" for="pp-vtec">VTEC-átkapcsolás</label><span class="val" id="pp-vtecv"></span></div><input type="range" id="pp-vtec" min="3500" max="7600" step="100" value="4500" style="accent-color:var(--exh)"></div>
+    </div>
+    <div class="tiles" id="pp-tiles"></div>
+    <div class="bar" id="pp-tabs" role="tablist"></div>
+    <div class="bar">
+      <button class="btn" id="pp-minus">− lépés</button><button class="btn" id="pp-plus">+ lépés</button>
+      <input id="pp-val" inputmode="decimal" aria-label="Érték a kijelölt cellákba"><button class="btn primary" id="pp-set">Beállít</button>
+      <button class="btn" id="pp-smooth">Simítás</button><button class="btn" id="pp-undo">Visszavonás</button>
+      <button class="btn" id="pp-ov" aria-pressed="true">Napló a táblán</button>
+      <span class="note" id="pp-step"></span>
+    </div>
+    <div class="tw" id="pp-gridwrap" tabindex="0" aria-label="Szerkeszthető tábla"><table class="vegrid" id="pp-grid"></table></div>
+    <div class="legend" id="pp-legend"></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Vezetés és napló</h3>
+      <div class="bar"><button class="btn primary" id="pp-drive">Vezess egy kört</button><button class="btn" id="pp-apply">Javaslat beírása</button><button class="btn" id="pp-dl">Napló letöltése (CSV)</button></div></div>
+    <div class="tiles" id="pp-ltiles"></div>
+    <p class="note" id="pp-hist"></p>
+    <div class="bar"><span class="lab">Saját napló</span><input type="file" id="pp-file" accept=".csv,.txt,.log,text/csv"><span class="note">CSV vessző, pontosvessző vagy tabulátor elválasztással. A fájlt csak a böngésződ olvassa, nem töltődik fel sehova.</span></div>
+    <div id="pp-map"></div>
+    <p class="note" id="pp-csvmsg"></p>
+  </div>
+
+  <div class="prose">
+    <div class="callout why"><span class="lab">Saját napló betöltése</span><p>Bármelyik hangolószoftver CSV-exportja betölthető. Az oldal megpróbálja kitalálni, melyik oszlop mi, de a párosítást te ellenőrzöd. A javaslatok a kiválasztott motor tábláira készülnek, ezért valódi autó naplójánál csak a módszert mutatják, a számokat nem lehet egy az egyben átvinni. Valódi motorba csak a valódi hangolószoftverben, óvatosan, szélessávú lambdával és kopogásfigyeléssel szabad bármit beírni.</p></div>
+  </div>
+  <div class="quiz" data-quiz="17"></div>
+  <div class="learned"><span class="lab">Mit tanultál</span><ul>
+    <li>Egy új motor hangolása: keverékcél, VE vezetésből, vezérlés, gyújtás, végül ellenőrzés.</li>
+    <li>A napló a táblán mutatja, hol kell változtatni: VE-javaslat és kopogó cellák.</li>
+    <li>Saját naplónál az oszlopok egységét és a cél-lambdát mindig ellenőrizni kell.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-B"><span class="lab">Előző</span>Bónusz: Mazda MX-5 ND</a><a class="next" href="#attekintes"><span class="lab">Vissza</span>Áttekintés</a></nav>
 </section>
 
 </main>
@@ -826,7 +885,9 @@
 <script src="../../js/model/ctrl.js"></script>
 <script src="../../js/model/hw.js"></script>
 <script src="../../js/log/gen.js"></script>
+<script src="../../js/model/maps.js"></script>
 <script src="../../js/log/analyze.js"></script>
+<script src="../../js/padpro.js"></script>
 <script src="../../js/advanced.js"></script>
 </body>
 </html>

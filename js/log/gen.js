@@ -17,6 +17,7 @@
     ['stft_pct', s => (s.stft || 0) * 100, 1], ['ltft_pct', s => (s.ltft || 0) * 100, 1], ['closed_loop', s => s.cl || 0, 0],
     ['fuel_cut', s => s.fuelCut ? 1 : 0, 0], ['ign_deg', s => s.adv, 1], ['cam_in_deg', s => s.ci, 1], ['cam_ex_deg', s => s.ce, 1],
     ['ect_c', s => s.ect, 1], ['knock_count', s => s.knockCount, 0], ['speed_kmh', s => s.v * 3.6, 1], ['gear', s => s.gear + 1, 0],
+    ['cam_lobe', s => s.lobe || 0, 0], ['knock_ret', s => s.knockRet || 0, 1],
     ['lambda_true', s => s.lam, 3],
   ];
 

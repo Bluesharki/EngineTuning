@@ -7,10 +7,10 @@
   const { clamp, interp2, axPos } = EM;
 
   // A motor valódi töltési foka a táblák vezérlésével / true VE at each cell with the tables' cam settings
-  function trueVe(eng, tb) {
+  function trueVe(eng, tb, lobe = 0) {
     return tb.max.map((M, mi) => tb.rax.map((N, ri) => {
       const ci = tb.cin[mi][ri], ce = tb.cex[mi][ri], m = M / 100, egr = eng.egrOf(N, m, ci, ce);
-      return eng.veFresh(N, m, ci, ce, egr);
+      return eng.veFresh(N, m, ci, ce, egr, lobe);
     }));
   }
   const cloneT = t => t.map(r => r.slice());
@@ -56,7 +56,9 @@
     }
     const ecu = {
       tb, cl, ltft, tr, stft: 0, active: false, lamT: 1,
-      veAt: (N, M) => interp2(tb.ve, tb.rax, tb.max, N, M),
+      // két bütyökprofil (K20): tb.ve1 / tb.ign1 a nagy bütyökhöz, tb.vtec { on, off, minMap } / two cam lobes
+      veAt: (N, M, lobe = 0) => interp2(lobe && tb.ve1 ? tb.ve1 : tb.ve, tb.rax, tb.max, N, M),
+      lobe: 0,
       ltftAt: (N, M) => interp2(ltft, tb.rax, tb.max, N, M),
       cmd(st) {
         const N = st.N, M = st.mapSens;
@@ -68,8 +70,13 @@
           if (cutOn && (st.pedal > 0.01 || N < 1200)) cut = false;
           cutOn = cut;
         }
+        if (tb.ve1 && tb.vtec) {
+          const v = tb.vtec;
+          ecu.lobe = ecu.lobe ? (N > v.off && M > v.minMap - 5 ? 1 : 0) : (N >= v.on && M >= v.minMap ? 1 : 0);
+        }
         return {
-          adv: interp2(tb.ign, tb.rax, tb.max, N, M),
+          lobe: ecu.lobe,
+          adv: interp2(ecu.lobe && tb.ign1 ? tb.ign1 : tb.ign, tb.rax, tb.max, N, M),
           afr: interp2(tb.afr, tb.rax, tb.max, N, M),
           ci: interp2(tb.cin, tb.rax, tb.max, N, M),
           ce: interp2(tb.cex, tb.rax, tb.max, N, M),
@@ -81,7 +88,7 @@
         const N = st.N, M = st.mapSens;
         // o.iatComp === false: az ECU nem korrigál a szívott levegő hőmérsékletére, 20 °C-ot feltételez
         const dens = 293 / ((o.iatComp === false ? 20 : eng.env.iat) + 273);
-        const airEst = 1.204 * dens * S.disp * N / 120 * ecu.veAt(N, M) * M / 100;
+        const airEst = 1.204 * dens * S.disp * N / 120 * ecu.veAt(N, M, c.lobe || 0) * M / 100;
         const lamT = c.afr / 14.7; ecu.lamT = lamT;
         const active = cl.on && lamT > 0.985 && st.ect >= cl.minEct && !st.fuelCut && st.t > 1;
         ecu.active = active;

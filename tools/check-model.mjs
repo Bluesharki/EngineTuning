@@ -19,6 +19,7 @@ const AN = require(join(root, 'js/log/analyze.js'));
 const KN = require(join(root, 'js/model/knock.js'));
 const CT = require(join(root, 'js/model/ctrl.js'));
 const HW = require(join(root, 'js/model/hw.js'));
+const PM = require(join(root, 'js/model/maps.js'));
 
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  HIBA ') + msg); if (!cond) fails++; };
@@ -285,11 +286,22 @@ console.log('7. Valódi motorok (IV. rész)');
     const s = SIM.makeSim(e, { ecu: ie, N: target, pedal: 0, mode: 'free', combNoise: true, seed: 5 }); s.st.loadT = 10; let c = 0, n = 0, lo = 1e9, hi = 0;
     s.run(8, 0.002, st => { if (st.t > 3) { c += st.r ? st.r.cov : 0; n++; lo = Math.min(lo, st.N); hi = Math.max(hi, st.N); } }); return { cov: c / n, swing: hi - lo }; };
   const a = idleCov(SPECS.ls3, 650), b = idleCov(big, 650), c = idleCov(big, 900);
-  ok(b.cov > a.cov + 3 && b.swing > a.swing * 1.5 && c.cov < b.cov, `LS3 nagy bütyökkel 650-en COV ${b.cov.toFixed(1)}% (gyári ${a.cov.toFixed(1)}%), 900-on ${c.cov.toFixed(1)}%`);
+  ok(b.cov > a.cov + 3 && b.swing > a.swing * 1.3 && c.swing < b.swing && c.cov < b.cov, `LS3 nagy bütyökkel 650-en COV ${b.cov.toFixed(1)}% (gyári ${a.cov.toFixed(1)}%), 900-on ${c.cov.toFixed(1)}%`);
   const es = EM.makeEngine(SPECS.s54), ts = EM.idealTables(es), cs = (N, M) => [EM.interp2(ts.cin, ts.rax, ts.max, N, M), EM.interp2(ts.cex, ts.rax, ts.max, N, M)];
   const eb = EM.makeEngine(SPECS.base), tbb = EM.idealTables(eb), cb = (N, M) => [EM.interp2(tbb.cin, tbb.rax, tbb.max, N, M), EM.interp2(tbb.cex, tbb.rax, tbb.max, N, M)];
   const m1 = es.steadyMap(3000, 0.2, cs, 40), m2 = eb.steadyMap(3000, 0.2, cb, 40);
   ok(m1 > 85 && m2 < 75, `20%-os szelepnél 3000/min-en az S54 MAP-ja ${m1.toFixed(0)} kPa, a közös szívócsöves alapmotoré ${m2.toFixed(0)} kPa`);
+}
+
+console.log('8. Hangolópad Pro');
+for (const id of PM.PRO_ENGINES) {
+  const b = PM.build(SPECS, id, 1);
+  const lap = tb8 => { const kn = KN.makeKnock(b.eng, {}); const ecu = KN.withKnock(ECU.sdEcu(b.eng, tb8, { dfco: true, cl: { learn: 0 } }), kn);
+    const log = GEN.generate({ eng: b.eng, ecu, cycle: 'mixed', seed: 7, onStep: st => { if (st.r) kn.update(st, 0.004, st.advBase, st.r.kl); st.knockRet = kn.meanRetard(); } });
+    const X = log.idx; let k = 0, prev = 0; for (const r of log.rows) { if (r[X.knock_ret] > prev + 0.2) k++; prev = r[X.knock_ret]; }
+    return { rms: AN.analyze(log, tb8, { delay: 0.15, filter: tb8.ve1 ? r => r[X.cam_lobe] === 0 : null }).rms, k }; };
+  const s0 = lap(b.start), s1 = lap(b.ideal);
+  ok(s0.rms > s1.rms && s0.k > s1.k, `${b.spec.name}: a rossz alaptérkép ${(s0.rms * 100).toFixed(1)}% keverékhiba, ${s0.k} kopogás; a jó térkép ${(s1.rms * 100).toFixed(1)}%, ${s1.k}`);
 }
 
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');

@@ -314,3 +314,13 @@ main>section[data-view] .eq{font-family:var(--f-mono);font-size:14px;line-height
 .vegrid th.ax{text-align:right;padding-right:6px}
 .vegrid td{text-align:center;padding:5px 2px;border-radius:3px;background:var(--panel-2);color:var(--ink);font-variant-numeric:tabular-nums}
 .vegrid td.empty{color:var(--muted)}
+/* Hangolópad Pro */
+#pp-grid td{cursor:pointer;user-select:none;-webkit-user-select:none}
+#pp-gridwrap:focus{outline:none}
+#pp-gridwrap:focus-visible{outline:2px solid var(--afr);outline-offset:2px}
+.vegrid td.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.vegrid td.cur{box-shadow:inset 0 0 0 2px var(--good)}
+.vegrid td.knock{box-shadow:inset 0 0 0 2px var(--bad)}
+.vegrid td.cur.knock{box-shadow:inset 0 0 0 2px var(--good),0 0 0 2px var(--bad)}
+#pp-val{width:90px;font:inherit;font-family:var(--f-mono);padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
+#pp-map select{font:inherit;font-size:14px;padding:5px 6px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);max-width:100%}

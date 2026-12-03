@@ -91,13 +91,16 @@
     const base = SIM.tableEcu(eng, tb);
     const p = Object.assign({ target: 850, reserve: 10, kp: 0.00002, ki: 0.00003, ks: 0.1, ff: 0.012, thr0: 0.033 }, o);
     let I = 0, lastT = null;
+    // a levegő-erősítések az alapmotor fojtószelepére méretezettek; nagyobb szelephez arányosan kisebbek
+    // air gains are sized for the base throttle; scale down for bigger throttles
+    const gs = 44 / eng.spec.throttle.K;
     const ecu = {
       p, ac: false, thrCmd: p.thr0, advCmd: 0, mbt: 0,
       cmd(st) {
         const dt = lastT == null ? 0 : st.t - lastT; lastT = st.t;
         const e = p.target - st.N; // alacsony fordulat → pozitív / low rpm → positive
-        I = clamp(I + p.ki * e * dt, -0.03, 0.06);
-        ecu.thrCmd = clamp(p.thr0 + I + p.kp * e + (ecu.ac ? p.ff : 0), 0, 0.2);
+        I = clamp(I + p.ki * gs * e * dt, -0.03, 0.06);
+        ecu.thrCmd = clamp(p.thr0 + I + p.kp * gs * e + (ecu.ac ? p.ff * gs : 0), 0, 0.2);
         const c = base.cmd(st); c.thr = ecu.thrCmd;
         // a tábla gyújtása itt az MBT közelében van; a tartalékkal hátrébb állunk, és a hibából előre tudunk lépni
         ecu.mbt = c.adv;

@@ -32,7 +32,7 @@
     <div class="bar" style="margin-top:14px"><a class="btn primary" href="#fejezet-1" style="text-decoration:none">Start: chapter 1</a><span class="note">Builds on the basics course. Your progress is kept in this browser.</span></div>
   </div>
   <div class="road" id="road"></div>
-  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>All four parts are ready, including the four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection. Only the closing Tuning Bench Pro is still to come.</p></div>
+  <div class="callout" style="margin-top:24px"><span class="lab">What comes next?</span><p>All four parts are ready, including the four real engines: Honda K20, Mazda MX-5, BMW S54 and GM LS3 V8, plus a bonus chapter on direct injection. At the end, Tuning Bench Pro lets you tune all five engines.</p></div>
   <div class="callout" style="margin-top:12px"><span class="lab">The engine we work with</span><p>Parts I–III use the same 2.0-litre four-cylinder engine as the basics. The new model gives exactly the same results at steady state, but it also simulates over time: the manifold fills, fuel sticks to the port walls, the lambda sensor lags and the controllers react.</p></div>
 </section>
 
@@ -812,7 +812,66 @@
     <li>With direct injection there is no wall film, and evaporation cools the charge.</li>
     <li>The cooling raises the knock limit: that is how the engine copes with 13:1 compression.</li>
     <li>Injection timing is a new tuning dimension: too early and too late both make soot.</li></ul></div>
-  <nav class="pager"><a href="#fejezet-16"><span class="lab">Previous</span>16. GM LS3 V8</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
+  <nav class="pager"><a href="#fejezet-16"><span class="lab">Previous</span>16. GM LS3 V8</a><a class="next" href="#fejezet-17"><span class="lab">Next</span>17. Tuning Bench Pro</a></nav>
+</section>
+
+<!-- ============ CHAPTER 17 ============ -->
+<section data-view="fejezet-17" hidden>
+  <div class="eyebrow">Chapter 17 · closing practice bench: five engines, live dyno, drive lap, log analysis</div>
+  <h1>Tuning Bench Pro</h1>
+  <div class="prose">
+    <p class="lede">Everything comes together here. Pick an engine: each starts on a deliberately bad base map. The VE table is wrong, spark knocks low down, the mixture is lean at full throttle, the cams sit at base timing, and on the K20 VTEC comes in too early and the high-cam tables are copies of the low-cam ones. Tune it on the dyno and on the road, from the log.</p>
+    <h2>Suggested run</h2>
+    <ol>
+      <li><b>Mixture target:</b> on the Mixture tab, 12.6–13.0 AFR at full throttle (95–100 kPa), 14.7 at part load (chapter 4 of the basics).</li>
+      <li><b>VE from driving:</b> drive a lap and apply the suggestions. After 2–3 laps the mixture error drops below 2% (chapter 4).</li>
+      <li><b>Cam timing:</b> on the dyno, look for more torque at full throttle and better economy at part load (chapters 8 and 9 of the basics). On the K20, set VTEC where the curves cross (chapter 13).</li>
+      <li><b>Spark:</b> pull it back in knocking cells, and move towards MBT elsewhere. In the log, knocking cells get a red outline (chapter 6).</li>
+      <li><b>Check:</b> drive another lap and read the log again. If you changed cam timing or spark, VE may have moved too.</li>
+    </ol>
+    <p class="note">Tuning Bench Pro runs every engine on a speed density ECU, like a standalone ECU would. Tables are saved per engine in this browser.</p>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Engine and live dyno</h3>
+      <div class="bar"><button class="btn" id="pp-e-k20">Honda K20</button><button class="btn" id="pp-e-nb">Mazda MX-5 NB</button><button class="btn" id="pp-e-s54">BMW S54</button><button class="btn" id="pp-e-ls3">GM LS3</button><button class="btn" id="pp-e-nd">Mazda MX-5 ND</button><button class="btn danger" id="pp-reset">Base map</button></div></div>
+    <div class="ctls">
+      <div class="ctl"><div class="row"><label class="lab" for="pp-rpm">Engine speed</label><span class="val" id="pp-rpmv"></span></div><input type="range" id="pp-rpm" min="800" max="8250" step="50" value="3000"></div>
+      <div class="ctl"><div class="row"><label class="lab" for="pp-ped">Pedal</label><span class="val" id="pp-pedv"></span></div><input type="range" id="pp-ped" min="0" max="100" step="1" value="30" style="accent-color:var(--afr)"></div>
+      <div class="ctl" id="pp-vtecc" hidden><div class="row"><label class="lab" for="pp-vtec">VTEC switchover</label><span class="val" id="pp-vtecv"></span></div><input type="range" id="pp-vtec" min="3500" max="7600" step="100" value="4500" style="accent-color:var(--exh)"></div>
+    </div>
+    <div class="tiles" id="pp-tiles"></div>
+    <div class="bar" id="pp-tabs" role="tablist"></div>
+    <div class="bar">
+      <button class="btn" id="pp-minus">− step</button><button class="btn" id="pp-plus">+ step</button>
+      <input id="pp-val" inputmode="decimal" aria-label="Value for the selected cells"><button class="btn primary" id="pp-set">Set</button>
+      <button class="btn" id="pp-smooth">Smooth</button><button class="btn" id="pp-undo">Undo</button>
+      <button class="btn" id="pp-ov" aria-pressed="true">Log on table</button>
+      <span class="note" id="pp-step"></span>
+    </div>
+    <div class="tw" id="pp-gridwrap" tabindex="0" aria-label="Editable table"><table class="vegrid" id="pp-grid"></table></div>
+    <div class="legend" id="pp-legend"></div>
+  </div>
+
+  <div class="bench">
+    <div class="bench-h"><h3>Driving and the log</h3>
+      <div class="bar"><button class="btn primary" id="pp-drive">Drive a lap</button><button class="btn" id="pp-apply">Apply suggestion</button><button class="btn" id="pp-dl">Download log (CSV)</button></div></div>
+    <div class="tiles" id="pp-ltiles"></div>
+    <p class="note" id="pp-hist"></p>
+    <div class="bar"><span class="lab">Your own log</span><input type="file" id="pp-file" accept=".csv,.txt,.log,text/csv"><span class="note">CSV separated by comma, semicolon or tab. The file is only read by your browser and never uploaded.</span></div>
+    <div id="pp-map"></div>
+    <p class="note" id="pp-csvmsg"></p>
+  </div>
+
+  <div class="prose">
+    <div class="callout why"><span class="lab">Loading your own log</span><p>A CSV export from any tuning software can be loaded. The page tries to guess which column is which, but you check the mapping. The suggestions are made against the selected engine's tables, so with a log from a real car they only demonstrate the method; the numbers cannot be carried over directly. Only ever write anything into a real engine in the real tuning software, carefully, with a wideband lambda and knock monitoring.</p></div>
+  </div>
+  <div class="quiz" data-quiz="17"></div>
+  <div class="learned"><span class="lab">What you learned</span><ul>
+    <li>Tuning a new engine: mixture target, VE from driving, cam timing, spark, then a check.</li>
+    <li>The log shows on the table where to change things: VE suggestions and knocking cells.</li>
+    <li>With your own log, always check the column units and the target lambda.</li></ul></div>
+  <nav class="pager"><a href="#fejezet-B"><span class="lab">Previous</span>Bonus: Mazda MX-5 ND</a><a class="next" href="#attekintes"><span class="lab">Back</span>Overview</a></nav>
 </section>
 
 </main>
@@ -827,7 +886,9 @@
 <script src="../../js/model/ctrl.js"></script>
 <script src="../../js/model/hw.js"></script>
 <script src="../../js/log/gen.js"></script>
+<script src="../../js/model/maps.js"></script>
 <script src="../../js/log/analyze.js"></script>
+<script src="../../js/padpro.js"></script>
 <script src="../../js/advanced.js"></script>
 </body>
 </html>

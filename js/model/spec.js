@@ -92,8 +92,8 @@
     ve: { lobes: [{ base: 0.65, amp: 0.365, peak: 4600, width: 2728 }] },
     cam: { in: { min: 0, max: 0, o0: 0, o1: 0, q: 0 }, ex: { min: 0, max: 0, o0: 0, o1: 0, q: 0 } },
     egr: { ov: 12 }, // fix átfedés (gyári bütyök) / fixed overlap, stock cam
-    imepK: 15.10, fmep: { a: 0.78, b: 0.13, c: 0.0186, cold: 0.6 },
-    knock: { base: 52, rpm: 3.0 },
+    imepK: 15.55, fmep: { a: 0.78, b: 0.13, c: 0.0186, cold: 0.6 },
+    knock: { base: 50, rpm: 3.0 },
     throttle: { K: 150, leak: 0.0004, tau: 0.03, mapMin: 12 }, manifold: { k: 4 },
     load: 'maf+ve',
   });

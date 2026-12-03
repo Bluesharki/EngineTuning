@@ -1,0 +1,299 @@
+// Hangolópad Pro (17. fejezet): motorválasztó, táblaszerkesztő, élő fékpad, vezetési kör, logelemző, saját CSV.
+// Tuning Bench Pro (chapter 17). Registers itself with advanced.js through window.ADV_EXT.
+(window.ADV_EXT = window.ADV_EXT || []).push(function (A) {
+  'use strict';
+  const { $, fmt, sgn, tile, press, rgba, C, tchart, INIT, DRAW, DEMO_ACT, liveLoop, clamp } = A;
+  const LS = 'motor-padpro-v1';
+  const NAMES = { k20: 'Honda K20', nb: 'Mazda MX-5 NB', s54: 'BMW S54', ls3: 'GM LS3', nd: 'Mazda MX-5 ND' };
+
+  const S = {
+    id: 'k20', B: {}, tb: null, tab: 've', sel: { a: [0, 0], b: [0, 0] }, undo: [],
+    sim: null, kn: null, ecu: null, lap: null, csv: null, overlay: true, laps: [],
+  };
+
+  // ---- táblák / tables
+  function meta(k) {
+    const sp = S.B[S.id].spec;
+    return {
+      ve: { lab: T("VE"), unit: '%', step: 0.01, dec: 0, scale: 100, lo: 0.4, hi: 1.1 },
+      ve1: { lab: T("VE (nagy bütyök)"), unit: '%', step: 0.01, dec: 0, scale: 100, lo: 0.4, hi: 1.1 },
+      ign: { lab: T("Gyújtás"), unit: '°', step: 0.5, dec: 1, scale: 1, lo: 0, hi: 50 },
+      ign1: { lab: T("Gyújtás (nagy bütyök)"), unit: '°', step: 0.5, dec: 1, scale: 1, lo: 0, hi: 50 },
+      afr: { lab: T("Keverék"), unit: 'AFR', step: 0.1, dec: 1, scale: 1, lo: 11.5, hi: 15.5 },
+      cin: { lab: T("Szívó vezérlés"), unit: '°', step: 2.5, dec: 1, scale: 1, lo: sp.cam.in.min, hi: sp.cam.in.max },
+      cex: { lab: T("Kipufogó vezérlés"), unit: '°', step: 2.5, dec: 1, scale: 1, lo: sp.cam.ex.min, hi: sp.cam.ex.max },
+    }[k];
+  }
+  function tabs() {
+    const sp = S.B[S.id].spec, t = ['ve'];
+    if (sp.vtec) t.push('ve1');
+    t.push('ign'); if (sp.vtec) t.push('ign1');
+    t.push('afr');
+    if (sp.cam.in.max > sp.cam.in.min) t.push('cin');
+    if (sp.cam.ex.max > sp.cam.ex.min) t.push('cex');
+    return t;
+  }
+  const cloneT = t => t.map(r => r.slice());
+  function loadSaved() { try { return JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { return {}; } }
+  function save() {
+    try { const all = loadSaved(); const t = S.tb; all[S.id] = { ve: t.ve, ign: t.ign, afr: t.afr, cin: t.cin, cex: t.cex, ve1: t.ve1, ign1: t.ign1, vtecOn: t.vtec ? t.vtec.on : null }; localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { }
+  }
+  function useEngine(id, fresh) {
+    S.id = id;
+    if (!S.B[id]) S.B[id] = ProMaps.build(SPECS, id, 1);
+    const st = S.B[id].start, saved = fresh ? null : loadSaved()[id];
+    S.tb = { rax: st.rax, max: st.max, ve: cloneT(st.ve), ign: cloneT(st.ign), afr: cloneT(st.afr), cin: cloneT(st.cin), cex: cloneT(st.cex) };
+    if (st.ve1) { S.tb.ve1 = cloneT(st.ve1); S.tb.ign1 = cloneT(st.ign1); S.tb.vtec = Object.assign({}, st.vtec); }
+    if (saved) for (const k of ['ve', 'ign', 'afr', 'cin', 'cex', 've1', 'ign1']) if (saved[k] && S.tb[k] && saved[k].length === S.tb[k].length) S.tb[k] = saved[k];
+    if (saved && saved.vtecOn && S.tb.vtec) { S.tb.vtec.on = saved.vtecOn; S.tb.vtec.off = saved.vtecOn - 200; }
+    if (!tabs().includes(S.tab)) S.tab = 've';
+    S.undo = []; S.lap = null; S.csv = null; S.laps = [];
+    const sp = S.B[id].spec;
+    $('pp-rpm').max = sp.revLimit; if (+$('pp-rpm').value > sp.revLimit) $('pp-rpm').value = 3000;
+    $('pp-vtecc').hidden = !sp.vtec;
+    if (sp.vtec) $('pp-vtec').value = S.tb.vtec.on;
+    for (const e of ProMaps.PRO_ENGINES) press($('pp-e-' + e), e === id);
+    buildSim(); renderTabs(); renderGrid(); renderLap(); renderCsvMap();
+  }
+
+  // ---- élő fékpad / live dyno
+  function buildSim() {
+    const B = S.B[S.id];
+    S.kn = EngineKnock.makeKnock(B.eng, {});
+    S.ecu = EngineEcu.sdEcu(B.eng, S.tb, { cl: { learn: 0 } });
+    S.sim = EngineSim.makeSim(B.eng, { ecu: EngineKnock.withKnock(S.ecu, S.kn), N: +$('pp-rpm').value, pedal: +$('pp-ped').value / 100, mode: 'dyno', dynoRate: 2500 });
+  }
+  function step(dt) {
+    if (!S.sim) return;
+    const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
+    st.pedal = +$('pp-ped').value / 100; st.Ntarget = +$('pp-rpm').value;
+    for (let i = 0; i < n; i++) { S.sim.step(0.002); if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl); }
+    renderLive();
+  }
+  let liveT = 0;
+  function renderLive() {
+    const st = S.sim.st, r = st.r;
+    const now = performance.now(); if (now - liveT < 120) { markCursor(); return; } liveT = now;
+    $('pp-tiles').innerHTML =
+      tile(T("Nyomaték"), fmt(st.T, 0), 'Nm', T("{0} kW", fmt(st.P, 0))) +
+      tile('MAP', fmt(st.MAP, 0), 'kPa', st.lobe ? 'VTEC' : '') +
+      tile(T("Lambda"), fmt(st.lam, 3), '', T("cél {0} · STFT {1}%", fmt(S.ecu.lamT, 2), sgn(S.ecu.stft * 100, 1)), Math.abs(st.lam / S.ecu.lamT - 1) > 0.05 ? 'state-bad' : '') +
+      tile(T("Gyújtás"), fmt(st.adv, 1), '°', r ? T("MBT {0}° · határ {1}°", fmt(r.mbt, 0), fmt(r.kl, 0)) : '') +
+      tile(T("Kopogás-visszavétel"), fmt(S.kn.meanRetard(), 1), '°', '', S.kn.meanRetard() > 0.5 ? 'state-bad' : 'state-good') +
+      tile(T("Kipufogógáz"), r ? fmt(r.egt, 0) : '–', '°C', r && r.egt > 950 ? T("túl forró") : '', r && r.egt > 950 ? 'state-bad' : '');
+    $('pp-rpmv').innerHTML = `${$('pp-rpm').value} <small>1/min</small>`;
+    $('pp-pedv').innerHTML = `${$('pp-ped').value} <small>%</small>`;
+    markCursor();
+  }
+  function markCursor() {
+    const st = S.sim.st, tb = S.tb;
+    let ri = 0, mi = 0;
+    tb.rax.forEach((N, i) => { if (Math.abs(N - st.N) < Math.abs(tb.rax[ri] - st.N)) ri = i; });
+    tb.max.forEach((M, i) => { if (Math.abs(M - st.mapSens) < Math.abs(tb.max[mi] - st.mapSens)) mi = i; });
+    const key = mi + ',' + ri; if (key === S.cur) return; S.cur = key;
+    document.querySelectorAll('#pp-grid td.cur').forEach(td => td.classList.remove('cur'));
+    const td = document.querySelector(`#pp-grid td[data-m="${mi}"][data-r="${ri}"]`); if (td) td.classList.add('cur');
+  }
+
+  // ---- táblaszerkesztő / table editor
+  function renderTabs() {
+    $('pp-tabs').innerHTML = tabs().map(k => `<button class="btn" data-tab="${k}" aria-pressed="${k === S.tab}">${meta(k).lab}</button>`).join('');
+    $('pp-tabs').querySelectorAll('button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderTabs(); renderGrid(); });
+  }
+  const inSel = (mi, ri) => { const { a, b } = S.sel; return mi >= Math.min(a[0], b[0]) && mi <= Math.max(a[0], b[0]) && ri >= Math.min(a[1], b[1]) && ri <= Math.max(a[1], b[1]); };
+  function overlayFor(k) {
+    // a logelemzés javaslatai a VE-fülön, kopogás a gyújtás-fülön / suggestions on VE tabs, knock on spark tabs
+    const src = S.csv && S.csv.res ? { res: S.csv.res } : S.lap;
+    if (!S.overlay || !src) return null;
+    if (k === 've') return { kind: 'corr', res: src.res };
+    if (k === 've1' && src.res1) return { kind: 'corr', res: src.res1 };
+    if ((k === 'ign' || k === 'ign1') && S.lap && S.lap.knock) return { kind: 'knock', k: S.lap.knock };
+    return null;
+  }
+  function renderGrid() {
+    const k = S.tab, m = meta(k), t = S.tb[k], tb = S.tb, ov = overlayFor(k);
+    let h = `<thead><tr><th class="ax">kPa</th>${tb.rax.map(N => `<th>${N}</th>`).join('')}</tr></thead><tbody>`;
+    for (let mi = tb.max.length - 1; mi >= 0; mi--) {
+      h += `<tr><th class="ax">${tb.max[mi]}</th>`;
+      tb.rax.forEach((N, ri) => {
+        const v = t[mi][ri], f = clamp((v - m.lo) / Math.max(1e-6, m.hi - m.lo), 0, 1);
+        let bg = rgba(C.afr, 0.08 + 0.3 * f), txt = fmt(v * m.scale, m.dec), title = `${N}/min, ${tb.max[mi]} kPa`;
+        if (ov && ov.kind === 'corr') {
+          const c = ov.res.cells[mi][ri];
+          if (c.corr != null && c.w >= 2) { const x = (c.corr - 1) * 100; bg = rgba(x > 0 ? C.ign : C.afr, 0.12 + 0.55 * Math.min(1, Math.abs(x) / 12)); txt = sgn(x, Math.abs(x) < 10 ? 1 : 0); title += ' · ' + T("javaslat {0}%", sgn(x, 1)); }
+        }
+        let cls = inSel(mi, ri) ? 'sel' : '';
+        if (ov && ov.kind === 'knock' && ov.k[mi][ri] > 0) { cls += ' knock'; title += ' · ' + T("kopogás a naplóban"); }
+        h += `<td class="${cls}" data-m="${mi}" data-r="${ri}" style="background:${bg}" title="${title}">${txt}</td>`;
+      });
+      h += '</tr>';
+    }
+    $('pp-grid').innerHTML = h + '</tbody>'; S.cur = null;
+    const sel = selCells(), v0 = S.tb[k][sel[0][0]][sel[0][1]];
+    $('pp-step').textContent = T("lépés {0} {1} · {2} cella kijelölve", fmt(m.step * m.scale, m.dec || (m.step < 1 ? 1 : 0)), m.unit, sel.length);
+    $('pp-legend').innerHTML = ov && ov.kind === 'corr'
+      ? T("<span><i style=\"background:var(--ign)\"></i>javaslat: több VE kell</span><span><i style=\"background:var(--afr)\"></i>kevesebb VE kell</span><span>a cellában a javasolt változás %-ban; a „Javaslat beírása” gomb írja be</span>")
+      : ov && ov.kind === 'knock' ? T("<span style=\"color:var(--bad)\">piros keret: a naplóban kopogás-visszavétel volt ebben a cellában</span>")
+        : T("<span>Kattints vagy húzz a kijelöléshez · +/− lépés · szám és Beállít · a kurzor az élő fékpad munkapontja</span>");
+    if (document.activeElement !== $('pp-val')) $('pp-val').placeholder = fmt(v0 * m.scale, m.dec);
+  }
+  function selCells() { const { a, b } = S.sel, o = []; for (let mi = Math.min(a[0], b[0]); mi <= Math.max(a[0], b[0]); mi++) for (let ri = Math.min(a[1], b[1]); ri <= Math.max(a[1], b[1]); ri++) o.push([mi, ri]); return o; }
+  function edit(fn) {
+    const k = S.tab, m = meta(k), t = S.tb[k];
+    S.undo.push({ k, t: cloneT(t) }); if (S.undo.length > 60) S.undo.shift();
+    const snap = cloneT(t);
+    for (const [mi, ri] of selCells()) t[mi][ri] = clamp(fn(t[mi][ri], mi, ri, snap), m.lo, m.hi);
+    save(); renderGrid();
+  }
+  const bump = dir => { const m = meta(S.tab); edit(v => +(v + dir * m.step).toFixed(4)); };
+  function smooth() {
+    edit((v, mi, ri, s) => { let sum = 0, n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const x = mi + a, y = ri + b; if (s[x] && s[x][y] != null) { const w = a || b ? 1 : 2; sum += s[x][y] * w; n += w; } } return sum / n; });
+  }
+  function bindGrid() {
+    let drag = false;
+    $('pp-grid').addEventListener('mousedown', e => { const td = e.target.closest('td[data-m]'); if (!td) return; const c = [+td.dataset.m, +td.dataset.r]; S.sel = e.shiftKey ? { a: S.sel.a, b: c } : { a: c, b: c }; drag = true; renderGrid(); e.preventDefault(); $('pp-gridwrap').focus({ preventScroll: true }); });
+    $('pp-grid').addEventListener('mouseover', e => { if (!drag) return; const td = e.target.closest('td[data-m]'); if (!td) return; S.sel.b = [+td.dataset.m, +td.dataset.r]; renderGrid(); });
+    window.addEventListener('mouseup', () => { drag = false; });
+    $('pp-grid').addEventListener('touchstart', e => { const td = e.target.closest('td[data-m]'); if (!td) return; const c = [+td.dataset.m, +td.dataset.r]; S.sel = { a: c, b: c }; renderGrid(); }, { passive: true });
+    $('pp-gridwrap').addEventListener('keydown', e => {
+      if (e.key === '+' || e.key === '=') { bump(e.shiftKey ? 5 : 1); e.preventDefault(); }
+      else if (e.key === '-' || e.key === '_') { bump(e.shiftKey ? -5 : -1); e.preventDefault(); }
+      else if ((e.metaKey || e.ctrlKey) && e.key === 'z') { undo(); e.preventDefault(); }
+      else if (e.key.startsWith('Arrow')) {
+        const d = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+        const c = [clamp(S.sel.b[0] + d[0], 0, S.tb.max.length - 1), clamp(S.sel.b[1] + d[1], 0, S.tb.rax.length - 1)];
+        S.sel = e.shiftKey ? { a: S.sel.a, b: c } : { a: c, b: c }; renderGrid(); e.preventDefault();
+      }
+    });
+  }
+  function undo() { const u = S.undo.pop(); if (!u) return; S.tb[u.k] = u.t; if (u.k !== S.tab) { S.tab = u.k; renderTabs(); } save(); renderGrid(); }
+  function setVal() {
+    const m = meta(S.tab), v = parseFloat(String($('pp-val').value).replace(',', '.'));
+    if (isNaN(v)) return; edit(() => v / m.scale); $('pp-val').value = '';
+  }
+
+  // ---- vezetési kör és logelemzés / drive lap and log analysis
+  function driveLap() {
+    const B = S.B[S.id], kn = EngineKnock.makeKnock(B.eng, { seed: 3 + S.laps.length });
+    const ecu = EngineKnock.withKnock(EngineEcu.sdEcu(B.eng, S.tb, { dfco: true, cl: { learn: 0 } }), kn);
+    const log = LogGen.generate({
+      eng: B.eng, ecu, cycle: 'mixed', seed: 40 + S.laps.length,
+      onStep: st => { if (st.r) kn.update(st, 0.004, st.advBase, st.r.kl); st.knockRet = kn.meanRetard(); },
+    });
+    const X = log.idx, two = !!S.tb.ve1;
+    const res = LogAnalyze.analyze(log, S.tb, { delay: 0.15, filter: two ? r => r[X.cam_lobe] === 0 : null });
+    const res1 = two ? LogAnalyze.analyze(log, S.tb, { delay: 0.15, filter: r => r[X.cam_lobe] === 1 }) : null;
+    // kopogástérkép: hány sorban nőtt a visszavétel az adott cellában / knock map: rows where retard grew
+    const knock = S.tb.max.map(() => S.tb.rax.map(() => 0));
+    let prev = 0, kRows = 0, maxRet = 0;
+    for (const r of log.rows) {
+      const ret = r[X.knock_ret]; maxRet = Math.max(maxRet, ret);
+      if (ret > prev + 0.2) {
+        kRows++;
+        let ri = 0, mi = 0;
+        S.tb.rax.forEach((N, i) => { if (Math.abs(N - r[X.rpm]) < Math.abs(S.tb.rax[ri] - r[X.rpm])) ri = i; });
+        S.tb.max.forEach((M, i) => { if (Math.abs(M - r[X.map_kpa]) < Math.abs(S.tb.max[mi] - r[X.map_kpa])) mi = i; });
+        knock[mi][ri]++;
+      }
+      prev = ret;
+    }
+    // teljesítmény: a teljes gázos húzás legnagyobb gyorsulása helyett a kör ideje / lap time as an overall measure
+    S.lap = { log, res, res1, knock, kRows, maxRet, dur: log.duration };
+    S.laps.push({ rms: res.rms, rms1: res1 ? res1.rms : null, k: kRows });
+    S.csv = null; S.overlay = true; press($('pp-ov'), true);
+    renderLap(); renderGrid();
+  }
+  function applyLap() {
+    const src = S.csv && S.csv.res ? { res: S.csv.res } : S.lap;
+    if (!src) return;
+    S.undo.push({ k: 've', t: cloneT(S.tb.ve) });
+    S.tb.ve = LogAnalyze.applyCorrections(S.tb.ve, src.res, 2);
+    if (src.res1 && S.tb.ve1) S.tb.ve1 = LogAnalyze.applyCorrections(S.tb.ve1, src.res1, 2);
+    S.lap = null; S.csv = null; save(); renderLap(); renderGrid();
+  }
+  function renderLap() {
+    const C2 = S.csv && S.csv.res ? S.csv : null;
+    if (C2) {
+      $('pp-ltiles').innerHTML = tile(T("Saját napló"), C2.rows.length, T("sor"), C2.name) +
+        tile(T("Keverékhiba"), fmt(C2.res.rms * 100, 1), '%', T("a szűrt sorokon"), C2.res.rms < 0.02 ? 'state-good' : C2.res.rms > 0.05 ? 'state-bad' : '') +
+        tile(T("Felhasznált sorok"), C2.res.used, '') + tile(T("Javaslatok"), C2.res.cells.flat().filter(c => c.w >= 2).length, T("cella"), T("a VE-fülön látszanak"));
+      $('pp-apply').disabled = false; $('pp-dl').disabled = true; return;
+    }
+    const L = S.lap, last = S.laps[S.laps.length - 1];
+    const kCells = L ? L.knock.flat().filter(x => x > 0).length : null;
+    $('pp-ltiles').innerHTML =
+      tile(T("Körök"), S.laps.length, '', L ? T("{0} s, {1} sor", fmt(L.dur, 0), L.log.rows.length) : T("még nem vezettél")) +
+      tile(T("Keverékhiba"), L ? fmt(L.res.rms * 100, 1) : '–', '%', L && L.res1 ? T("nagy bütyök: {0}%", fmt(L.res1.rms * 100, 1)) : T("a szűrt sorokon"), L ? (L.res.rms < 0.02 ? 'state-good' : L.res.rms > 0.05 ? 'state-bad' : '') : '') +
+      tile(T("Kopogás"), L ? L.kRows : '–', T("esemény"), L ? T("{0} cellában, legnagyobb visszavétel {1}°", kCells, fmt(L.maxRet, 1)) : '', L ? (L.kRows < 20 ? 'state-good' : L.kRows > 80 ? 'state-bad' : '') : '') +
+      tile(T("Javaslatok"), L ? L.res.cells.flat().filter(c => c.w >= 2).length : '–', T("cella"), T("a VE-fülön látszanak"));
+    $('pp-hist').textContent = S.laps.length ? T("Körönként: {0}", S.laps.map((l, i) => T("{0}. kör: {1}% keverékhiba, {2} kopogás", i + 1, fmt(l.rms * 100, 1), l.k)).join(' → ')) : T("Egy kör kb. 4 perc szimulált vezetés: városi forgalom, országút, emelkedők, egy teljes gázos húzás.");
+    $('pp-apply').disabled = !(S.lap || (S.csv && S.csv.res));
+    $('pp-dl').disabled = !S.lap;
+  }
+
+  // ---- saját CSV / own CSV
+  const GUESS = {
+    time_s: /^(time|t|sec|seconds|time_s|timestamp|ido)\b/i, rpm: /rpm|engine.?speed|n_?mot|fordulat/i, map_kpa: /map|manifold|kpa|szivo/i,
+    lambda: /^(lambda|afr|o2|wb|wideband|lam)/i, lambda_target: /target|cmd|desired|cel/i, stft: /stft|short/i, ltft: /ltft|long/i, tps: /tps|throttle|pedal|szelep/i,
+  };
+  const FIELDS = [['time_s', T("Idő")], ['rpm', T("Fordulat")], ['map_kpa', T("MAP (kPa)")], ['lambda', T("Lambda vagy AFR")], ['lambda_target', T("Cél-lambda vagy cél-AFR (ha nincs: 1,00)")], ['stft', T("STFT % (nem kötelező)")], ['ltft', T("LTFT % (nem kötelező)")], ['tps', T("Fojtószelep vagy pedál % (nem kötelező)")]];
+  function renderCsvMap() {
+    const c = S.csv;
+    if (!c) { $('pp-map').innerHTML = ''; return; }
+    const opts = sel => `<option value="-1">${T("— nincs —")}</option>` + c.head.map((h, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${h}</option>`).join('');
+    $('pp-map').innerHTML = `<div class="ctls">${FIELDS.map(([k, lab]) => `<div class="ctl"><label class="lab" for="pp-m-${k}">${lab}</label><select id="pp-m-${k}">${opts(c.map[k])}</select></div>`).join('')}</div>
+      <div class="bar"><button class="btn primary" id="pp-csvgo">${T("Elemzés a(z) {0} tábláival", NAMES[S.id])}</button><span class="note">${T("{0} sor, {1} oszlop. A fájl nem hagyja el a böngésződet.", c.rows.length, c.head.length)}</span></div>`;
+    for (const [k] of FIELDS) $('pp-m-' + k).onchange = e => { c.map[k] = +e.target.value; };
+    $('pp-csvgo').onclick = analyzeCsv;
+  }
+  function loadCsv(file) {
+    const rd = new FileReader();
+    rd.onload = () => {
+      const p = LogAnalyze.parseCSV(String(rd.result));
+      const map = {}; for (const [k] of FIELDS) { const i = p.head.findIndex(h => GUESS[k].test(h.trim())); map[k] = i; }
+      if (map.lambda_target === map.lambda) map.lambda_target = -1;
+      S.csv = { name: file.name, head: p.head, rows: p.rows, map, res: null };
+      renderCsvMap(); renderLap();
+    };
+    rd.readAsText(file);
+  }
+  function analyzeCsv() {
+    const c = S.csv, m = c.map, med = col => { const v = c.rows.map(r => r[col]).filter(x => isFinite(x)).sort((a, b) => a - b); return v[v.length >> 1]; };
+    if (m.time_s < 0 || m.rpm < 0 || m.map_kpa < 0 || m.lambda < 0) { $('pp-csvmsg').textContent = T("Az idő, a fordulat, a MAP és a lambda oszlop kötelező."); return; }
+    const afr = med(m.lambda) > 5, dts = c.rows.slice(1, 50).map((r, i) => r[m.time_s] - c.rows[i][m.time_s]).sort((a, b) => a - b), ms = dts[dts.length >> 1] > 2;
+    const rows = c.rows.map(r => {
+      const lam = afr ? r[m.lambda] / 14.7 : r[m.lambda];
+      const tg = m.lambda_target >= 0 ? (med(m.lambda_target) > 5 ? r[m.lambda_target] / 14.7 : r[m.lambda_target]) : 1;
+      return [ms ? r[m.time_s] / 1000 : r[m.time_s], r[m.rpm], r[m.map_kpa], lam, tg, m.stft >= 0 ? r[m.stft] : 0, m.ltft >= 0 ? r[m.ltft] : 0, m.tps >= 0 ? r[m.tps] : 50];
+    }).filter(r => r.every(x => isFinite(x)));
+    const log = { rows, idx: { time_s: 0, rpm: 1, map_kpa: 2, lambda: 3, lambda_target: 4, stft_pct: 5, ltft_pct: 6, tps_pct: 7 } };
+    // fojtószelep-oszlop nélkül a gázelvételt csak a nagyon szegény lambdáról ismerjük fel / without a throttle column, overrun is recognised by very lean lambda
+    c.res = LogAnalyze.analyze(log, S.tb, { delay: 0.15, ectMin: -99, decel: m.tps >= 0, maxLam: 1.3 });
+    $('pp-csvmsg').textContent = T("{0} sorból {1} használható. {2}{3}A javaslatok a VE-fülön látszanak.", rows.length, c.res.used, afr ? T("A lambda oszlop AFR-nek tűnt, átszámoltam. ") : '', ms ? T("Az idő ezredmásodpercnek tűnt. ") : '');
+    S.lap = null; S.overlay = true; press($('pp-ov'), true); S.tab = 've'; renderTabs(); renderGrid(); renderLap();
+  }
+
+  const loop = liveLoop('fejezet-17', step);
+  INIT['fejezet-17'] = () => {
+    for (const e of ProMaps.PRO_ENGINES) $('pp-e-' + e).onclick = () => useEngine(e);
+    $('pp-reset').onclick = () => { useEngine(S.id, true); save(); };
+    $('pp-minus').onclick = () => bump(-1); $('pp-plus').onclick = () => bump(1);
+    $('pp-set').onclick = setVal; $('pp-val').onkeydown = e => { if (e.key === 'Enter') setVal(); };
+    $('pp-smooth').onclick = smooth; $('pp-undo').onclick = undo;
+    $('pp-vtec').oninput = e => { S.tb.vtec.on = +e.target.value; S.tb.vtec.off = S.tb.vtec.on - 200; $('pp-vtecv').innerHTML = `${S.tb.vtec.on} <small>1/min</small>`; save(); };
+    $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
+    $('pp-ov').onclick = () => { S.overlay = !S.overlay; press($('pp-ov'), S.overlay); renderGrid(); };
+    $('pp-dl').onclick = () => { if (!S.lap) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.lap.log.toCSV()], { type: 'text/csv' })); a.download = T("hangolopad-{0}-{1}-kor.csv", S.id, S.laps.length); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $('pp-file').onchange = e => { const f = e.target.files[0]; if (f) loadCsv(f); };
+    $('pp-rpm').oninput = () => renderLive(); $('pp-ped').oninput = () => renderLive();
+    bindGrid();
+    useEngine('k20');
+    $('pp-vtecv').innerHTML = `${S.tb.vtec ? S.tb.vtec.on : ''} <small>1/min</small>`;
+  };
+  DEMO_ACT['fejezet-17'] = () => {
+    $('pp-ped').value = 100; $('pp-rpm').value = 2500; driveLap();
+    // ?demo=csv: a kör naplóját a CSV-betöltőn át visszatölti és elemzi / round-trips the lap log through the CSV loader
+    if (/demo=csv/.test(location.search)) { const csv = S.lap.log.toCSV().replace(/,/g, ';'); loadCsv(new File([csv], 'proba.csv')); setTimeout(analyzeCsv, 300); }
+  };
+  DRAW['fejezet-17'] = () => { if (S.tb) { renderGrid(); renderLap(); } loop.start(); };
+});
