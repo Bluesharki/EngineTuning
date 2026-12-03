@@ -1077,5 +1077,12 @@ window.I18N={
  "Vizsganap": "Exam day",
  "{0} oktános benzin": "{0} octane fuel",
  "{0} / {1} pont": "{0} / {1} points",
- "Teljes gázos keverék: {0} AFR": "Full-throttle mixture: {0} AFR"
+ "Teljes gázos keverék: {0} AFR": "Full-throttle mixture: {0} AFR",
+ "Kopogáshallgató ({0} kHz) · ECU-jelzés az utolsó 5 s-ban: {1}": "Knock listener ({0} kHz) · ECU flags in the last 5 s: {1}",
+ "{0}/min, {1} kPa: {2} rögzített pont. Emeld a kurzor cellájában a gyújtást egy lépéssel, várj 2–3 másodpercet, amíg a nyomaték beáll, és rögzíts új pontot. Ahol a nyomaték már nem nő, ott az MBT; ha kopogásjelzés jön, attól vegyél vissza 2–3°-ot. A fékpad zajos: egy-két Nm még nem különbség.": "{0} rpm, {1} kPa: {2} recorded points. Raise the spark one step in the cursor cell, wait 2–3 seconds for torque to settle, and record a new point. Where torque stops rising is MBT; if knock is flagged, take 2–3° off that. The dyno is noisy: a newton-metre or two is not a difference yet.",
+ "Kopogásjelzés vagy visszavétel itt: {0}. A pont a tényleges, visszavett gyújtásnál van.": "Knock flag or retard at: {0}. The point sits at the actual, retarded spark.",
+ "Söprési pont rögzítése": "Record sweep point",
+ "Automatikus gyújtássöprés": "Automatic spark sweep",
+ "Kézi gyújtássöprés, ahogy a műhelyben: a fékpad tartja a fordulatot, te a kurzor cellájában lépteted a gyújtást, és pontonként rögzíted a nyomatékot.": "Manual spark sweep, as in a workshop: the dyno holds the rpm, you step the spark in the cursor cell and record torque point by point.",
+ "Automatikus söprés, ahogy a gyári kalibrációs motorfékpadokon. A hangolóműhelyekben ezt kézzel csinálják: kapcsold be a műhely módot.": "Automatic sweep, as on OEM calibration engine dynos. Tuning shops do this by hand: switch on workshop mode."
 };

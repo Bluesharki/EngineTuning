@@ -9,7 +9,7 @@
   const S = {
     id: 'k20', B: {}, tb: null, tab: 've', sel: { a: [0, 0], b: [0, 0] }, undo: [],
     sim: null, kn: null, ecu: null, lap: null, csv: null, overlay: true, laps: [], won: {}, lastLap: {}, parts: {},
-    shop: false, meter: null, runs: [], sw: null, mseed: 1, exam: {},
+    shop: false, meter: null, runs: [], sw: null, mseed: 1, exam: {}, buf: [],
   };
   // motorpéldányok: gyári (az alaptérképhez) és a választott alkatrészekkel / stock build for the base map, current build with parts
   function stockB(id) { const k = id + '|stock'; return S.B[k] || (S.B[k] = ProMaps.build(SPECS, id, 1)); }
@@ -76,7 +76,7 @@
   // A valódi kopogás az égéstér rezonanciáján cseng: f ≈ 1,84·c / (π·furat), c ≈ 950 m/s a forró gázban.
   // A szenzor téves jelzései (szelepzaj) nem szólnak: amit hallasz, az a valódi kopogás.
   // Real knock rings at the chamber's first mode; false detections are silent.
-  const EAR = { ctx: null, on: false, hum: null, humG: null, noiseG: null, bp: null, lastEv: -1, lastStep: 0, heard: [], flagged: [] };
+  const EAR = { flash: 0, ctx: null, on: false, hum: null, humG: null, noiseG: null, bp: null, lastEv: -1, lastStep: 0, heard: [], flagged: [] };
   const knockHz = () => 1.841 * 950 / (Math.PI * curB().spec.bore / 1000);
   function earOn(on) {
     EAR.on = on; press($('pp-ear'), on);
@@ -116,6 +116,7 @@
     for (const e of S.kn.events) if (e[0] > EAR.lastEv) {
       if (e[3]) EAR.heard.push(e[0]);
       if (e[4]) EAR.flagged.push(e[0]);
+      if (EAR.on && e[3]) EAR.flash = performance.now();
       if (EAR.on && EAR.ctx && e[3] && e[0] - EAR.lastEv < 0.2) ping(Math.min(0.5, 0.08 + 0.06 * e[2]), Math.random() * 0.03);
     }
     EAR.lastEv = st.t;
@@ -129,7 +130,9 @@
   }
   function renderEar() {
     if (!EAR.on) return;
-    $('pp-earn').textContent = T("Kopogáshallgató ({0} kHz) · utolsó 5 s: hallható kopogás {1}, ECU-jelzés {2}", fmt(knockHz() / 1000, 1), EAR.heard.length, EAR.flagged.length);
+    $('pp-earn').innerHTML = S.shop
+      ? `<span class="earl${performance.now() - EAR.flash < 160 ? ' on' : ''}"></span>` + T("Kopogáshallgató ({0} kHz) · ECU-jelzés az utolsó 5 s-ban: {1}", fmt(knockHz() / 1000, 1), EAR.flagged.length)
+      : T("Kopogáshallgató ({0} kHz) · utolsó 5 s: hallható kopogás {1}, ECU-jelzés {2}", fmt(knockHz() / 1000, 1), EAR.heard.length, EAR.flagged.length);
   }
 
   // ---- fékpados mérések / dyno measurements
@@ -140,7 +143,21 @@
     if (S.runs.length > 5) S.runs.shift();
     renderRuns();
   }
+  // Műhely mód: kézi söprés. A hangoló a kurzor cellájában lépteti a gyújtást, megvárja, amíg a nyomaték beáll, és rögzíti a pontot.
+  // Workshop mode: manual sweep. Step the spark in the cursor cell, let torque settle, record the point.
+  function recordPoint() {
+    const st = S.sim.st, b = S.buf; if (b.length < 5) return;
+    const T0 = b.reduce((a, r) => a + r[1], 0) / b.length, adv = b.reduce((a, r) => a + r[2], 0) / b.length;
+    const det = S.kn.events.filter(e => e[4] && e[0] > st.t - 1).length;
+    const N = st.N, M = st.mapSens, w = S.sw;
+    if (!w || !w.manual || Math.abs(w.N - N) > 150 || Math.abs(w.map - M) > 4) S.sw = { manual: true, N: Math.round(N / 50) * 50, map: M, pedal: st.pedal, pts: [] };
+    const ret = S.kn.meanRetard();
+    S.sw.pts.push({ adv, T: T0, det, ret, knock: det >= 2 || ret > 0.5 });
+    S.sw.pts.sort((a, b) => a.adv - b.adv);
+    renderSweep();
+  }
   function sparkSweep() {
+    if (S.shop) return recordPoint();
     const B = curB(), N = +$('pp-rpm').value, pedal = +$('pp-ped').value / 100;
     const pts = EngineDyno.sweep(B, S.tb, { N, pedal, from: -4, to: 12, noisy: S.shop, seed: S.mseed++ });
     S.sw = { N, pedal, pts, map: pts[0].map };
@@ -185,6 +202,7 @@
   function renderSweep() {
     const cv = $('pp-swcv'), w = S.sw;
     $('pp-swwrap').hidden = !w; if (!w) return;
+    if (w.manual) return renderManual();
     const ts = w.pts.map(p => p.T), a0 = w.pts[0].adv, a1 = w.pts[w.pts.length - 1].adv;
     const kn = w.pts.filter(p => p.knock);
     tchart(cv, {
@@ -198,12 +216,24 @@
     if (!S.shop && last.mbt != null) txt += ' ' + T("Súgó: MBT {0}°, kopogási határ {1}°.", fmt(last.mbt, 1), fmt(last.kl, 1));
     $('pp-swnote').textContent = txt;
   }
+  function renderManual() {
+    const w = S.sw, ts = w.pts.map(p => p.T), kn = w.pts.filter(p => p.knock);
+    const a0 = Math.min(...w.pts.map(p => p.adv)), a1 = Math.max(...w.pts.map(p => p.adv));
+    tchart($('pp-swcv'), {
+      t0: Math.floor(Math.min(a0, (a0 + a1) / 2 - 3)) - 1, t1: Math.ceil(Math.max(a1, (a0 + a1) / 2 + 3)) + 1, xunit: '°',
+      lanes: [{ label: T("Nyomaték, Nm · gyújtás, fok"), h: 1, y0: Math.floor(Math.min(...ts) * 0.98), y1: Math.ceil(Math.max(...ts) * 1.01) + 1, series: [{ pts: w.pts.map(p => [p.adv, p.T]), color: C.ign, marks: true }], dots: kn.map(p => ({ t: p.adv, v: p.T, color: C.bad })) }],
+    });
+    $('pp-swnote').textContent = T("{0}/min, {1} kPa: {2} rögzített pont. Emeld a kurzor cellájában a gyújtást egy lépéssel, várj 2–3 másodpercet, amíg a nyomaték beáll, és rögzíts új pontot. Ahol a nyomaték már nem nő, ott az MBT; ha kopogásjelzés jön, attól vegyél vissza 2–3°-ot. A fékpad zajos: egy-két Nm még nem különbség.", w.N, fmt(w.map, 0), w.pts.length) +
+      (kn.length ? ' ' + T("Kopogásjelzés vagy visszavétel itt: {0}. A pont a tényleges, visszavett gyújtásnál van.", kn.map(p => fmt(p.adv, 1) + '°').join(' · ')) : '');
+  }
   function step(dt) {
     if (!S.sim) return;
     const st = S.sim.st, n = Math.max(1, Math.round(dt / 0.002));
     st.pedal = +$('pp-ped').value / 100; st.Ntarget = +$('pp-rpm').value;
     for (let i = 0; i < n; i++) { S.sim.step(0.002); if (st.r) S.kn.update(st, 0.002, st.advBase, st.r.kl); }
     S.meter.step(st, n * 0.002);
+    // a tényleges gyújtás, ahogy az ECU naplózza / actual spark as logged
+    S.buf.push([st.t, S.meter.T, st.adv]); while (S.buf.length && S.buf[0][0] < st.t - 1) S.buf.shift();
     ear();
     renderLive();
   }
@@ -213,6 +243,9 @@
     $('pp-shopn').textContent = S.shop ? T("Műhely mód: csak azt látod, amit egy valódi hangolószoftver és fékpad mutat.") : T("Tanuló mód: a szimulátor súg (MBT, kopogási határ, elérhető nyomaték).");
     try { const all = loadSaved(); all._shop = S.shop; localStorage.setItem(LS, JSON.stringify(all)); } catch (e) { }
     S.meter = EngineDyno.makeMeter(S.mseed++, S.shop);
+    $('pp-sweep').textContent = S.shop ? T("Söprési pont rögzítése") : T("Automatikus gyújtássöprés");
+    $('pp-sweepn').textContent = S.shop ? T("Kézi gyújtássöprés, ahogy a műhelyben: a fékpad tartja a fordulatot, te a kurzor cellájában lépteted a gyújtást, és pontonként rögzíted a nyomatékot.") : T("Automatikus söprés, ahogy a gyári kalibrációs motorfékpadokon. A hangolóműhelyekben ezt kézzel csinálják: kapcsold be a műhely módot.");
+    S.sw = null; renderSweep();
     liveT = 0; renderLive(); renderGoals(); renderRuns();
   }
   let liveT = 0;
@@ -426,7 +459,7 @@
     cruise: g => T("most: {0}%", sgn((g.val - 1) * 100, 1)),
     vtec: g => T("most: {0}/min", g.val),
   };
-  const SHOP_HIDDEN = ['wot', 'cruise', 'vtec'];
+  const SHOP_HIDDEN = ['knock', 'wot', 'cruise', 'vtec'];
   let goalT = 0;
   function renderGoalsSoon() { clearTimeout(goalT); goalT = setTimeout(renderGoals, 250); }
   function renderGoals() {
@@ -464,6 +497,7 @@
       // a vizsga felfedi a rejtett feladatokat is / the exam also reveals the hidden tasks
       const won = S.won[S.id] = S.won[S.id] || {};
       for (const g of ProMaps.goals(B, S.tb, null)) if (g.ok && SHOP_HIDDEN.includes(g.id)) won[g.id] = true;
+      const ki = h.items.find(i => i.id === 'knock'); if (ki && ki.pts >= 0.95 * ki.max) won.knock = true;
       const cls = h.score >= 75 ? 'state-good' : h.score < 50 ? 'state-bad' : '';
       $('pp-examr').innerHTML = `<div class="tiles">${tile(T("Pontszám"), h.score, T("/ 100"), grade(h.score), cls)}${tile(T("Legjobb"), best, T("/ 100"), NAMES[S.id])}${tile(T("Vizsganap"), fmt(h.hot.iat, 0), '°C', T("{0} oktános benzin", h.hot.oct))}</div>
         <ul class="goals" style="margin-top:14px">${h.items.map(i => { const f = i.pts / i.max; return `<li class="${f >= 0.95 ? 'done' : ''}"><span class="ck">${f >= 0.95 ? '✓' : ''}</span><span class="t">${EXAM_TXT[i.id](i)}<small>${T("{0} / {1} pont", Math.round(i.pts), i.max)}</small></span></li>`; }).join('')}</ul>`;
@@ -529,7 +563,7 @@
     $('pp-drive').onclick = driveLap; $('pp-apply').onclick = applyLap;
     $('pp-inj').oninput = e => { S.tb.injEcu = +e.target.value / 100; $('pp-injv').innerHTML = `${e.target.value} <small>%</small>`; save(); };
     $('pp-ov').onclick = () => { S.overlay = !S.overlay; press($('pp-ov'), S.overlay); renderGrid(); };
-    $('pp-dl').onclick = () => { if (!S.lap) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.lap.log.toCSV()], { type: 'text/csv' })); a.download = T("hangolopad-{0}-{1}-merout.csv", S.id, S.laps.length); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $('pp-dl').onclick = () => { if (!S.lap) return; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.lap.log.toCSV(S.shop ? ['lambda_true', 'knock_count', 'maf_gs'] : undefined)], { type: 'text/csv' })); a.download = T("hangolopad-{0}-{1}-merout.csv", S.id, S.laps.length); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
     $('pp-file').onchange = e => { const f = e.target.files[0]; if (f) loadCsv(f); };
     $('pp-rpm').oninput = () => renderLive(); $('pp-ped').oninput = () => renderLive();
     bindGrid();
@@ -544,6 +578,12 @@
     if (/demo=build/.test(location.search)) { S.parts[S.id] = { cam: 'race', intake: 'short', exhaust: 'header', cr: 'high', inj: 'big', fuel: '98' }; rebuild(); }
     driveLap();
     if (/demo=[^&]*exam/.test(location.search)) exam();
+    if (/demo=[^&]*msweep/.test(location.search)) {
+      $('pp-ped').value = 100; $('pp-rpm').value = 3000; S.tab = 'ign'; renderTabs();
+      for (let i = 0; i < 60; i++) step(1 / 30);
+      markCursor(); const [mi, ri] = S.cur.split(',').map(Number); S.sel = { a: [mi - 1, ri], b: [mi, ri] }; edit(() => 12);
+      for (let k = 0; k < 7; k++) { for (let i = 0; i < 80; i++) step(1 / 30); recordPoint(); bump(2); }
+    }
     if (/demo=[^&]*dyno/.test(location.search)) { dynoRun(); S.tb.ign = S.tb.ign.map(r => r.map(v => v - 3)); dynoRun(); $('pp-ped').value = 60; $('pp-rpm').value = 3000; sparkSweep(); }
     // ?demo=csv: a kör naplóját a CSV-betöltőn át visszatölti és elemzi / round-trips the lap log through the CSV loader
     if (/demo=csv/.test(location.search)) { const csv = S.lap.log.toCSV().replace(/,/g, ';'); loadCsv(new File([csv], 'proba.csv')); setTimeout(analyzeCsv, 300); }

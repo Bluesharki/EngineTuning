@@ -826,11 +826,24 @@
       <li><b>Mixture target:</b> on the Mixture tab, 12.6–13.0 AFR at full throttle (95–100 kPa), 14.7 at part load (chapter 4 of the basics).</li>
       <li><b>VE from driving:</b> drive a lap and apply the suggestions. After 2–3 laps the mixture error drops below 2% (chapter 4).</li>
       <li><b>Cam timing:</b> on the dyno, look for more torque at full throttle and better economy at part load (chapters 8 and 9 of the basics). On the K20, set VTEC where the curves cross (chapter 13): do one full-throttle run with an early and one with a late switchover, and see where the two curves cross.</li>
-      <li><b>Spark:</b> pull it back in knocking cells, and move towards MBT elsewhere. In the log, knocking cells get a red outline (chapter 6). You find MBT with a spark sweep: set the dyno to the cell and start the sweep. Where torque stops rising is MBT; if knock comes first, take 2–3° off that.</li>
+      <li><b>Spark:</b> pull it back in knocking cells, and move towards MBT elsewhere. In the log, knocking cells get a red outline (chapter 6). You find MBT with a spark sweep: set the dyno to the cell and add advance step by step. Where torque stops rising is MBT; if knock comes first, take 2–3° off that. In learning mode one button does the whole sweep; in workshop mode you record it point by point.</li>
       <li><b>Check:</b> drive another lap and read the log again. If you changed cam timing or spark, VE may have moved too.</li>
     </ol>
     <h2>Learning mode and workshop mode</h2>
-    <p>Real tuning software does not tell you where MBT is, where the knock limit is, or how much torque the engine could make. You see the tables, the sensor signals and the log. Good values have to be found by measuring. The <b>Workshop mode</b> button sets that up. Dyno torque is noisy and drifts slowly, so a 1% gain is not proof yet: measure it more than once. Lambda is the sensor signal, with its delay. MBT and the knock limit disappear. The full-throttle, cruise and VTEC tasks stop hinting too, because in a workshop there is nothing to compare them with.</p>
+    <p>Real tuning software does not tell you where MBT is, where the knock limit is, or how much torque the engine could make. You see the tables, the sensor signals, the ECU log and the dyno reading. Good values have to be found by measuring. The <b>Workshop mode</b> button sets that up:</p>
+    <ul>
+      <li>Dyno torque is noisy and drifts slowly. A 1% gain is not proof yet: measure it more than once.</li>
+      <li>Lambda is the sensor signal, with its delay. Instead of exhaust gas temperature you see coolant temperature, because there is no EGT sensor.</li>
+      <li>MBT, the knock limit and the achievable torque disappear. The knock listener does not count real knock, you only hear it (the indicator flashes); the ECU counts its own flags, mistakes included.</li>
+      <li>You do the spark sweep by hand, and the downloaded log only has channels a real ECU log would have.</li>
+      <li>The knock, full-throttle, cruise and VTEC tasks give no hints, because they compare against a professional map. The handover reveals them.</li>
+    </ul>
+    <h3>What do you measure with what?</h3>
+    <ul>
+      <li><b>Full-throttle run:</b> the top, full-throttle row of the tables. Torque, power, full-throttle knock, and where the VTEC curves cross (one run with an early and one with a late switchover).</li>
+      <li><b>Live dyno and manual sweep:</b> a single cell. The dyno holds the rpm, the pedal sets the load, and you tune spark and cam timing in that cell.</li>
+      <li><b>Test lap:</b> part load and transients. It gives the VE corrections and knock while driving. The exam scores mixture and knock from a test lap, so you need laps as well as runs.</li>
+    </ul>
     <p><b>Knock listener.</b> In the workshop, tuners listen to the engine through headphones. Knock is a metallic, high-pitched ring: the combustion chamber resonance, around 6–7 kHz depending on the bore. This button plays it on the live dyno. At high rpm the knock sensor can mistake valve noise for knock: the ECU then pulls timing although you hear nothing. If the ECU flags knock but it is quiet, it is a false detection; if it rings, it is real knock.</p>
     <p class="note">Tuning Bench Pro runs every engine on a speed density ECU, like a standalone ECU would. Tables are saved per engine in this browser.</p>
   </div>
@@ -860,7 +873,8 @@
 
   <div class="bench">
     <div class="bench-h"><h3>Dyno measurements</h3>
-      <div class="bar"><button class="btn primary" id="pp-run">Full-throttle run</button><button class="btn" id="pp-sweep">Spark sweep at the dyno point</button><button class="btn" id="pp-runclr">Clear runs</button></div></div>
+      <div class="bar"><button class="btn primary" id="pp-run">Full-throttle run</button><button class="btn" id="pp-sweep">Automatic spark sweep</button><button class="btn" id="pp-runclr">Clear runs</button></div></div>
+    <p class="note" id="pp-sweepn"></p>
     <canvas class="cv" id="pp-runcv" height="320" aria-label="Torque and power of full-throttle runs against rpm"></canvas>
     <div class="legend" id="pp-runleg"></div>
     <div id="pp-swwrap" hidden>

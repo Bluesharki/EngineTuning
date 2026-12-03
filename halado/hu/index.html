@@ -826,11 +826,24 @@
       <li><b>Keverékcél:</b> a Keverék fülön teljes gázon (95–100 kPa) 12,6–13,0 AFR, részterhelésen 14,7 (az alapok 4. fejezete).</li>
       <li><b>VE vezetésből:</b> tegyél egy mérőutat, és alkalmazd a javaslatokat. 2–3 mérőút után a keverékhiba 2% alá megy (4. fejezet).</li>
       <li><b>Vezérlés:</b> a fékpadon keresd a nagyobb nyomatékot teljes gázon, és a jobb fogyasztást részterhelésen (8. és 9. fejezet az alapokban). A K20-nál állítsd a VTEC-et a görbék metszéspontjához (13. fejezet): tegyél egy teljes gázos futást korai és egy késői átkapcsolással, és nézd meg, hol keresztezi egymást a két görbe.</li>
-      <li><b>Gyújtás:</b> a kopogásos cellákban vedd vissza, máshol közelíts az MBT-hez. A naplóban a kopogó cellák piros keretet kapnak (6. fejezet). Az MBT-t gyújtássöpréssel találod meg: állítsd a fékpadot a cellára, és indítsd a söprést. Ahol a nyomaték már nem nő, ott az MBT; ha előbb jön a kopogás, attól vegyél vissza 2–3°-ot.</li>
+      <li><b>Gyújtás:</b> a kopogásos cellákban vedd vissza, máshol közelíts az MBT-hez. A naplóban a kopogó cellák piros keretet kapnak (6. fejezet). Az MBT-t gyújtássöpréssel találod meg: állítsd a fékpadot a cellára, és lépésenként adj előgyújtást. Ahol a nyomaték már nem nő, ott az MBT; ha előbb jön a kopogás, attól vegyél vissza 2–3°-ot. Tanuló módban ezt egy gomb végigcsinálja, műhely módban pontonként te rögzíted.</li>
       <li><b>Ellenőrzés:</b> újabb mérőút, és újra a napló. Ha a vezérlést vagy a gyújtást állítottad, a VE is elmozdulhatott.</li>
     </ol>
     <h2>Tanuló mód és műhely mód</h2>
-    <p>Egy valódi hangolószoftver nem mondja meg, hol az MBT, hol a kopogási határ, vagy mennyi nyomatékot tud a motor. Csak a táblákat, a szenzorok jelét és a naplót látod. A jó értéket méréssel kell kideríteni. A <b>Műhely mód</b> gomb ezt állítja be. A fékpad nyomatéka zajos, és lassan vándorol: egy 1%-os javulás még nem bizonyíték, mérd meg többször. A lambda a szonda jele, késéssel. Az MBT és a kopogási határ eltűnik. A teljes gázos, utazó és VTEC-feladatok sem súgnak, mert ezeknek a műhelyben nincs mihez mérni.</p>
+    <p>Egy valódi hangolószoftver nem mondja meg, hol az MBT, hol a kopogási határ, vagy mennyi nyomatékot tud a motor. Csak a táblákat, a szenzorok jelét, az ECU naplóját és a fékpad mérését látod. A jó értéket méréssel kell kideríteni. A <b>Műhely mód</b> gomb ezt állítja be:</p>
+    <ul>
+      <li>A fékpad nyomatéka zajos, és lassan vándorol. Egy 1%-os javulás még nem bizonyíték, mérd meg többször.</li>
+      <li>A lambda a szonda jele, késéssel. A kipufogógáz-hőmérséklet helyett a hűtőfolyadékét látod, mert erre nincs szenzor.</li>
+      <li>Az MBT, a kopogási határ és az elérhető nyomaték eltűnik. A kopogáshallgató nem számolja a valódi kopogást, csak hallod (a jelzőfény villan), az ECU pedig a saját jelzéseit számolja, a tévedéseivel együtt.</li>
+      <li>A gyújtássöprést kézzel csinálod, és a letöltött naplóban is csak olyan csatorna van, ami egy ECU-naplóban is lenne.</li>
+      <li>A kopogási, teljes gázos, utazó és VTEC-feladat nem súg, mert ezek egy profi térképhez mérnek. Ezek az átadáskor derülnek ki.</li>
+    </ul>
+    <h3>Mit mivel mérsz?</h3>
+    <ul>
+      <li><b>Teljes gázos futás:</b> a táblák felső, teljes gázos sora. Nyomaték, teljesítmény, teljes gázos kopogás, és a VTEC-görbék metszéspontja (egy futás korai, egy késői átkapcsolással).</li>
+      <li><b>Élő fékpad és kézi söprés:</b> egyetlen cella. A fékpad tartja a fordulatot, a pedállal állítod a terhelést, a cellában a gyújtást és a vezérlést hangolod.</li>
+      <li><b>Mérőút:</b> a részterhelés és az átmenetek. Ebből jön a VE-javítás és a vezetés közbeni kopogás. A vizsga keverék- és kopogáspontjai is mérőútból számolódnak, ezért futások mellett mérőút is kell.</li>
+    </ul>
     <p><b>Kopogáshallgató.</b> A műhelyben a hangoló fülhallgatón át hallgatja a motort. A kopogás fémes, magas csengés: az égéstér rezonanciája, a furattól függően 6–7 kHz körül. A gomb ezt szólaltatja meg az élő fékpadon. A kopogásérzékelő magas fordulaton a szelepzajt is kopogásnak veheti: ilyenkor az ECU visszavesz, pedig nem hallasz semmit. Ha az ECU jelez, de csend van, téves jelzés; ha cseng, valódi kopogás.</p>
     <p class="note">A Hangolópad Pro minden motort nyomásalapú ECU-val hajt, mint egy utólagos vezérlő. A táblák motoronként ebben a böngészőben mentődnek.</p>
   </div>
@@ -860,7 +873,8 @@
 
   <div class="bench">
     <div class="bench-h"><h3>Fékpados mérések</h3>
-      <div class="bar"><button class="btn primary" id="pp-run">Teljes gázos futás</button><button class="btn" id="pp-sweep">Gyújtássöprés a fékpad pontján</button><button class="btn" id="pp-runclr">Futások törlése</button></div></div>
+      <div class="bar"><button class="btn primary" id="pp-run">Teljes gázos futás</button><button class="btn" id="pp-sweep">Automatikus gyújtássöprés</button><button class="btn" id="pp-runclr">Futások törlése</button></div></div>
+    <p class="note" id="pp-sweepn"></p>
     <canvas class="cv" id="pp-runcv" height="320" aria-label="Teljes gázos futások nyomatéka és teljesítménye a fordulat függvényében"></canvas>
     <div class="legend" id="pp-runleg"></div>
     <div id="pp-swwrap" hidden>
