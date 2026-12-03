@@ -870,6 +870,14 @@
     <p class="note">Három teljesített feladat bármelyik motoron készre állítja a fejezetet. A teljesített feladat akkor is megmarad, ha utána elrontod a térképet; az „Alaptérkép” gomb a táblákat állítja vissza, a feladatokat nem.</p>
   </div>
 
+  <div class="bench">
+    <div class="bench-h"><h3>Építés</h3><span class="note">alkatrészcsere a kiválasztott motoron</span></div>
+    <div class="ctls" id="pp-parts"></div>
+    <div class="ctls"><div class="ctl"><div class="row"><label class="lab" for="pp-inj">ECU: injektor-átfolyás a gyárihoz képest</label><span class="val" id="pp-injv"></span></div><input type="range" id="pp-inj" min="80" max="180" step="1" value="100" style="accent-color:var(--ign)"></div></div>
+    <p class="note" id="pp-bnote"></p>
+    <p class="note">Az alkatrészcsere a motort változtatja meg, a táblákat nem. A feladatok mindig az aktuális motor legjobb térképéhez mérnek, ezért egy építés után újra teljesíthetők. Ha nagyobb injektort teszel be, előbb az ECU injektoradatát igazítsd (11. fejezet), csak utána a VE-táblát.</p>
+  </div>
+
   <div class="prose">
     <div class="callout why"><span class="lab">Saját napló betöltése</span><p>Bármelyik hangolószoftver CSV-exportja betölthető. Az oldal megpróbálja kitalálni, melyik oszlop mi, de a párosítást te ellenőrzöd. A javaslatok a kiválasztott motor tábláira készülnek, ezért valódi autó naplójánál csak a módszert mutatják, a számokat nem lehet egy az egyben átvinni. Valódi motorba csak a valódi hangolószoftverben, óvatosan, szélessávú lambdával és kopogásfigyeléssel szabad bármit beírni.</p></div>
   </div>

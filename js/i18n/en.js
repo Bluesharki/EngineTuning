@@ -1025,5 +1025,18 @@ window.I18N={
  ", {0} kopogó pont": ", {0} knocking points",
  "most: {0}/min": "now: {0} rpm",
  "korábban teljesítve": "completed earlier",
- "{0} / {1} feladat ennél a motornál. Motoronként: {2}": "{0} / {1} tasks on this engine. Per engine: {2}"
+ "{0} / {1} feladat ennél a motornál. Motoronként: {2}": "{0} / {1} tasks on this engine. Per engine: {2}",
+ "Vezérműtengely": "Camshaft",
+ "gyári": "stock",
+ "verseny": "race",
+ "Szívócső": "Intake runners",
+ "rövid": "short",
+ "Kipufogó-leömlő": "Exhaust header",
+ "Kompresszió": "Compression",
+ "+1 pont": "+1 point",
+ "Injektor": "Injector",
+ "40%-kal nagyobb": "40% larger",
+ "Benzin": "Fuel",
+ "Módosítva: {0}. A táblák nem változtak, a motor igen: vezess egy kört, és nézd meg, mi romlott el.": "Changed: {0}. The tables have not changed, the engine has: drive a lap and see what broke.",
+ "Gyári motor.": "Stock engine."
 };

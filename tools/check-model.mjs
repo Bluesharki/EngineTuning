@@ -323,5 +323,32 @@ for (const id of PM.PRO_ENGINES) {
   ok(okN === g.length && startGoals === 0, `${B.spec.name}: a rossz alaptérkép 0 feladatot teljesít (${startGoals}), a javasolt menettel ${okN}/${g.length}` + (okN < g.length ? ' – nem teljesül: ' + g.filter(x => !x.ok).map(x => x.id).join(', ') : ''));
 }
 
+console.log('10. Építés mód: alkatrészcsere után újra végigjátszható-e');
+{
+  const parts = { cam: 'race', intake: 'short', exhaust: 'header', cr: 'high', inj: 'big', fuel: '98' };
+  for (const id of PM.PRO_ENGINES) {
+    const B0 = PM.build(SPECS, id, 1), B = PM.build(SPECS, id, 1, parts), I = B.ideal, cl = t => t.map(r => r.slice());
+    // a régi, jó táblák az új motoron / the old good tables on the new engine
+    const old = Object.assign({}, B0.ideal); const L0 = PM.lapKnock(B, old, 40), X0 = L0.log.idx;
+    const r0 = AN.analyze(L0.log, old, { delay: 0.15, filter: old.ve1 ? r => r[X0.cam_lobe] === 0 : null });
+    // javasolt menet: injektoradat, keverékcél, gyújtás, vezérlés az új motorhoz, VE a régiből logokkal
+    const tb10 = { rax: I.rax, max: I.max, ve: cl(B0.ideal.ve), ign: cl(I.ign), afr: cl(I.afr), cin: cl(I.cin), cex: cl(I.cex), injEcu: 1.4 };
+    if (I.ve1) { tb10.ve1 = cl(B0.ideal.ve1); tb10.ign1 = cl(I.ign1); tb10.vtec = Object.assign({}, I.vtec); }
+    let last = null, best = null;
+    // nagy építésnél több kör kell, mert a VE-görbe alakja is megváltozik / a big build needs more laps
+    for (let i = 0; i < 6; i++) {
+      const L = PM.lapKnock(B, tb10, 40 + i), X = L.log.idx;
+      const res = AN.analyze(L.log, tb10, { delay: 0.15, filter: tb10.ve1 ? r => r[X.cam_lobe] === 0 : null });
+      const res1 = tb10.ve1 ? AN.analyze(L.log, tb10, { delay: 0.15, filter: r => r[X.cam_lobe] === 1 }) : null;
+      last = { rms: res.rms, rms1: res1 && res1.used > 30 ? res1.rms : null, k: L.k, maxRet: L.maxRet };
+      // a felületen a teljesített feladat megmarad: elég, ha egy késői körben minden teljesül / tasks are sticky in the UI
+      if (i >= 3) { const gi = PM.goals(B, tb10, last); if (!best || gi.filter(x => x.ok).length > best.filter(x => x.ok).length) best = gi; }
+      if (i < 5) { tb10.ve = AN.applyCorrections(tb10.ve, res, 2); if (res1) tb10.ve1 = AN.applyCorrections(tb10.ve1, res1, 2); }
+    }
+    const g = best, okN = g.filter(x => x.ok).length;
+    ok(r0.rms > 0.2 && okN === g.length, `${B.spec.name} építve: a régi térképpel ${(r0.rms * 100).toFixed(0)}% keverékhiba, újrahangolva ${okN}/${g.length} feladat` + (okN < g.length ? ' – nem teljesül: ' + g.filter(x => !x.ok).map(x => x.id).join(', ') : ''));
+  }
+}
+
 console.log(fails ? `\n${fails} hiba` : '\nMinden ellenőrzés rendben.');
 process.exit(fails ? 1 : 0);

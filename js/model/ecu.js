@@ -107,7 +107,10 @@
         const lt = ecu.ltftAt(N, M);
         st.stft = ecu.stft; st.ltft = lt; st.cl = active ? 1 : 0; st.lamT = lamT;
         const want = airEst / c.afr * (1 + ecu.stft + lt); // ennyi benzin kell a hengerbe / fuel wanted in the cylinder
-        return transient(st, want, dt);
+        // injektorcsere: a valódi injektor annyival többet ad, amennyivel nagyobb, mint amit az ECU tud róla
+        // injector swap: the real injector delivers more than the ECU assumes
+        const inj = (S.injReal || 1) / (tb.injEcu || 1);
+        return transient(st, want, dt) * inj;
       },
     };
     return ecu;

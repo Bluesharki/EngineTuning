@@ -12,9 +12,37 @@
   const clone = t => t.map(r => r.slice());
 
   const PRO_ENGINES = ['k20', 'nb', 's54', 'ls3', 'nd'];
+  const HWm = () => root.EngineHw || req('./hw.js');
 
-  function build(SPECS, id, seed = 1) {
-    const spec = SPECS[id], eng = EM.makeEngine(spec);
+  // ---- építés mód: alkatrészek / build mode: parts ----
+  const PARTS = {
+    cam: ['stock', 'sport', 'race'], intake: ['stock', 'short'], exhaust: ['stock', 'header'],
+    cr: ['stock', 'high'], inj: ['stock', 'big'], fuel: ['95', '98', '100'],
+  };
+  const STOCK = { cam: 'stock', intake: 'stock', exhaust: 'stock', cr: 'stock', inj: 'stock', fuel: '95' };
+  const partsKey = p => Object.keys(PARTS).map(k => (p && p[k]) || STOCK[k]).join('-');
+  function applyParts(spec0, p) {
+    p = Object.assign({}, STOCK, p);
+    const s = JSON.parse(JSON.stringify(spec0));
+    const L = s.ve.lobes[s.ve.lobes.length - 1];
+    if (p.cam !== 'stock') {
+      const k = p.cam === 'race' ? 2 : 1;
+      s.egr.ov = (s.egr.ov || 0) + 12 * k;           // több átfedés / more overlap
+      L.peak += 550 * k; L.amp *= 1 + 0.05 * k; L.base -= 0.035 * k; // a csúcs feljebb, alul gyengébb / peak moves up, weaker low down
+    }
+    if (p.intake !== 'stock' || p.exhaust !== 'stock') {
+      const H = HWm();
+      s.veMod = H.veMod({ inL: p.intake === 'short' ? 320 : 400, exL: p.exhaust === 'header' ? 620 : 750 });
+    }
+    if (p.cr === 'high') { s.cr += 1; s.imepK *= 1.03; s.knock.base -= 3; }
+    if (p.inj === 'big') s.injReal = 1.4;
+    s.parts = p;
+    return s;
+  }
+
+  function build(SPECS, id, seed = 1, parts) {
+    const stock = SPECS[id], spec = parts ? applyParts(stock, parts) : stock;
+    const eng = EM.makeEngine(spec, { oct: +((parts && parts.fuel) || 95) });
     const ideal = EM.idealTables(eng);
     const ve0 = ECU.trueVe(eng, ideal);
     const out = { id, spec, eng, ideal: Object.assign({}, ideal, { ve: ve0 }) };
@@ -41,6 +69,9 @@
       start.vtec = { on: 4500, off: 4300, minMap: spec.vtec.minMap };
     }
     out.start = start;
+    // a jó térkép tudja az injektort és a VTEC metszéspontját az aktuális építéshez / ideal map knows the injector and crossover
+    if (spec.injReal) out.ideal.injEcu = spec.injReal;
+    if (out.ideal.vtec) { const x = crossover(out); if (x) { out.ideal.vtec.on = Math.round(x / 100) * 100; out.ideal.vtec.off = out.ideal.vtec.on - 200; } }
     return out;
   }
 
@@ -107,7 +138,7 @@
     return out;
   }
 
-  const API = { build, PRO_ENGINES, clone, goals, lapKnock, countKnock, refKnock, wotCurve, crossover };
+  const API = { build, PRO_ENGINES, clone, PARTS, STOCK, partsKey, applyParts, goals, lapKnock, countKnock, refKnock, wotCurve, crossover };
   root.ProMaps = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof self !== 'undefined' ? self : globalThis);

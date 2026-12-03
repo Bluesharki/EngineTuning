@@ -870,6 +870,14 @@
     <p class="note">Three completed tasks on any engine mark the chapter done. A completed task stays completed even if you break the map afterwards; the "Base map" button resets the tables, not the tasks.</p>
   </div>
 
+  <div class="bench">
+    <div class="bench-h"><h3>Build</h3><span class="note">swap parts on the selected engine</span></div>
+    <div class="ctls" id="pp-parts"></div>
+    <div class="ctls"><div class="ctl"><div class="row"><label class="lab" for="pp-inj">ECU: injector flow vs. stock</label><span class="val" id="pp-injv"></span></div><input type="range" id="pp-inj" min="80" max="180" step="1" value="100" style="accent-color:var(--ign)"></div></div>
+    <p class="note" id="pp-bnote"></p>
+    <p class="note">Swapping parts changes the engine, not the tables. Tasks are always measured against the best map for the current engine, so they can be completed again after a build. If you fit bigger injectors, correct the ECU's injector data first (chapter 11), and only then the VE table.</p>
+  </div>
+
   <div class="prose">
     <div class="callout why"><span class="lab">Loading your own log</span><p>A CSV export from any tuning software can be loaded. The page tries to guess which column is which, but you check the mapping. The suggestions are made against the selected engine's tables, so with a log from a real car they only demonstrate the method; the numbers cannot be carried over directly. Only ever write anything into a real engine in the real tuning software, carefully, with a wideband lambda and knock monitoring.</p></div>
   </div>
